@@ -211,7 +211,7 @@ export async function installEmulator(id, { fetchImpl = fetch } = {}) {
   const offline = (e) => httpError(502, `GitHub can’t be reached: ${e.message}`, 'emuOffline', { ...vars, detail: String(e.cause?.code || e.message).slice(0, 200) });
   let rel;
   try {
-    const relRes = await fetchImpl(`https://api.github.com/repos/${emu.repo}/releases/latest`, { headers: { 'User-Agent': 'Routebound' } });
+    const relRes = await fetchImpl(`https://api.github.com/repos/${emu.repo}/releases/latest`, { headers: { 'User-Agent': 'routebound' } });
     if (!relRes.ok) throw httpError(502, `GitHub answered ${relRes.status} – try again later`, 'emuGithub', { ...vars, status: relRes.status });
     rel = await relRes.json();
   } catch (e) {

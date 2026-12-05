@@ -17,7 +17,7 @@
 //   ~/.routebound-keys/developer-id.p12       the Developer ID Application certificate with its key and Apple's G2
 //                                           intermediate (SLS_DEVID_P12 for another place)
 //   ~/.routebound-keys/developer-id.p12.pass  its password (SLS_DEVID_PASS_FILE)
-//   a notarytool keychain profile "Routebound" (xcrun notarytool store-credentials Routebound --apple-id … --team-id
+//   a notarytool keychain profile "routebound" (xcrun notarytool store-credentials routebound --apple-id … --team-id
 //   VWQM7SSK3D; SLS_NOTARY_PROFILE for another name) – the app-specific password stays in the login keychain
 //   Xcode's command line tools (codesign, notarytool, stapler), the parts `npm run dist` checks (JRE, 3DS, fast player)
 //
@@ -49,7 +49,7 @@ const has = (name) => args.includes(`--${name}`);
 export const TEAM_ID = process.env.SLS_TEAM_ID || 'VWQM7SSK3D';
 const P12 = resolve(process.env.SLS_DEVID_P12 || join(homedir(), '.routebound-keys', 'developer-id.p12'));
 const PASS_FILE = resolve(process.env.SLS_DEVID_PASS_FILE || join(homedir(), '.routebound-keys', 'developer-id.p12.pass'));
-const PROFILE = process.env.SLS_NOTARY_PROFILE || 'Routebound';
+const PROFILE = process.env.SLS_NOTARY_PROFILE || 'routebound';
 /** The Mac architectures a DMG is built for (electron-builder's names); arm64 unless --arch says otherwise. */
 export const MAC_ARCHES = ['arm64', 'x64'];
 /** --arch → 'arm64' / 'x64' (throws on anything else). */
@@ -338,7 +338,7 @@ async function launchCheck(app, { roms = null, arch = 'arm64' } = {}) {
       // find the port of the app we started: the process with our profile in its arguments
       for (let i = 0; i < 60 && !port; i++) {
         await sleep(1000);
-        const ps = run('/bin/ps', ['-axo', 'pid=,command='], { quiet: true }).out.split('\n').find((l) => l.includes(profile) && l.includes('/MacOS/routebound'));
+        const ps = run('/bin/ps', ['-axo', 'pid=,command='], { quiet: true }).out.split('\n').find((l) => l.includes(profile) && l.includes('/MacOS/Routebound'));
         const pid = ps && ps.trim().split(/\s+/)[0];
         const ls = pid ? run('/usr/sbin/lsof', ['-a', '-p', pid, '-iTCP', '-sTCP:LISTEN', '-nP'], { quiet: true, allowFail: true }).out : '';
         const m = ls.match(/127\.0\.0\.1:(\d+)|localhost:(\d+)|\*:(\d+)/);
@@ -393,7 +393,7 @@ async function launchCheck(app, { roms = null, arch = 'arm64' } = {}) {
     }
   } finally {
     // quit the app we started (only that one: by its profile)
-    const ps = run('/bin/ps', ['-axo', 'pid=,command='], { quiet: true }).out.split('\n').filter((l) => l.includes(profile) && l.includes('/MacOS/routebound'));
+    const ps = run('/bin/ps', ['-axo', 'pid=,command='], { quiet: true }).out.split('\n').filter((l) => l.includes(profile) && l.includes('/MacOS/Routebound'));
     for (const l of ps) {
       const pid = Number(l.trim().split(/\s+/)[0]);
       try {

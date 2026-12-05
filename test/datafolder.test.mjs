@@ -17,7 +17,7 @@ test.after(() => rmSync(ROOT, { recursive: true, force: true }));
 // The server part of this file runs on a data folder that was moved here from OLD (its history says so) – paths.mjs reads
 // that at import, like the app does at start.
 const OLD = join(ROOT, 'old place', 'Routebound');
-const MOVED = join(ROOT, 'E-drive', 'Routebound');
+const MOVED = join(ROOT, 'E-drive', 'routebound');
 mkdirSync(join(MOVED, 'Library'), { recursive: true });
 mkdirSync(join(MOVED, 'runs'), { recursive: true });
 writeFileSync(join(MOVED, 'config.json'), '{}');
@@ -163,7 +163,7 @@ test('startMode: no pointer = the standard folder; a chosen folder; a move first
   D.writePointer(appData, { dir: ext });
   assert.deepEqual([D.startMode({ appData, defaultDir: def }).mode, D.startMode({ appData, defaultDir: def }).dir], ['normal', ext]);
   // the drive isn't plugged in
-  D.writePointer(appData, { dir: join(ROOT, 'unplugged', 'Routebound') });
+  D.writePointer(appData, { dir: join(ROOT, 'unplugged', 'routebound') });
   assert.equal(D.startMode({ appData, defaultDir: def }).mode, 'missing');
   // an empty folder there (the drive is back, the folder was emptied by hand) is no data folder either
   const empty = fresh('emptied');
@@ -175,7 +175,7 @@ test('startMode: no pointer = the standard folder; a chosen folder; a move first
 
 // ---- where the data goes --------------------------------------------------------------------------------------------
 
-test('targetFor: an empty or new folder takes the data itself, one with files gets a "Routebound" folder; no nesting, no network, Routebound data is offered', () => {
+test('targetFor: an empty or new folder takes the data itself, one with files gets a "routebound" folder; no nesting, no network, Routebound data is offered', () => {
   const from = fakeData(fresh('data'));
   const empty = fresh('empty');
   writeFileSync(join(empty, '.DS_Store'), 'x'); // (the system's own bits don't count)
@@ -183,9 +183,9 @@ test('targetFor: an empty or new folder takes the data itself, one with files ge
   assert.equal(D.targetFor({ from, picked: join(empty, 'new folder') }).to, join(empty, 'new folder'));
   const busy = fresh('games');
   writeFileSync(join(busy, 'notes.txt'), 'mine');
-  assert.deepEqual(D.targetFor({ from, picked: busy }), { ok: true, to: join(busy, 'Routebound'), reason: null });
-  mkdirSync(join(busy, 'Routebound'));
-  writeFileSync(join(busy, 'Routebound', 'other.txt'), 'x');
+  assert.deepEqual(D.targetFor({ from, picked: busy }), { ok: true, to: join(busy, 'routebound'), reason: null });
+  mkdirSync(join(busy, 'routebound'));
+  writeFileSync(join(busy, 'routebound', 'other.txt'), 'x');
   assert.equal(D.targetFor({ from, picked: busy }).reason, 'notEmpty');
   assert.equal(D.targetFor({ from, picked: from }).reason, 'same');
   assert.equal(D.targetFor({ from, picked: join(from, 'Library') }).reason, 'inside');
@@ -208,7 +208,7 @@ test('the move: every file copied and checked, the browser\'s caches left out, l
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
   const before = Object.fromEntries(filesOf(from).map((f) => [f, sha(join(from, f))]));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   D.writePointer(appData, { move: { from, to, at: 1 } });
   const phases = new Set();
   const r = await D.performMove({ appData, defaultDir: from, from, to, onProgress: (p) => phases.add(p.phase) });
@@ -242,7 +242,7 @@ test('the move: every file copied and checked, the browser\'s caches left out, l
   for (const [f, h] of Object.entries(before)) assert.equal(sha(join(from, f)), h, `old ${f}`);
   assert.ok(!existsSync(join(to, D.MOVE_MARK)));
   // a second move's history keeps the first place as the origin
-  const third = join(fresh('drive3'), 'Routebound');
+  const third = join(fresh('drive3'), 'routebound');
   await D.performMove({ appData, defaultDir: from, from: to, to: third });
   const h3 = JSON.parse(readFileSync(join(third, D.HISTORY_FILE), 'utf8'));
   assert.equal(h3.origin, from);
@@ -253,7 +253,7 @@ test('the move: every file copied and checked, the browser\'s caches left out, l
 test('a move cut off halfway goes on where it was; a copy that went wrong is found by the check and copied again', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   D.writePointer(appData, { move: { from, to, at: 1 } });
   // the app (or the computer) stops after a few files
   const ac = new AbortController();
@@ -282,7 +282,7 @@ test('a move cut off halfway goes on where it was; a copy that went wrong is fou
 test('no space: nothing is copied and the old folder stays in use; calling a move off removes only what it copied', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   D.writePointer(appData, { move: { from, to, at: 1 } });
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to, free: () => 1000 }), (e) => e.code === 'space' && e.need > 300000 && e.free === 1000);
   assert.ok(!existsSync(to));
@@ -301,7 +301,7 @@ test('no space: nothing is copied and the old folder stays in use; calling a mov
 test('removing the old copy: only the files the move copied, only unchanged ones; the folder goes when nothing else is in it', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   const info = D.oldCopyInfo(to);
   assert.equal(info.from, from);
@@ -321,7 +321,7 @@ test('removing the old copy: only the files the move copied, only unchanged ones
   // a clean old folder goes completely – caches and all
   const appData2 = fresh('appdata');
   const from2 = fakeData(join(appData2, 'Routebound'));
-  const to2 = join(fresh('drive'), 'Routebound');
+  const to2 = join(fresh('drive'), 'routebound');
   await D.performMove({ appData: appData2, defaultDir: from2, from: from2, to: to2 });
   const r2 = await D.removeOldCopy({ dataDir: to2, appData: appData2 });
   assert.equal(r2.kept, 0);
@@ -399,7 +399,7 @@ test('removing the old copy keeps a file that changed after the move (same size)
   const from = fakeData(join(appData, 'Routebound'));
   mkdirSync(join(from, 'runs', 'abcd0003'), { recursive: true });
   writeFileSync(join(from, 'runs', 'abcd0003', 'Ana - Red.sav'), Buffer.alloc(32768, 1));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   const moved = JSON.parse(readFileSync(join(to, D.MOVED_FILE), 'utf8'));
   const entry = moved.files.find(([rel]) => rel === 'Saves/0123456789abcdef.sav');
@@ -436,7 +436,7 @@ test('links inside the data folder: a folder link stays a folder link, one into 
   } catch {
     return; // no links without extra rights here (Windows without developer mode)
   }
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   assert.ok(lstatSync(join(to, 'More games')).isSymbolicLink());
   assert.ok(statSync(join(to, 'More games')).isDirectory(), 'still a folder behind it');
@@ -473,7 +473,7 @@ test('a target that is the data folder through a link is refused – by where th
 test('a copy that went wrong in a file with two names: the check copies the whole group again, both names one good file', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   const ac = new AbortController();
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to, signal: ac.signal, onProgress: (p) => p.phase === 'verify' && ac.abort() }), { code: 'cancelled' });
   // the library's 3DS game (first name) went wrong but kept its size and time – its run copy is a second name of it
@@ -493,8 +493,8 @@ test('a copy that went wrong in a file with two names: the check copies the whol
 test('A → B → C: the old copies of both earlier places are offered and removed', async () => {
   const appData = fresh('appdata');
   const a = fakeData(join(appData, 'Routebound'));
-  const b = join(fresh('driveB'), 'Routebound');
-  const c = join(fresh('driveC'), 'Routebound');
+  const b = join(fresh('driveB'), 'routebound');
+  const c = join(fresh('driveC'), 'routebound');
   await D.performMove({ appData, defaultDir: a, from: a, to: b });
   await D.performMove({ appData, defaultDir: a, from: b, to: c });
   const info = D.oldCopyInfo(c);
@@ -516,7 +516,7 @@ test('removing the old copy: the browser\'s Cache_Data goes in every spelling of
   writeFileSync(join(from, 'CACHE', 'upr-work', 'half.bin'), Buffer.alloc(10));
   mkdirSync(join(from, 'Cache', 'tmp'), { recursive: true });
   writeFileSync(join(from, 'Cache', 'tmp', 'part.bin'), Buffer.alloc(10));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   assert.deepEqual(filesOf(to).filter((f) => /cache_data|upr-work|^cache\/tmp\//i.test(f)), [], 'never copied');
   assert.ok(existsSync(join(to, 'cache', 'romloc', 'abc.json')), 'routebound\'s own cache is copied');
@@ -545,7 +545,7 @@ test('a move whose drive is gone (unplugged, an unmounted mount point) makes not
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
   const drive = fresh('usb');
-  const to = join(drive, 'Routebound');
+  const to = join(drive, 'routebound');
   const entry = D.moveEntry(from, to);
   assert.equal(entry.anchor, drive);
   assert.ok(entry.dev);
@@ -560,7 +560,7 @@ test('a move whose drive is gone (unplugged, an unmounted mount point) makes not
   const big = join(from, 'Library', 'Pokemon Ultra Moon.3ds');
   writeFileSync(big, '');
   truncateSync(big, D.FAT_MAX + 1); // (sparse: nothing is written)
-  const to2 = join(fresh('fat'), 'Routebound');
+  const to2 = join(fresh('fat'), 'routebound');
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to: to2, fat: () => true, free: () => 1e15 }), (e) => e.code === 'tooBig');
   assert.ok(!existsSync(to2));
   rmSync(big);
@@ -577,7 +577,7 @@ test('a move whose drive is gone (unplugged, an unmounted mount point) makes not
 test('every copied file is flushed to the disk before the switch; the pointer is written whole', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
-  const to = join(fresh('drive'), 'Routebound');
+  const to = join(fresh('drive'), 'routebound');
   const synced = [];
   let pointerAtSync = null;
   await D.performMove({ appData, defaultDir: from, from, to, sync: async (p) => {

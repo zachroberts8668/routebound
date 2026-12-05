@@ -259,7 +259,7 @@ function buildLink() {
     : ['-static', '-static-libgcc', '-static-libstdc++', '-lshlwapi', '-lshell32', '-luuid', '-lws2_32', '-lole32', '-lwinmm', '-lm'];
   const sb = buildSameBoy(flags);
   const ds = buildMelonDS();
-  const obj = join(build, 'Routebound');
+  const obj = join(build, 'routebound');
   mkdirSync(obj, { recursive: true });
   const objects = [];
   // the engine (seats, session, picture/sound, the frame loop), its backends, and native/common (shared with retrohost)

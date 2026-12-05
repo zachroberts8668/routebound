@@ -38,7 +38,7 @@ export const MOVED_AWAY_FILE = 'data-folder-moved-away.json';
 /** In the target while a copy is under way (whose copy it is – discardCopy only touches a target that has it). */
 export const MOVE_MARK = '.routebound-move.json';
 /** The folder made inside a picked folder that isn't empty (or is a drive's root). */
-export const SUBFOLDER = 'Routebound';
+export const SUBFOLDER = 'routebound';
 /** Files up to this size are kept with their SHA-1 in the list of copied files (removeOldCopy checks it again). */
 const SMALL = 64 * 1024 * 1024;
 /** Free space a move always leaves on the target drive. */
@@ -230,7 +230,7 @@ export function freeSpace(dir) {
 
 /**
  * Where data picked to go into `picked` would land, and whether it can: { ok, to, reason }. The data goes straight into
- * an empty (or new) folder; into a "Routebound" folder inside one that isn't empty or is a drive's root. Reasons: 'same'
+ * an empty (or new) folder; into a "routebound" folder inside one that isn't empty or is a drive's root. Reasons: 'same'
  * (that's the folder in use), 'inside' (inside the folder in use), 'contains' (the folder in use is inside it),
  * 'network' (a network share – too slow and unreliable for saves), 'hasData' (Routebound data is already there – it can
  * be used instead: adopt), 'oldCopy' (the out-of-date copy an earlier move left there – remove it first), 'notEmpty',

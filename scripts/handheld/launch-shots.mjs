@@ -35,7 +35,7 @@ if (process.versions.electron) {
       const looks = JSON.parse(readFileSync(join(dir, 'looks.json'), 'utf8'));
       const data = join(scratch, 'data');
       mkdirSync(data, { recursive: true });
-      writeFileSync(join(data, 'config.json'), JSON.stringify({ onboarded: true, lang: 'en', playerName: 'Routebound', bootAnimation: false, sounds: false, nagOff: true }));
+      writeFileSync(join(data, 'config.json'), JSON.stringify({ onboarded: true, lang: 'en', playerName: 'routebound', bootAnimation: false, sounds: false, nagOff: true }));
       process.env.SLS_DATA_DIR = data;
       process.env.SLS_ACCOUNTS_URL = 'http://127.0.0.1:9'; // never the real service: signed out, nothing to reach
       const { startServer } = await import(pathToFileURL(join(ROOT, 'server', 'app.mjs')).href);

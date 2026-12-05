@@ -851,7 +851,7 @@
   "pt.noteWorldLang": "Veros caminar necesita la versión inglesa (EE. UU.) de estos juegos: intercambiar y combatir en la Sala Unión funciona en todos los idiomas.",
   "set.dataAdoptGo": "Usar esa carpeta y reiniciar",
   "set.dataAdoptHow": "Routebound se reinicia y usa las partidas, los archivos de guardado y los ajustes de allí. Los datos de la carpeta actual se quedan donde están – puedes volver a ellos de la misma manera.",
-  "set.dataAdoptText": "Esta carpeta ya contiene datos de routebound:",
+  "set.dataAdoptText": "Esta carpeta ya contiene datos de Routebound:",
   "set.dataAdoptTitle": "¿Usar los datos de esa carpeta?",
   "set.dataBack": "Volver a la carpeta estándar",
   "set.dataBusyEmu": "Cierra primero el emulador externo (mGBA, melonDS o Azahar) – puede tener archivos de Routebound abiertos.",

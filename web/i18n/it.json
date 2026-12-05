@@ -851,7 +851,7 @@
   "pt.noteWorldLang": "Vedervi camminare richiede la versione inglese (USA) di questi giochi: scambi e lotte nella Sala Unione funzionano in tutte le lingue.",
   "set.dataAdoptGo": "Usa quella cartella e riavvia",
   "set.dataAdoptHow": "Routebound si riavvia e usa run, salvataggi e impostazioni che si trovano lì. I dati nella cartella attuale restano dove sono – puoi tornarci allo stesso modo.",
-  "set.dataAdoptText": "In questa cartella ci sono già dati di routebound:",
+  "set.dataAdoptText": "In questa cartella ci sono già dati di Routebound:",
   "set.dataAdoptTitle": "Usare i dati di quella cartella?",
   "set.dataBack": "Torna alla cartella standard",
   "set.dataBusyEmu": "Chiudi prima l’emulatore esterno (mGBA, melonDS o Azahar) – potrebbe avere aperti dei file di Routebound.",

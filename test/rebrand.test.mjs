@@ -21,6 +21,25 @@ test('display strings', () => {
   assert.equal(rebrandText('<p class="souldew-x">souldew</p>', 'web/index.html'), '<p class="routebound-x">Routebound</p>');
 });
 
+test('a whole quoted word in code or data is an id or a name: code form', () => {
+  assert.equal(rebrandText('  "name": "souldew",', 'package-lock.json'), '  "name": "routebound",');
+  assert.equal(rebrandText("app.setName('souldew');", 'electron/main.mjs'), "app.setName('routebound');");
+  assert.equal(rebrandText("export const SUBFOLDER = 'souldew';", 'server/lib/datamove.mjs'), "export const SUBFOLDER = 'routebound';");
+  assert.equal(rebrandText("const PROFILE = process.env.X || 'souldew';", 'scripts/dist-mac-signed.mjs'), "const PROFILE = process.env.X || 'routebound';");
+  assert.equal(rebrandText("const obj = join(build, 'souldew');", 'scripts/build-native.mjs'), "const obj = join(build, 'routebound');");
+  // a sentence in a string is still a text; in translation, page and doc files a quoted word is a text too
+  assert.equal(rebrandText("throw new Error('souldew couldn’t start')", 'server/x.mjs'), "throw new Error('Routebound couldn’t start')");
+  assert.equal(rebrandText('"x.title": "souldew"', 'web/i18n/en.json'), '"x.title": "Routebound"');
+  assert.equal(rebrandText('Drag "souldew" here', 'docs/X.md'), 'Drag "Routebound" here');
+});
+
+test('a colon after the word marks an id only when an id follows it', () => {
+  assert.equal(rebrandText('"set.dataAdoptText": "los datos de souldew:"', 'web/i18n/es.json'), '"set.dataAdoptText": "los datos de Routebound:"');
+  assert.equal(rebrandText('"x": "dati di souldew: qui"', 'web/i18n/it.json'), '"x": "dati di Routebound: qui"');
+  assert.equal(rebrandText("addEventListener('souldew:nag', f)", 'web/app.mjs'), "addEventListener('routebound:nag', f)");
+  assert.equal(rebrandText('see souldew:/x', 'web/app.mjs'), 'see routebound:/x');
+});
+
 test('credit line untouched', () => {
   assert.equal(rebrandText(CREDIT, 'README.md'), CREDIT);
   assert.deepEqual(brandLeftovers(`a\n${CREDIT}\n`, 'README.md'), []);

@@ -297,7 +297,7 @@ test('a save written the moment the watch starts (a busy moment) is still read â
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const busy = () => {
     const jobs = [];
-    for (let i = 0; i < Number(process.env.UV_THREADPOOL_SIZE || 4); i++) jobs.push(new Promise((r) => pbkdf2('Routebound', 'busy', 200000, 64, 'sha512', r)));
+    for (let i = 0; i < Number(process.env.UV_THREADPOOL_SIZE || 4); i++) jobs.push(new Promise((r) => pbkdf2('routebound', 'busy', 200000, 64, 'sha512', r)));
     return Promise.all(jobs);
   };
   // 1) melonDS's own folder has no save yet; the first one is written right after the watch starts

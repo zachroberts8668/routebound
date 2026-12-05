@@ -37,14 +37,17 @@ const codeWords = (s) => s.replace(/SOULDEW/g, 'ROUTEBOUND').replace(/Souldew/g,
 /**
  * Display form – "Routebound" – except where the word is part of an id or a file name (`souldew.exe`, `/opt/souldew`,
  * `souldew-plus`, `souldewMove`, `souldew:nag`): those get the code form. (souldew is never a bare JS identifier.)
+ * With `quotedIds` (code and data files) a word that is a whole quoted string – 'souldew', "souldew" – is an id or a
+ * name (a package name, a folder, a keychain profile) and gets the code form too; a visible one is fixed by hand.
  */
-function displayWords(s, lang) {
+function displayWords(s, lang, quotedIds) {
   return s.replace(/(SOULDEW|[Ss]ouldew)(s\b|\+)?/g, (m, word, tail, at, all) => {
     if (word === 'SOULDEW') return `ROUTEBOUND${tail || ''}`;
     // (a string escape like the installer's $\r$\n before the word is a line break, not part of an id)
     const before = /\\[nrt]$/.test(all.slice(0, at)) ? ' ' : all[at - 1] || '';
     const after = all.slice(at + m.length);
-    const idLike = /[\w/\\.:@-]/.test(before) || (!tail && /^(?:[\w/\\]|:\S|\.[a-zA-Z]|-[a-z0-9<$])/.test(after));
+    const idLike = /[\w/\\.:@-]/.test(before) || (!tail && /^(?:[\w/\\]|:[\w/]|\.[a-zA-Z]|-[a-z0-9<$])/.test(after))
+      || (quotedIds && !tail && /['"`]/.test(before) && after[0] === before);
     if (idLike) return codeWords(m);
     if (tail === '+') return 'Routebound+';
     if (tail === 's') return lang === 'en' ? 'Routebound\'s' : 'Routebounds';
@@ -66,8 +69,8 @@ function outsideProtected(line, fn) {
 const former = (s) => FORMER.reduce((acc, [from, to]) => acc.split(from).join(to), s);
 
 /** Rewrites one segment of a line (no credit text in it) in display or code form. */
-function segment(s, display, lang) {
-  return outsideProtected(former(s.split('souldewapp/souldew').join(REPO)), display ? (x) => displayWords(x, lang) : codeWords);
+function segment(s, display, lang, quotedIds) {
+  return outsideProtected(former(s.split('souldewapp/souldew').join(REPO)), display ? (x) => displayWords(x, lang, quotedIds) : codeWords);
 }
 
 const langOf = (path) => (path.match(/(?:^|\/)i18n\/([a-z]{2})\.json$/) || [])[1] || (/\.(md|html)$/.test(path) ? 'en' : '');
@@ -107,9 +110,12 @@ function splitBy(text, re, inMatch, outside) {
 
 /** The rebranded text of a file at `path` (repo-relative). Lines with the credit text are left as they are. */
 export function rebrandText(text, path) {
-  const lang = langOf(path.replace(/\\/g, '/'));
+  const p = path.replace(/\\/g, '/');
+  const lang = langOf(p);
+  // text files (translations, docs, pages, the installer's strings, issue forms): a quoted word there is a text
+  const quotedIds = !/(?:^|\/)i18n\/[a-z]{2}\.json$|\.(?:md|html|nsh|ya?ml)$/.test(p);
   return pieces(text, path).map(({ text: t, display }) => t.split(/(?<=\n)/)
-    .map((line) => (line.includes(CREDIT) ? line : segment(line, display, lang))).join('')).join('');
+    .map((line) => (line.includes(CREDIT) ? line : segment(line, display, lang, quotedIds))).join('')).join('');
 }
 
 /** Lines that still carry the old name (souldew, SoulLink Studio, soullink-studio), except credit lines. */
