@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routebound – Run board prototype</title>
+<style>
+@font-face{font-family:'Dela Gothic One';font-weight:400;font-display:swap;src:url(assets/fonts/dela-gothic-one-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Dela Gothic One';font-weight:400;font-display:swap;src:url(assets/fonts/dela-gothic-one-400-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Zen Kaku Gothic New';font-weight:400;font-display:swap;src:url(assets/fonts/zen-kaku-gothic-new-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Zen Kaku Gothic New';font-weight:400;font-display:swap;src:url(assets/fonts/zen-kaku-gothic-new-400-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Zen Kaku Gothic New';font-weight:700;font-display:swap;src:url(assets/fonts/zen-kaku-gothic-new-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Zen Kaku Gothic New';font-weight:700;font-display:swap;src:url(assets/fonts/zen-kaku-gothic-new-700-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --bar:#2b3a67;--bar-ink:#eef1fb;--bar-mute:#b8c2de;--bar-line:#43538a;
+  --sheet:#eef1ec;--station:#f9fbf7;--line:#cfd7cd;--line-strong:#b5bfb3;
+  --ink:#1a1c22;--mute:#59616e;--faint:#69707b;
+  --p1:#d6452b;--p2:#2a7a57;--p3:#2f5fb8;--p4:#9a3fae;
+  --gold:#b88f14;--gold-tint:#f6ebc2;--gold-ink:#4f3c00;
+  --void:#1a1c22;--void-bg:rgba(249,251,247,.88);
+  --warn:#b8361f;--warn-tint:#fbe9e4;
+  --ok:#2a7a57;--focus:#3f62d8;
+  --blend:multiply;--stamp-fill:rgba(255,255,255,.4);
+  --shadow:0 1px 2px rgba(26,28,34,.06),0 4px 14px rgba(26,28,34,.05);
+}
+[data-theme=dark]{
+  --bar:#1d2648;--bar-ink:#eef1fb;--bar-mute:#a3aed0;--bar-line:#33407a;
+  --sheet:#11152a;--station:#181d35;--line:#283055;--line-strong:#3a4473;
+  --ink:#e9ecf5;--mute:#a1aac4;--faint:#8b94b2;
+  --p1:#ff7058;--p2:#46c48e;--p3:#6f9bff;--p4:#d07ae3;
+  --gold:#e3bb45;--gold-tint:rgba(227,187,69,.14);--gold-ink:#f2d47a;
+  --void:#f1f3fa;--void-bg:rgba(24,29,53,.9);
+  --warn:#ff8a73;--warn-tint:rgba(255,112,88,.1);
+  --ok:#46c48e;--focus:#8fa8ff;
+  --blend:screen;--stamp-fill:rgba(17,21,42,.35);
+  --shadow:0 1px 2px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light}[data-theme=dark]{color-scheme:dark}
+body{min-height:100vh;background:var(--sheet);color:var(--ink);font:400 14px/1.5 'Zen Kaku Gothic New',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-rows:60px 1fr;grid-template-columns:minmax(0,1fr);transition:background-color .3s,color .3s}
+::selection{background:var(--p3);color:#fff}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+*{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* top bar */
+.bar{background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:6px;padding:0 20px 0 24px;position:sticky;top:0;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font:400 19px 'Dela Gothic One';margin-right:22px;letter-spacing:.01em}
+.logo-mark{width:30px;height:30px}
+.tabs{display:flex;height:100%}
+.tabs a{display:flex;align-items:center;padding:0 14px;color:var(--bar-mute);text-decoration:none;font-weight:700;border-bottom:3px solid transparent;border-top:3px solid transparent}
+.tabs a:hover{color:var(--bar-ink)}
+.tabs a[aria-current]{color:var(--bar-ink);border-bottom-color:var(--bar-ink)}
+.tabs a .n{margin-left:6px;font-size:12px;color:var(--bar-mute);font-weight:400}
+.bar-end{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync{display:flex;align-items:center;gap:8px;border:1px solid var(--bar-line);border-radius:999px;padding:5px 12px 5px 10px;font-size:13px;color:var(--bar-mute)}
+.sync b{color:var(--bar-ink);font-weight:700}
+.live{width:8px;height:8px;border-radius:50%;background:#5fd39a}
+.icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--bar-line);background:transparent;color:var(--bar-ink);display:grid;place-items:center}
+.icon-btn:hover{background:rgba(255,255,255,.07)}
+.play{display:flex;align-items:center;gap:8px;border:0;border-radius:9px;padding:9px 16px;background:#f3f5fb;color:#1d2648;font-weight:700}
+.play:hover{background:#fff}
+.play svg{fill:currentColor;stroke:none;width:14px;height:14px}
+
+/* layout */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+main{padding:26px 28px 40px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:20px;flex-wrap:wrap}
+h1{font:400 30px/1.1 'Dela Gothic One';letter-spacing:-.005em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;color:var(--mute);margin-top:8px}
+.meta b{color:var(--ink);font-weight:700}
+.lives{display:inline-flex;gap:4px;vertical-align:-3px;margin-left:4px}
+.lives i{width:14px;height:14px;border-radius:50%;border:2px solid var(--p1);box-shadow:inset 0 0 0 2px var(--station)}
+.lives i.on{background:var(--p1)}
+.sample{font-size:12px;border:1px solid var(--line-strong);border-radius:999px;padding:1px 8px;color:var(--faint)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line-strong);background:var(--station);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;color:var(--mute)}
+.chip span{font-weight:400;margin-left:4px;color:var(--faint)}
+.chip:hover{color:var(--ink);border-color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
+.chip[aria-pressed=true] span{color:var(--sheet);opacity:.7}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:0 0 14px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor}
+
+/* stations */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}
+.st{background:var(--station);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 14px;min-height:226px;display:flex;flex-direction:column;box-shadow:var(--shadow);position:relative;transition:border-color .25s,box-shadow .25s}
+.st-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.st h2{font-weight:700;font-size:15px}
+.st .when{font-size:12px;color:var(--faint)}
+.st .note{font-size:12px;color:var(--mute);min-height:18px}
+.stamps{flex:1;position:relative;min-height:128px;margin:6px 0 4px}
+.stamp{position:absolute;top:8px;width:106px;height:106px;border-radius:50%;color:var(--c);border:2.5px solid currentColor;outline:1.5px solid currentColor;outline-offset:-8px;background:var(--stamp-fill);mix-blend-mode:var(--blend);display:grid;place-items:center;text-align:center;line-height:1.1}
+.stamp .nm{font:400 15px 'Dela Gothic One';display:block;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stamp .sp{font-size:11.5px;font-weight:700;display:block;margin-top:3px;opacity:.9;max-width:78px;margin-inline:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stamp.a{left:calc(50% - 101px);transform:rotate(-7deg)}
+.stamp.b{left:calc(50% - 9px);top:20px;transform:rotate(6deg)}
+.slot{position:absolute;top:8px;width:106px;height:106px;border-radius:50%;border:1.5px dashed var(--line-strong);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--faint);line-height:1.3}
+.slot.a{left:calc(50% - 101px)}.slot.b{left:calc(50% - 9px);top:20px}
+.st-f{display:flex;gap:6px;align-items:center;min-height:24px}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px 2px 7px}
+.tag svg{width:13px;height:13px}
+.tag.link{background:var(--gold-tint);color:var(--gold-ink)}
+.tag.team{color:var(--mute);border:1px solid var(--line-strong)}
+.tag.wait{color:var(--mute);border:1px dashed var(--line-strong)}
+.tag.new{color:var(--p2);border:1px solid currentColor}
+.st.linked{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-tint),var(--shadow)}
+.st.voided .stamp{--c:var(--mute)!important;color:var(--mute)}
+.void{position:absolute;left:-6px;right:-6px;top:50px;transform:rotate(-11deg);border:2.5px solid var(--void);outline:1px solid var(--void);outline-offset:-6px;color:var(--void);background:var(--void-bg);font:400 21px/1 'Dela Gothic One';letter-spacing:.32em;text-align:center;padding:9px 0 8px .32em}
+
+.st[hidden]{display:none}
+
+/* signature: a partner's stamp presses in */
+@keyframes press{0%{opacity:0;transform:rotate(14deg) scale(1.55);filter:blur(5px)}55%{opacity:1;transform:rotate(4deg) scale(.94);filter:blur(0)}100%{transform:rotate(6deg) scale(1)}}
+@keyframes overprint{0%{opacity:0;transform:rotate(-20deg) scale(1.3)}100%{opacity:1;transform:rotate(-11deg) scale(1)}}
+.pressing{animation:press .7s cubic-bezier(.16,1,.3,1) both}
+.overprinting{animation:overprint .55s cubic-bezier(.16,1,.3,1) both}
+@media (prefers-reduced-motion:reduce){.pressing,.overprinting{animation:none}}
+
+/* rail */
+aside{border-left:1px solid var(--line);background:var(--station);padding:24px 22px 32px;display:flex;flex-direction:column;gap:22px}
+aside h2{font:400 16px 'Dela Gothic One';margin-bottom:8px}
+.warn{border:1.5px solid var(--warn);background:var(--warn-tint);border-radius:12px;padding:12px 14px;display:flex;gap:10px;font-size:13px}
+.warn svg{color:var(--warn);margin-top:2px}
+.warn b{color:var(--warn)}
+.ack{border:1.5px solid var(--p2);border-radius:12px;padding:12px 14px;font-size:13px}
+.ack b{color:var(--p2)}
+.ack .row{display:flex;gap:8px;margin-top:10px}
+.btn{border:1px solid var(--line-strong);background:transparent;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px}
+.btn:hover{border-color:var(--mute)}
+.btn.solid{background:var(--ink);border-color:var(--ink);color:var(--station)}
+.feed{list-style:none;padding:0}
+.feed li{display:grid;grid-template-columns:12px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed li:last-child{border:0}
+.feed i{width:10px;height:10px;border-radius:50%;margin-top:5px;border:2px solid var(--c)}
+.feed small{display:block;color:var(--faint);font-size:12px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:13px}
+.kv dt{color:var(--mute)}.kv dd{font-weight:700;text-align:right}
+.empty{grid-column:1/-1;border:1.5px dashed var(--line-strong);border-radius:16px;padding:40px;text-align:center;color:var(--mute)}
+
+@media (max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.tabs a:nth-child(n+4){display:none}.sync span.t{display:none}}
+@media (max-width:640px){.play{font-size:0;gap:0;padding:11px}.bar{padding:0 12px}main{padding:18px 16px}.tabs{display:none}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-invite" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.3 3.2-5 6-5s5.2 1.7 6 5M18 8v6M15 11h6"/></symbol>
+</svg>
+
+<header class="bar">
+  <div class="logo">
+    <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="9" fill="none" stroke="#ff7058" stroke-width="2.4"/><circle cx="20" cy="16" r="9" fill="none" stroke="#46c48e" stroke-width="2.4"/></svg>
+    Routebound
+  </div>
+  <nav class="tabs" aria-label="Main">
+    <a href="#" aria-current="page">Board</a><a href="#">Play</a><a href="#">Team</a><a href="#">Graveyard<span class="n">1</span></a><a href="#">Library</a><a href="#">Settings</a>
+  </nav>
+  <div class="bar-end">
+    <div class="sync" title="Direct connection, 38 ms"><span class="live"></span><b>Kim</b><span class="t">synced · 38 ms</span></div>
+    <button class="icon-btn" id="theme" aria-label="Switch to light theme"><svg class="i"><use href="#i-sun"/></svg></button>
+    <button class="icon-btn" aria-label="Invite a player"><svg class="i"><use href="#i-invite"/></svg></button>
+    <button class="play"><svg class="i"><use href="#i-play"/></svg>Play HeartGold</button>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+  <div class="head">
+    <div>
+      <h1>HeartGold SoulLink</h1>
+      <div class="meta"><span><b>Robin</b> &amp; <b>Kim</b></span><span>Badge <b>1</b> of 8</span><span>Level cap <b>20</b> · Bugsy next</span><span>Lives <span class="lives" aria-label="2 of 3 lives left"><i class="on"></i><i class="on"></i><i></i></span></span><span class="sample">Sample run</span></div>
+    </div>
+    <div class="filters" role="group" aria-label="Filter routes">
+      <button class="chip" data-f="all" aria-pressed="true">All<span>8</span></button>
+      <button class="chip" data-f="linked" aria-pressed="false">Linked<span>2</span></button>
+      <button class="chip" data-f="waiting" aria-pressed="false">Waiting<span>1</span></button>
+      <button class="chip" data-f="voided" aria-pressed="false">Void<span>1</span></button>
+      <button class="chip" data-f="open" aria-pressed="false">Open<span>2</span></button>
+    </div>
+  </div>
+  <div class="legend"><span style="color:var(--p1)"><i></i>Robin</span><span style="color:var(--p2)"><i></i>Kim</span><span style="color:var(--gold)"><svg class="i" style="width:15px;height:15px"><use href="#i-link"/></svg>Linked pair, both in team</span></div>
+
+  <div class="grid" id="grid">
+    <article class="st linked fresh" data-s="linked">
+      <div class="st-h"><h2>Route 32</h2><span class="when">just now</span></div><div class="note">Kim's new catch</div>
+      <div class="stamps"><div class="stamp a" style="--c:var(--p1)"><div><span class="nm">Static</span><span class="sp">Mareep · 15</span></div></div><div class="stamp b pressing" style="--c:var(--p2)"><div><span class="nm">Mud</span><span class="sp">Wooper · 15</span></div></div></div>
+      <div class="st-f"><span class="tag link"><svg class="i"><use href="#i-link"/></svg>Linked</span><span class="tag new">New</span></div>
+    </article>
+    <article class="st linked" data-s="linked">
+      <div class="st-h"><h2>New Bark Town</h2><span class="when">Starter</span></div><div class="note"></div>
+      <div class="stamps"><div class="stamp a" style="--c:var(--p1)"><div><span class="nm">Ember</span><span class="sp">Cyndaquil · 18</span></div></div><div class="stamp b" style="--c:var(--p2)"><div><span class="nm">Chomp</span><span class="sp">Totodile · 17</span></div></div></div>
+      <div class="st-f"><span class="tag link"><svg class="i"><use href="#i-link"/></svg>Linked</span></div>
+    </article>
+    <article class="st" data-s="waiting">
+      <div class="st-h"><h2>Union Cave</h2><span class="when">9 min</span></div><div class="note">Kim hasn't met an encounter yet</div>
+      <div class="stamps"><div class="stamp a" style="--c:var(--p1)"><div><span class="nm">Nibbles</span><span class="sp">Rattata · 13</span></div></div><div class="slot b">Kim's<br>encounter</div></div>
+      <div class="st-f"><span class="tag wait">Waiting on Kim</span></div>
+    </article>
+    <article class="st" data-s="boxed">
+      <div class="st-h"><h2>Route 31</h2><span class="when">1 h</span></div><div class="note"></div>
+      <div class="stamps"><div class="stamp a" style="--c:var(--p1)"><div><span class="nm">Stalk</span><span class="sp">Bellsprout · 13</span></div></div><div class="stamp b" style="--c:var(--p2)"><div><span class="nm">Boo</span><span class="sp">Gastly · 14</span></div></div></div>
+      <div class="st-f"><span class="tag team">In box</span></div>
+    </article>
+    <article class="st voided" data-s="voided">
+      <div class="st-h"><h2>Dark Cave</h2><span class="when">Yesterday</span></div><div class="note">Fainted to Falkner's Pidgeotto</div>
+      <div class="stamps"><div class="stamp a" style="--c:var(--p1)"><div><span class="nm">Rocky</span><span class="sp">Geodude · 12</span></div></div><div class="stamp b" style="--c:var(--p2)"><div><span class="nm">Echo</span><span class="sp">Zubat · 11</span></div></div><div class="void">VOID</div></div>
+      <div class="st-f"><span class="tag team">In graveyard</span></div>
+    </article>
+    <article class="st" data-s="boxed">
+      <div class="st-h"><h2>Route 29</h2><span class="when">2 h</span></div><div class="note"></div>
+      <div class="stamps"><div class="stamp a" style="--c:var(--p1)"><div><span class="nm">Tail</span><span class="sp">Sentret · 11</span></div></div><div class="stamp b" style="--c:var(--p2)"><div><span class="nm">Gust</span><span class="sp">Pidgey · 12</span></div></div></div>
+      <div class="st-f"><span class="tag team">In box</span></div>
+    </article>
+    <article class="st" data-s="open">
+      <div class="st-h"><h2>Route 33</h2><span class="when">Not visited</span></div><div class="note">Water catch breaks the type rule</div>
+      <div class="stamps"><div class="slot a">Robin</div><div class="slot b">Kim</div></div>
+      <div class="st-f"></div>
+    </article>
+    <article class="st" data-s="open">
+      <div class="st-h"><h2>Azalea Town</h2><span class="when">Not visited</span></div><div class="note">Gift egg: free extra</div>
+      <div class="stamps"><div class="slot a">Robin</div><div class="slot b">Kim</div></div>
+      <div class="st-f"></div>
+    </article>
+    <div class="empty" id="empty" hidden>No routes match this filter.</div>
+  </div>
+</main>
+
+<aside>
+  <div class="ack" id="ack"><b>Kim caught Mud</b> (Wooper, Lv 15) on Route 32. Linked with your Static; both join the team.
+    <div class="row"><button class="btn solid" id="ack-ok">Got it</button><button class="btn" id="demo-void">Preview a death</button></div></div>
+  <div class="warn" role="note"><svg class="i"><use href="#i-warn"/></svg><div><b>Type clash on Route 33.</b> Kim's Wooper is Water, so a Water catch there breaks your type rule.</div></div>
+  <section><h2>Latest</h2>
+    <ul class="feed">
+      <li style="--c:var(--p2)"><i></i><div><b>Kim</b> caught Mud (Wooper) on Route 32<small>just now · linked with Static</small></div></li>
+      <li style="--c:var(--p1)"><i></i><div><b>Robin</b> caught Nibbles (Rattata) in Union Cave<small>9 min ago · waiting for Kim</small></div></li>
+      <li style="--c:var(--faint)"><i></i><div><b>Rocky and Echo</b> fell in Dark Cave<small>Yesterday · Falkner's Pidgeotto · 1 life lost</small></div></li>
+    </ul></section>
+  <section><h2>Rules</h2>
+    <dl class="kv"><dt>Ruleset</dt><dd>Classic</dd><dt>Type rule</dt><dd>Primary type</dd><dt>Dupes clause</dt><dd>Evolution line</dd><dt>Shiny clause</dt><dd>On</dd><dt>Lives</dt><dd>Shared · 2 of 3</dd></dl></section>
+</aside>
+</div>
+
+<script>
+const root=document.documentElement, themeBtn=document.getElementById('theme');
+themeBtn.onclick=()=>{const d=root.dataset.theme==='dark';root.dataset.theme=d?'light':'dark';
+  themeBtn.querySelector('use').setAttribute('href',d?'#i-moon':'#i-sun');themeBtn.setAttribute('aria-label',d?'Switch to dark theme':'Switch to light theme');};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));
+  const f=c.dataset.f;let n=0;
+  document.querySelectorAll('.st').forEach(s=>{const show=f==='all'||s.dataset.s===f;s.hidden=!show;if(show)n++;});
+  document.getElementById('empty').hidden=n>0;});
+document.getElementById('ack-ok').onclick=()=>{document.getElementById('ack').remove();
+  const s=document.querySelector('.st.fresh');s.classList.remove('fresh');s.querySelector('.tag.new')?.remove();s.querySelector('.note').textContent='';};
+document.getElementById('demo-void').onclick=e=>{const s=[...document.querySelectorAll('.st')].find(x=>x.querySelector("h2").textContent==='Route 29');
+  if(s.classList.contains('voided'))return;s.classList.add('voided');s.dataset.s='voided';
+  const v=document.createElement('div');v.className='void overprinting';v.textContent='VOID';s.querySelector('.stamps').append(v);
+  s.querySelector('.note').textContent='Preview: fainted in battle';e.target.disabled=true;};
+</script>
+</body>
+</html>
