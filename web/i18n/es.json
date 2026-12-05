@@ -2275,7 +2275,7 @@
   "upd.manualTitle": "Instalar la versión {version}",
   "upd.noNotes": "Sin notas de la versión.",
   "upd.noRelease": "Aún no se ha publicado ninguna actualización.",
-  "upd.notConfigured": "Las actualizaciones no están configuradas para esta compilación.",
+  "upd.notConfigured": "Las actualizaciones están desactivadas en esta compilación.",
   "upd.notesTitle": "Novedades de la versión {version}",
   "upd.page": "Página de descarga",
   "upd.ready": "Actualización lista",

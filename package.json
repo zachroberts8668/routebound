@@ -1,18 +1,17 @@
 {
-  "name": "souldew",
+  "name": "routebound",
   "version": "3.2.1",
   "private": true,
-  "description": "souldew – Pokémon SoulLinks (2–4 players) and Nuzlockes with a built-in emulator, live sync and a game library",
+  "description": "Routebound – Pokémon SoulLinks (2–4 players) and Nuzlockes with a built-in emulator, live sync and a game library",
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/souldewapp/souldew",
+  "homepage": "https://github.com/zachroberts8668/routebound",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/souldewapp/souldew.git"
+    "url": "git+https://github.com/zachroberts8668/routebound.git"
   },
   "bugs": {
-    "url": "https://github.com/souldewapp/souldew/issues"
+    "url": "https://github.com/zachroberts8668/routebound/issues"
   },
-  "funding": "https://buymeacoffee.com/souldew",
   "type": "module",
   "scripts": {
     "start": "node server/index.mjs",
@@ -24,20 +23,16 @@
     "jre:linux": "node scripts/fetch-jre.mjs x64",
     "ctr": "node scripts/build-ctr.mjs",
     "native": "node scripts/build-native.mjs",
-    "dist": "node scripts/check-pinned-keys.mjs && node scripts/fetch-jre.mjs arm64 && node scripts/build-ctr.mjs --check && node scripts/build-native.mjs --check && CUSTOM_DMGBUILD_PATH=scripts/dmgbuild-wrapper.mjs electron-builder --mac dmg --arm64",
-    "dist:x64": "node scripts/check-pinned-keys.mjs && node scripts/fetch-jre.mjs x64 && node scripts/build-ctr.mjs --check --platform darwin-x64 && node scripts/build-native.mjs --check --platform darwin-x64 && CUSTOM_DMGBUILD_PATH=scripts/dmgbuild-wrapper.mjs electron-builder --mac dmg --x64",
-    "dist:win": "node scripts/check-pinned-keys.mjs && node scripts/fetch-jre.mjs x64 && node scripts/build-ctr.mjs --check && node scripts/build-native.mjs --check && electron-builder --win nsis --x64",
-    "dist:linux": "node scripts/check-pinned-keys.mjs && node scripts/fetch-jre.mjs x64 && node scripts/build-ctr.mjs --check && node scripts/build-native.mjs --check && electron-builder --linux AppImage deb --x64",
+    "dist": "node scripts/fetch-jre.mjs arm64 && node scripts/build-ctr.mjs --check && node scripts/build-native.mjs --check && CUSTOM_DMGBUILD_PATH=scripts/dmgbuild-wrapper.mjs electron-builder --mac dmg --arm64",
+    "dist:x64": "node scripts/fetch-jre.mjs x64 && node scripts/build-ctr.mjs --check --platform darwin-x64 && node scripts/build-native.mjs --check --platform darwin-x64 && CUSTOM_DMGBUILD_PATH=scripts/dmgbuild-wrapper.mjs electron-builder --mac dmg --x64",
+    "dist:win": "node scripts/fetch-jre.mjs x64 && node scripts/build-ctr.mjs --check && node scripts/build-native.mjs --check && electron-builder --win nsis --x64",
+    "dist:linux": "node scripts/fetch-jre.mjs x64 && node scripts/build-ctr.mjs --check && node scripts/build-native.mjs --check && electron-builder --linux AppImage deb --x64",
     "dist:mac-signed": "node scripts/dist-mac-signed.mjs",
     "test:node22": "npx -y node@22 --test --test-timeout=600000 \"test/*.test.mjs\"",
     "release": "node scripts/release.mjs",
     "matrix": "node scripts/rom-matrix.mjs --live"
   },
-  "updates": {
-    "repo": "souldewapp/souldew",
-    "feed": "https://github.com/{repo}/releases/latest/download/latest.json",
-    "publicKey": "MCowBQYDK2VwAyEANG4Ng/ROJT1UWYJ0XQ0k3ZfY3mYKKmiiF0tunuAzlBA="
-  },
+  "updates": {},
   "engines": {
     "node": ">=22.15"
   },
@@ -55,12 +50,12 @@
     "globals": "14.0.0"
   },
   "main": "electron/main.mjs",
-  "desktopName": "souldew.desktop",
-  "author": "souldew",
+  "desktopName": "routebound.desktop",
+  "author": "Routebound",
   "build": {
-    "appId": "studio.soullink.app",
-    "productName": "souldew",
-    "copyright": "souldew",
+    "appId": "gg.routebound.app",
+    "productName": "Routebound",
+    "copyright": "Routebound",
     "asar": false,
     "directories": {
       "output": "dist",
@@ -110,9 +105,9 @@
       "hardenedRuntime": false,
       "darkModeSupport": true,
       "extendInfo": {
-        "NSDownloadsFolderUsageDescription": "souldew sucht hier nach deinen Spieldateien (ROMs), wenn du in der Bibliothek „Mac durchsuchen“ wählst. Es werden nur Dateinamen und Datei-Header gelesen – nichts verlässt deinen Mac.",
-        "NSDesktopFolderUsageDescription": "souldew sucht hier nach deinen Spieldateien (ROMs), wenn du in der Bibliothek „Mac durchsuchen“ wählst. Es werden nur Dateinamen und Datei-Header gelesen – nichts verlässt deinen Mac.",
-        "NSDocumentsFolderUsageDescription": "souldew sucht hier nach deinen Spieldateien (ROMs), wenn du in der Bibliothek „Mac durchsuchen“ wählst. Es werden nur Dateinamen und Datei-Header gelesen – nichts verlässt deinen Mac."
+        "NSDownloadsFolderUsageDescription": "Routebound sucht hier nach deinen Spieldateien (ROMs), wenn du in der Bibliothek „Mac durchsuchen“ wählst. Es werden nur Dateinamen und Datei-Header gelesen – nichts verlässt deinen Mac.",
+        "NSDesktopFolderUsageDescription": "Routebound sucht hier nach deinen Spieldateien (ROMs), wenn du in der Bibliothek „Mac durchsuchen“ wählst. Es werden nur Dateinamen und Datei-Header gelesen – nichts verlässt deinen Mac.",
+        "NSDocumentsFolderUsageDescription": "Routebound sucht hier nach deinen Spieldateien (ROMs), wenn du in der Bibliothek „Mac durchsuchen“ wählst. Es werden nur Dateinamen und Datei-Header gelesen – nichts verlässt deinen Mac."
       },
       "extraResources": [
         {
@@ -137,7 +132,7 @@
       ]
     },
     "dmg": {
-      "title": "souldew",
+      "title": "Routebound",
       "artifactName": "${productName}-${version}-${arch}.${ext}",
       "background": "build/background.png",
       "iconSize": 96,
@@ -169,7 +164,7 @@
           ]
         }
       ],
-      "artifactName": "souldew-${version}-win-${arch}-setup.${ext}",
+      "artifactName": "routebound-${version}-win-${arch}-setup.${ext}",
       "extraResources": [
         {
           "from": "tools/jre/win32-x64",
@@ -199,9 +194,9 @@
       "runAfterFinish": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "souldew",
+      "shortcutName": "Routebound",
       "include": "build/installer.nsh",
-      "uninstallDisplayName": "souldew",
+      "uninstallDisplayName": "Routebound",
       "deleteAppDataOnUninstall": false,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
@@ -211,9 +206,9 @@
       "category": "Game",
       "synopsis": "Pokémon SoulLinks and Nuzlockes with a built-in emulator",
       "description": "Pokémon SoulLinks for 2–4 players and solo Nuzlockes: built-in emulator, live tracking from game memory, randomizer, real-time sync and OBS overlays.",
-      "maintainer": "souldew <https://github.com/souldewapp/souldew>",
-      "vendor": "souldew",
-      "executableName": "souldew",
+      "maintainer": "Routebound <https://github.com/zachroberts8668/routebound>",
+      "vendor": "Routebound",
+      "executableName": "routebound",
       "syncDesktopName": true,
       "target": [
         {
@@ -229,7 +224,7 @@
           ]
         }
       ],
-      "artifactName": "souldew-${version}-linux-${arch}.${ext}",
+      "artifactName": "routebound-${version}-linux-${arch}.${ext}",
       "desktop": {
         "entry": {
           "Keywords": "Pokemon;Pokémon;SoulLink;Nuzlocke;Emulator;Randomizer;"

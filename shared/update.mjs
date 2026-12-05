@@ -217,17 +217,17 @@ export function canonicalFeed(feed) {
 }
 
 /** Release asset name without spaces (GitHub would turn them into dots and break the URL in the feed). */
-export const dmgAssetName = (version, arch = 'arm64') => `souldew-${version}-${arch}.dmg`;
+export const dmgAssetName = (version, arch = 'arm64') => `routebound-${version}-${arch}.dmg`;
 
 /** The Windows installer of a release (package.json → build.win.artifactName builds exactly this name). */
-export const winAssetName = (version, arch = 'x64') => `souldew-${version}-win-${arch}-setup.exe`;
+export const winAssetName = (version, arch = 'x64') => `routebound-${version}-win-${arch}-setup.exe`;
 
 // electron-builder names the architecture the way each Linux package format does: x86_64 for AppImages, amd64 for .deb.
 const APPIMAGE_ARCH = { x64: 'x86_64', arm64: 'arm64' };
 const DEB_ARCH = { x64: 'amd64', arm64: 'arm64' };
 
 /** The Linux AppImage of a release (package.json → build.linux.artifactName builds exactly this name). */
-export const linuxAssetName = (version, arch = 'x64') => `souldew-${version}-linux-${APPIMAGE_ARCH[arch] || arch}.AppImage`;
+export const linuxAssetName = (version, arch = 'x64') => `routebound-${version}-linux-${APPIMAGE_ARCH[arch] || arch}.AppImage`;
 
 /** The Debian / Ubuntu package of a release – only uploaded next to the AppImage, never in the feed (it can't self-update). */
-export const debAssetName = (version, arch = 'x64') => `souldew-${version}-linux-${DEB_ARCH[arch] || arch}.deb`;
+export const debAssetName = (version, arch = 'x64') => `routebound-${version}-linux-${DEB_ARCH[arch] || arch}.deb`;

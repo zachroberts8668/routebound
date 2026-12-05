@@ -4,16 +4,16 @@
 // on restart swap the two bundles with two renames. User data lives in ~/Library/Application Support
 // and is never touched.
 // Windows: download the NSIS installer → verify sha256 + size → on restart run it silently; it waits for the app to
-// quit, replaces it and starts the new version. User data lives in %APPDATA%\SoulLink Studio and is never touched.
+// quit, replaces it and starts the new version. User data lives in %APPDATA%\Routebound and is never touched.
 // Linux: download the new AppImage next to the running one → verify sha256 + size → on restart rename it over the old
-// file and start it. User data lives in ~/.config/SoulLink Studio and is never touched.
+// file and start it. User data lives in ~/.config/Routebound and is never touched.
 import { createWriteStream, createReadStream, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, readdirSync, accessSync, chmodSync, constants, statSync } from 'node:fs';
 import { createHash, createPublicKey, createPrivateKey, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { join, dirname, basename, sep, win32, posix } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
-import { validateFeed, isAllowedUrl, digestsMatch, canonicalFeed, MAX_UPDATE_SIZE } from '../shared/update.mjs';
+import { feedUrlFrom, validateFeed, isAllowedUrl, digestsMatch, canonicalFeed, MAX_UPDATE_SIZE } from '../shared/update.mjs';
 
 function fail(code, message) {
   const e = new Error(message);
@@ -528,4 +528,20 @@ export function scheduleUpdateChecks({ check, enabled = () => true, first, every
     timers.clearTimeout(t);
     timers.clearInterval(i);
   };
+}
+
+// ---- is there a feed? ------------------------------------------------------------------------------------------
+/**
+ * The update feed URL, or null when this build has none (package.json `updates` is {} in Routebound: updates are off
+ * and nothing goes out). SLS_UPDATE_FEED overrides it for testing – only while developing: an installed app never
+ * takes its update source from the environment.
+ */
+export function resolveFeedUrl(updates, { packaged, env = process.env }) {
+  return (!packaged && env.SLS_UPDATE_FEED) || feedUrlFrom(updates || {});
+}
+
+/** One feed check: { status: 'off' } without a feed (fetchFeed is never called), else { status: 'checked', feed }. */
+export async function checkFeed({ feedUrl, fetchFeed }) {
+  if (!feedUrl) return { status: 'off' };
+  return { status: 'checked', feed: await fetchFeed(feedUrl) };
 }

@@ -5739,7 +5739,7 @@
   "upd.manualTitle": "Install version {version}",
   "upd.noNotes": "No release notes.",
   "upd.noRelease": "No update has been published yet.",
-  "upd.notConfigured": "Updates are not set up for this build.",
+  "upd.notConfigured": "Updates are off in this build.",
   "upd.notesTitle": "What’s new in {version}",
   "upd.page": "Download page",
   "upd.ready": "Update ready",

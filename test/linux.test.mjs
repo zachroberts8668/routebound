@@ -24,10 +24,10 @@ const TMP = mkdtempSync(join(tmpdir(), 'sls-linux-'));
 test.after(() => rmSync(TMP, { recursive: true, force: true }));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-const DMG_URL = 'https://github.com/o/r/releases/download/v2.2.0/souldew-2.2.0-arm64.dmg';
-const APPIMAGE_URL = 'https://github.com/o/r/releases/download/v2.2.0/souldew-2.2.0-linux-x86_64.AppImage';
+const DMG_URL = 'https://github.com/o/r/releases/download/v2.2.0/routebound-2.2.0-arm64.dmg';
+const APPIMAGE_URL = 'https://github.com/o/r/releases/download/v2.2.0/routebound-2.2.0-linux-x86_64.AppImage';
 const feed = (over = {}) => ({ version: '2.2.0', notes: 'Linux', url: DMG_URL, sha256: 'a'.repeat(64), size: 1234, ...over });
-const linuxAsset = (over = {}) => ({ name: 'souldew-2.2.0-linux-x86_64.AppImage', url: APPIMAGE_URL, sha256: 'd'.repeat(64), size: 123456, ...over });
+const linuxAsset = (over = {}) => ({ name: 'routebound-2.2.0-linux-x86_64.AppImage', url: APPIMAGE_URL, sha256: 'd'.repeat(64), size: 123456, ...over });
 
 async function withServer(handler, fn) {
   const server = createServer(handler);
@@ -45,11 +45,11 @@ test('feed: the Linux AppImage entry is validated like the Windows installer', (
   const ok = validateFeed(feed({ assets: { 'linux-x64': linuxAsset({ sha256: 'D'.repeat(64) }) } }));
   assert.deepEqual(ok.assets, { 'linux-x64': linuxAsset() });
   // the extension is compared case-insensitively (.AppImage, as electron-builder writes it, or .appimage)
-  const lower = 'souldew-2.2.0-linux-x86_64.appimage';
+  const lower = 'routebound-2.2.0-linux-x86_64.appimage';
   assert.equal(validateFeed(feed({ assets: { 'linux-x64': linuxAsset({ name: lower, url: APPIMAGE_URL.replace(/[^/]+$/, lower) }) } })).assets['linux-x64'].name, lower);
   const bad = [
     { 'linux-x64': null },
-    { 'linux-x64': linuxAsset({ name: 'souldew-2.2.0-linux-amd64.deb', url: APPIMAGE_URL.replace(/[^/]+$/, 'souldew-2.2.0-linux-amd64.deb') }) }, // a .deb can't update itself
+    { 'linux-x64': linuxAsset({ name: 'routebound-2.2.0-linux-amd64.deb', url: APPIMAGE_URL.replace(/[^/]+$/, 'routebound-2.2.0-linux-amd64.deb') }) }, // a .deb can't update itself
     { 'linux-x64': linuxAsset({ name: 'souldew.exe' }) },
     { 'linux-x64': linuxAsset({ name: '../souldew.AppImage' }) },
     { 'linux-x64': linuxAsset({ url: APPIMAGE_URL.replace('https:', 'http:') }) },
@@ -75,9 +75,9 @@ test('feed: Linux finds its AppImage; minVersion never sends it to the manual ro
 });
 
 test('release: the asset names are exactly what electron-builder builds (package.json → build.linux)', () => {
-  assert.equal(linuxAssetName('2.2.0'), 'souldew-2.2.0-linux-x86_64.AppImage');
-  assert.equal(linuxAssetName('2.2.0', 'arm64'), 'souldew-2.2.0-linux-arm64.AppImage');
-  assert.equal(debAssetName('2.2.0'), 'souldew-2.2.0-linux-amd64.deb');
+  assert.equal(linuxAssetName('2.2.0'), 'routebound-2.2.0-linux-x86_64.AppImage');
+  assert.equal(linuxAssetName('2.2.0', 'arm64'), 'routebound-2.2.0-linux-arm64.AppImage');
+  assert.equal(debAssetName('2.2.0'), 'routebound-2.2.0-linux-amd64.deb');
   // electron-builder expands ${arch} per format: x86_64 for AppImage, amd64 for deb (builder-util getArtifactArchName)
   const expand = (arch, ext) => pkg.build.linux.artifactName.replaceAll('${version}', '2.2.0').replaceAll('${arch}', arch).replaceAll('${ext}', ext);
   assert.equal(expand('x86_64', 'AppImage'), linuxAssetName('2.2.0'));
@@ -93,8 +93,8 @@ test('release: the asset names are exactly what electron-builder builds (package
     assert.ok(native?.filter.includes('linkhost*'), `${os}: the link host is bundled`);
   }
   assert.ok(pkg.build.linux.files.includes('build/icon.png'));
-  assert.equal(pkg.desktopName, 'souldew.desktop');
-  assert.equal(pkg.build.linux.executableName, 'souldew');
+  assert.equal(pkg.desktopName, 'routebound.desktop');
+  assert.equal(pkg.build.linux.executableName, 'routebound');
   assert.equal(pkg.build.linux.category, 'Game');
 });
 
@@ -102,7 +102,7 @@ test('release: one feed carries the DMG, the Windows installer and the AppImage 
   const f = buildFeed({ version: '2.2.0', notes: 'Linux', repo: 'o/r', dmg: { sha256: 'a'.repeat(64), size: 1 }, win: { sha256: 'b'.repeat(64), size: 2 },
     linux: { sha256: 'c'.repeat(64), size: 3 }, pubDate: '2026-11-06T00:00:00.000Z' });
   assert.deepEqual(Object.keys(f.assets).sort(), ['linux-x64', 'win32-x64']);
-  assert.deepEqual(f.assets['linux-x64'], { name: 'souldew-2.2.0-linux-x86_64.AppImage', url: 'https://github.com/o/r/releases/download/v2.2.0/souldew-2.2.0-linux-x86_64.AppImage', sha256: 'c'.repeat(64), size: 3 });
+  assert.deepEqual(f.assets['linux-x64'], { name: 'routebound-2.2.0-linux-x86_64.AppImage', url: 'https://github.com/o/r/releases/download/v2.2.0/routebound-2.2.0-linux-x86_64.AppImage', sha256: 'c'.repeat(64), size: 3 });
   assert.equal(f.assets['win32-x64'].name, winAssetName('2.2.0'));
   assert.ok(!JSON.stringify(f).includes('.deb'));
   const linuxOnly = buildFeed({ version: '2.2.0', notes: 'x', repo: 'o/r', dmg: { sha256: 'a'.repeat(64), size: 1 }, linux: { sha256: 'c'.repeat(64), size: 3 } });
@@ -126,13 +126,13 @@ test('backward compatible: souldew 2.0.0 and 2.1.0 accept a signed feed with the
   for (const [label, old] of [['2.0.0', v200], ['2.1.0', v210]]) {
     assert.ok(old.core.verifyFeedSignature(published, pub), `${label}: signature`);
     const seen = old.feed.validateFeed(published);
-    assert.equal(seen.url, 'https://github.com/souldewapp/souldew/releases/download/v2.2.0/souldew-2.2.0-arm64.dmg', label);
+    assert.equal(seen.url, 'https://github.com/souldewapp/souldew/releases/download/v2.2.0/routebound-2.2.0-arm64.dmg', label);
     assert.equal(old.feed.updateAction(seen, '2.0.0'), 'install', label);
   }
   // 2.1.0 knows `assets`: it keeps the Windows installer, drops the unknown Linux key, and its Windows app updates
   const seen210 = v210.feed.validateFeed(published);
   assert.deepEqual(Object.keys(seen210.assets), ['win32-x64']);
-  assert.equal(v210.feed.assetFor(seen210, 'win32', 'x64').name, 'souldew-2.2.0-win-x64-setup.exe');
+  assert.equal(v210.feed.assetFor(seen210, 'win32', 'x64').name, 'routebound-2.2.0-win-x64-setup.exe');
   assert.equal(v210.feed.actionFor(seen210, '2.1.0', { platform: 'win32', arch: 'x64' }), 'install');
   assert.equal(v210.feed.actionFor(seen210, '2.1.0', { platform: 'darwin', arch: 'arm64' }), 'install');
 
@@ -140,7 +140,7 @@ test('backward compatible: souldew 2.0.0 and 2.1.0 accept a signed feed with the
   await withServer((req, res) => (req.url === '/latest.json' ? res.end(text) : res.writeHead(404).end()), async (b) => {
     for (const old of [v200, v210]) assert.equal((await old.core.fetchFeed(`${b}/latest.json`, { allowLocal: true, publicKey: pub })).version, '2.2.0');
     const now = await fetchFeed(`${b}/latest.json`, { allowLocal: true, publicKey: pub });
-    assert.deepEqual(assetFor(now, 'linux', 'x64'), { name: 'souldew-2.2.0-linux-x86_64.AppImage', url: 'https://github.com/souldewapp/souldew/releases/download/v2.2.0/souldew-2.2.0-linux-x86_64.AppImage', sha256: 'c'.repeat(64), size: 134217728 });
+    assert.deepEqual(assetFor(now, 'linux', 'x64'), { name: 'routebound-2.2.0-linux-x86_64.AppImage', url: 'https://github.com/souldewapp/souldew/releases/download/v2.2.0/routebound-2.2.0-linux-x86_64.AppImage', sha256: 'c'.repeat(64), size: 134217728 });
   });
   // The signature protects the Linux entry for every version: a changed AppImage hash is refused.
   const tampered = { ...published, assets: { ...published.assets, 'linux-x64': { ...published.assets['linux-x64'], sha256: 'f'.repeat(64) } } };
@@ -156,8 +156,8 @@ test('AppImage: only an app running from inside its own AppImage updates itself'
   const exists = (p) => p === '/home/deck/Applications/souldew.AppImage';
   assert.equal(appImageFromEnv({ env, execPath, exists }), '/home/deck/Applications/souldew.AppImage');
   assert.equal(appImageFromEnv({ env: { ...env, APPDIR: '/tmp/.mount_souldeAbC123/' }, execPath, exists }), '/home/deck/Applications/souldew.AppImage');
-  assert.equal(appImageFromEnv({ env: { ...env, APPIMAGE: '/home/deck/Applications/souldew-2.2.0-linux-x86_64.appimage' }, execPath, exists: () => true }),
-    '/home/deck/Applications/souldew-2.2.0-linux-x86_64.appimage');
+  assert.equal(appImageFromEnv({ env: { ...env, APPIMAGE: '/home/deck/Applications/routebound-2.2.0-linux-x86_64.appimage' }, execPath, exists: () => true }),
+    '/home/deck/Applications/routebound-2.2.0-linux-x86_64.appimage');
   const none = [
     { env: {}, execPath, exists }, // .deb install, unpacked build, development
     { env: { APPDIR: env.APPDIR }, execPath, exists },
@@ -200,7 +200,7 @@ test('AppImage: the update is staged next to the file and replaces it with one r
 
 test('AppImage: swap and cleanup on real files (the running file keeps its name)', { skip: process.platform === 'win32' && 'POSIX file modes and paths' }, () => {
   const dir = mkdtempSync(join(TMP, 'apps-'));
-  const app = join(dir, 'souldew-2.1.0-linux-x86_64.AppImage'); // the old version's name stays – shortcuts point to it
+  const app = join(dir, 'routebound-2.1.0-linux-x86_64.AppImage'); // the old version's name stays – shortcuts point to it
   writeFileSync(app, 'old');
   const staged = appImageStagedPath(app);
   writeFileSync(staged, 'new');
@@ -215,7 +215,7 @@ test('AppImage: swap and cleanup on real files (the running file keeps its name)
   writeFileSync(`${staged}.part`, 'x');
   writeFileSync(join(dir, 'other.AppImage'), 'x');
   cleanupAppImageStaging(app);
-  assert.deepEqual(readdirSync(dir).sort(), ['other.AppImage', 'souldew-2.1.0-linux-x86_64.AppImage']);
+  assert.deepEqual(readdirSync(dir).sort(), ['other.AppImage', 'routebound-2.1.0-linux-x86_64.AppImage']);
   cleanupAppImageStaging(null); // nothing to do
 });
 

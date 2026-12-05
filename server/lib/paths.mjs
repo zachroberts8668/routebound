@@ -1,6 +1,6 @@
 // Path layout. Code (web/, shared/, bundled tools) can live read-only inside the .app bundle / the install folder;
-// everything the app writes goes to the data directory (~/Library/Application Support/SoulLink Studio on macOS,
-// %APPDATA%\SoulLink Studio on Windows, ~/.config/SoulLink Studio on Linux when running as an app, the project folder
+// everything the app writes goes to the data directory (~/Library/Application Support/Routebound on macOS,
+// %APPDATA%\Routebound on Windows, ~/.config/Routebound on Linux when running as an app, the project folder
 // in development).
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';

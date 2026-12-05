@@ -186,8 +186,7 @@ async function build() {
   // electron-builder collects the app's dependencies by walking node_modules – through a linked one (a worktree sharing
   // another's) it finds only the top level and the app ships without socket.io's own dependencies
   if (lstatSync(join(root, 'node_modules'), { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error('node_modules is a link – run `npm ci` in this checkout first (the app\'s dependencies are collected from it)');
-  // the same gates as `npm run dist`: the real pinned keys, the JRE, the 3DS and fast player parts (no build paths)
-  run(process.execPath, ['scripts/check-pinned-keys.mjs']);
+  // the same gates as `npm run dist`: the JRE, the 3DS and fast player parts (no build paths)
   run(process.execPath, ['scripts/fetch-jre.mjs', arch]);
   run(process.execPath, ['scripts/build-ctr.mjs', '--check', '--platform', plat]);
   run(process.execPath, ['scripts/build-native.mjs', '--check', '--platform', plat]);

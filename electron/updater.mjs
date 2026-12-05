@@ -7,9 +7,9 @@ import { app, ipcMain, shell } from 'electron';
 import { readFileSync, existsSync, mkdirSync, rmSync, renameSync, copyFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { feedUrlFrom, updateAction, actionFor, assetFor, dmgAssetName, winAssetName, linuxAssetName } from '../shared/update.mjs';
+import { updateAction, actionFor, assetFor, dmgAssetName, winAssetName, linuxAssetName } from '../shared/update.mjs';
 import {
-  feedKeyPolicy, fetchFeed, downloadFile, verifyFile, bundleFromExe, canReplace, cleanupStaging, stageFromDmg, swapBundle,
+  resolveFeedUrl, checkFeed, feedKeyPolicy, fetchFeed, downloadFile, verifyFile, bundleFromExe, canReplace, cleanupStaging, stageFromDmg, swapBundle,
   nsisInstallDir, launchInstaller, windowsInstallPlan, cleanupWorkDir,
   appImageFromEnv, appImageStagedPath, canReplaceAppImage, makeExecutable, swapAppImage, cleanupAppImageStaging, appImageRelaunch,
   scheduleUpdateChecks,
@@ -44,7 +44,7 @@ export function setupUpdater({ send, trusted = () => false, autoCheck = () => tr
   const cfg = readUpdatesConfig();
   // SLS_UPDATE_FEED overrides the feed for testing – only while developing (`npm run app`): an installed app
   // never takes its update source from the environment. Plain http://localhost is likewise development-only.
-  const feedUrl = (!app.isPackaged && process.env.SLS_UPDATE_FEED) || feedUrlFrom(cfg);
+  const feedUrl = resolveFeedUrl(cfg, { packaged: app.isPackaged });
   const allowLocal = !app.isPackaged;
   // What can replace itself: the installed .app on macOS, an app installed by the NSIS installer on Windows, the
   // AppImage on Linux. Anything else (`npm run app`, an unpacked or portable build) gets the verified download handed
@@ -52,7 +52,7 @@ export function setupUpdater({ send, trusted = () => false, autoCheck = () => tr
   const bundle = app.isPackaged && MAC ? bundleFromExe(app.getPath('exe')) : null;
   const installDir = app.isPackaged && WIN ? nsisInstallDir(app.getPath('exe')) : null;
   const appImage = app.isPackaged && LINUX ? appImageFromEnv() : null;
-  const workDir = join(app.getPath('temp'), 'souldew Update');
+  const workDir = join(app.getPath('temp'), 'Routebound Update');
   const repo = typeof cfg.repo === 'string' ? cfg.repo.trim() : '';
   // Ed25519 key the feed must be signed with (see scripts/release.mjs --init-key). An installed app without one
   // refuses every feed (fetchFeed → NO_KEY); only development may check an unsigned feed, and says so out loud.
@@ -132,7 +132,9 @@ export function setupUpdater({ send, trusted = () => false, autoCheck = () => tr
     const prev = state.phase;
     set({ phase: 'checking', checkError: null });
     try {
-      const feed = await fetchFeed(feedUrl, { allowLocal, publicKey, requireSignature });
+      const checked = await checkFeed({ feedUrl, fetchFeed: (u) => fetchFeed(u, { allowLocal, publicKey, requireSignature }) });
+      if (checked.status === 'off') return state;
+      const { feed } = checked;
       // A release without a download for this platform (e.g. macOS only) is no update here.
       const action = actionFor(feed, current, target); // (minVersion never sends Windows to the manual route)
       if (action === 'none') return set({ phase: 'uptodate', update: null, checkedAt: Date.now() });

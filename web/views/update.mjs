@@ -239,7 +239,7 @@ export function UpdateSection() {
     if (next?.update) setDismissed(null);
   };
   let line = null;
-  if (!s.configured) line = t('upd.notConfigured', 'Updates are not set up for this build.');
+  if (!s.configured) line = t('upd.notConfigured', 'Updates are off in this build.');
   else if (s.phase === 'checking' || busy) line = t('upd.checking', 'Checking …');
   else if (s.update && s.phase !== 'uptodate') line = t('upd.availableSide', 'Version {version} is available – see the sidebar.', { version: s.update.version });
   else if (s.checkError?.code === 'BAD_SIGNATURE') line = t('upd.badSignature', 'The update could not be verified: its signature is missing or wrong, so it was not downloaded. Your installed version is unchanged.');

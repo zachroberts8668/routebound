@@ -8,8 +8,8 @@
 // Presence is tracked per slot: status.partners = { [slot]: { seen, via, p2p } } for every other player
 // that is live; status.partner / partnerSeen stay as "the partner heard from most recently" (older callers).
 
-// The app's former name, kept on purpose: every app in a run must meet in the same rooms, older versions too.
-const APP_ID = 'soullink-studio-v1';
+// The Routebound sync network: its own rooms, apart from every other app's.
+const APP_ID = 'routebound-v1';
 export const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const enc = new TextEncoder();
 const dec = new TextDecoder();

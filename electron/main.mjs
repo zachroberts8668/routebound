@@ -27,21 +27,20 @@ if (app.isPackaged) for (const k of ['SLS_ACCOUNTS_URL', 'SLS_PLUS_DEV_PACK', 'S
 const MAC = process.platform === 'darwin';
 const WIN = process.platform === 'win32';
 const LINUX = process.platform === 'linux';
-app.setName('souldew');
+app.setName('routebound');
 // Windows: the same id as the installer's shortcuts (package.json → build.appId), so the taskbar groups the window
 // with a pinned shortcut and shows the app's own name and icon.
-if (WIN) app.setAppUserModelId('studio.soullink.app');
-// The app used to be called "SoulLink Studio": its data folder keeps that name, so runs, saves, settings and the
-// web storage (localStorage, EmulatorJS' IndexedDB) carry over after the rename. (macOS: ~/Library/Application
-// Support/SoulLink Studio, Windows: %APPDATA%\SoulLink Studio, Linux: ~/.config/SoulLink Studio – $XDG_CONFIG_HOME.)
+if (WIN) app.setAppUserModelId('gg.routebound.app');
+// The data folder is named Routebound (macOS: ~/Library/Application Support/Routebound, Windows: %APPDATA%\Routebound,
+// Linux: ~/.config/Routebound – $XDG_CONFIG_HOME); nothing is carried over from any other app's folder.
 // An explicit --user-data-dir (tests, a second profile) still wins.
 // Settings › Games › Data folder can move it anywhere (server/lib/datamove.mjs): a small pointer file next to the
 // standard folder names the place – read here, before anything opens the data, so it survives updates, shortcuts and
 // deep links. A move itself happens on the next start, before the data is opened (electron/maintenance.mjs: a window
 // with its own empty browser profile shows it), as does the question when the chosen folder isn't there (a drive not
-// plugged in). SOULDEW_APPDATA_DIR (development only) puts the standard folder and the pointer elsewhere – tests.
-const APP_DATA = (!app.isPackaged && process.env.SOULDEW_APPDATA_DIR) || app.getPath('appData');
-const DEFAULT_DATA = join(APP_DATA, 'SoulLink Studio');
+// plugged in). ROUTEBOUND_APPDATA_DIR (development only) puts the standard folder and the pointer elsewhere – tests.
+const APP_DATA = (!app.isPackaged && process.env.ROUTEBOUND_APPDATA_DIR) || app.getPath('appData');
+const DEFAULT_DATA = join(APP_DATA, 'Routebound');
 const OWN_DATA_DIR = app.commandLine.hasSwitch('user-data-dir');
 let start = { mode: 'normal', dir: DEFAULT_DATA };
 if (!OWN_DATA_DIR) {
@@ -50,11 +49,11 @@ if (!OWN_DATA_DIR) {
   } catch (e) {
     console.warn('data folder pointer unreadable:', e.message);
   }
-  app.setPath('userData', start.mode === 'normal' ? start.dir : join(APP_DATA, 'souldew-maintenance'));
+  app.setPath('userData', start.mode === 'normal' ? start.dir : join(APP_DATA, 'routebound-maintenance'));
 }
 const MAINTENANCE = start.mode !== 'normal';
 // the data-move start's own browser profile is no longer needed once a normal start is under way
-if (!MAINTENANCE && !OWN_DATA_DIR) rm(join(APP_DATA, 'souldew-maintenance'), { recursive: true, force: true }).catch(() => {});
+if (!MAINTENANCE && !OWN_DATA_DIR) rm(join(APP_DATA, 'routebound-maintenance'), { recursive: true, force: true }).catch(() => {});
 // Boot chime + emulator audio without a prior click.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // The game must keep running when the window is covered by another app: without these Chromium treats an
