@@ -1165,7 +1165,8 @@ function App() {
     return html`<div class="boot"><div class="boot-screen"></div></div>`;
   }
   const showOnboarding = !!status && !status.config?.onboarded;
-  const ACCOUNT_ROUTES = ['friends', 'community', 'profile', 'plus', 'thanks'];
+  // (the handheld editor belongs to the 3D launch – Supporter and souldew+, so an account too)
+  const ACCOUNT_ROUTES = ['friends', 'community', 'profile', 'plus', 'thanks', 'handheld'];
   const View = (!hosted && ACCOUNT_ROUTES.includes(route.route) ? null : { library: LibraryView, soullink: SoulLinkView, nuzlocke: NuzlockeView, play: PlayView, link: LinkView, stream: StreamView, trophies: TrophiesView, settings: SettingsView, guide: GuideView, friends: FriendsView, community: CommunityView, profile: ProfileView, plus: PlusView, thanks: ThanksView, handheld: HandheldView }[route.route]) || LibraryView;
   const names = runDoc ? getPlayers(runDoc, manifest) : null;
   // Fullscreen – the window's (macOS: green button, Windows: F11) or the game's (F): the side rail folds away, the game gets the room

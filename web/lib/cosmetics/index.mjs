@@ -4,7 +4,7 @@ import { CATALOG, EARNED_CATALOG, state, onChange, owned, has, setEarnedTrophies
 import { t } from '../i18n.mjs';
 import { hintKey, collectionKey, EARNED_COLLECTION } from './strings.mjs';
 
-export { applySkin, previewSkin, endPreview, listSkins, skinState, onSkinChange, applyStoredSkin } from './skins.mjs';
+export { applySkin, previewSkin, endPreview, listSkins, offeredSkins, skinState, onSkinChange, applyStoredSkin } from './skins.mjs';
 export { mountBanner, mountNameplate, bannerStats } from './banners/runtime.mjs';
 export { mountFrame, frameStats, sizing as frameSizing } from './frames/runtime.mjs';
 export { refreshPack, forgetPack, packState, setPackAccessProvider, getPackAccess, devPackAccess, startPackPreview, endPackPreview, GRACE_MS } from './pack/client.mjs';

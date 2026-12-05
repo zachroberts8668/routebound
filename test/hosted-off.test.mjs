@@ -8,6 +8,15 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
+
+// the page's modules import /shared/… as the local server serves it
+const ROOT = new URL('../', import.meta.url).href;
+registerHooks({
+  resolve(spec, ctx, next) {
+    return next(spec.startsWith('/shared/') ? ROOT + spec.slice(1) : spec, ctx);
+  },
+});
 
 const DATA = mkdtempSync(join(tmpdir(), 'routebound-hosted-'));
 process.env.SLS_DATA_DIR = DATA;
@@ -22,6 +31,7 @@ const { packUrlAllowed } = await import('../server/lib/pluspack.mjs');
 const { decideCoffee } = await import('../shared/coffee.mjs');
 const { isLegendary } = await import('../shared/legendaries.mjs');
 const { LINKS } = await import('../shared/links.mjs');
+const { openPlus, setPlusHandler } = await import('../web/lib/cosmetics/plus.mjs');
 
 const noFetch = () => {
   throw new Error('no fetch');
@@ -93,6 +103,20 @@ test('coffee never fires without a link', () => {
   }
   // with a link it would (the rule itself still works)
   assert.equal(decideCoffee({ runId: 'r', species: 150, roll: 0, link: 'https://coffee.example' }).show, true);
+});
+
+test('no souldew+ page without an accounts service: "Get souldew+" does nothing', async () => {
+  // the app registers its souldew+ page only with an accounts service (web/lib/socialapp.mjs)
+  const social = readFileSync(new URL('../web/lib/socialapp.mjs', import.meta.url), 'utf8');
+  assert.ok(social.includes("setPlusHandler(acct.available ? () => navigate('plus') : null);"));
+  // and without a handler or a membership page, openPlus opens nothing (it would import the page's ui.mjs to open one)
+  setPlusHandler(null);
+  assert.equal(await openPlus({ reason: 'skin', id: 'glacier' }), null);
+  let called = 0;
+  setPlusHandler(() => ++called);
+  await openPlus({});
+  assert.equal(called, 1, 'with a handler (an accounts service) it still leads there');
+  setPlusHandler(null);
 });
 
 test('links: Routebound\'s repo, nothing of souldew', () => {

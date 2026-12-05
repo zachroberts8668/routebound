@@ -29,7 +29,8 @@ test('routing: #/plus is the souldew+ page; every "Get souldew+" leads there, "B
   assert.match(app, /href="#\/plus"/);
   assert.doesNotMatch(app, /CoffeeLink|rail\.coffee/);
   const social = readFileSync(new URL('../web/lib/socialapp.mjs', import.meta.url), 'utf8');
-  assert.match(social, /setPlusHandler\(\(\) => navigate\('plus'\)\)/, 'signed in or not, never Settings or a pop-up');
+  // signed in or not, never Settings or a pop-up – and only with an accounts service (none: no handler, nothing opens)
+  assert.match(social, /setPlusHandler\(acct\.available \? \(\) => navigate\('plus'\) : null\)/, 'signed in or not, never Settings or a pop-up');
 });
 
 test('the foot row is a .nav: hover light, active pill, skins and the controller\'s shoulder buttons reach Settings and Help', () => {

@@ -100,6 +100,19 @@ test('listSkins: the catalog with groups, the souldew+ flag, owned / available',
   for (const s of list) assert.ok(s.name && s.sw.length >= 5 && ['dark', 'light'].includes(s.group), s.id);
 });
 
+test('offeredSkins: without an accounts service no locked souldew+ skin is listed – free and owned ones are', () => {
+  packWith(true, ['moss']); // moss owned, glacier (souldew+) not
+  const list = K.listSkins();
+  assert.ok(list.some((s) => s.plus && !s.owned), 'the catalog has locked souldew+ skins');
+  const off = K.offeredSkins(list, false);
+  assert.deepEqual(off.filter((s) => s.plus && !s.owned), [], 'none locked');
+  assert.ok(off.some((s) => s.id === 'classic') && off.some((s) => s.id === 'moss'), 'free and owned stay');
+  assert.equal(off.some((s) => s.id === 'glacier'), false);
+  assert.deepEqual(K.offeredSkins(list, true), list, 'with an accounts service: everything, as before');
+  noPack();
+  assert.deepEqual(K.offeredSkins(K.listSkins(), false).filter((s) => s.plus), [], 'no pack: no souldew+ skin at all');
+});
+
 test('a stored theme the catalog no longer has (the 2.x editions) is classic – not a wish that waits forever', () => {
   packWith(true, ['moss', 'fieldbook']);
   store.set('sl-skin', 'fieldbook');

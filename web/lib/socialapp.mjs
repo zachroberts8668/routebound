@@ -38,13 +38,14 @@ export function useSocial({ ready, route, session, manifest, doc, me, linkStatus
   const wasOn = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    setPlusHandler(() => navigate('plus'));
+    // (no accounts service – server/lib/hosted.mjs: no souldew+ page, so no handler: openPlus does nothing)
+    setPlusHandler(acct.available ? () => navigate('plus') : null);
     // nothing before the account is known: "signed out" then only means the saved sign-in is still being read
     if (!acct.known) return;
     if (on) refreshPack().catch(() => {});
     else if (wasOn.current) forgetPack().catch(() => {}); // signed out just now: the membership's pack goes
     wasOn.current = on;
-  }, [on, ready, acct.known]);
+  }, [on, ready, acct.known, acct.available]);
 
   // "You're signed in" – wherever the player is when the browser hands the sign-in back
   useEffect(() => onSignedIn(() => toast({ kind: 'ok', title: authTexts().okTitle, text: t('acct.welcome', 'Welcome, {name}.', { name: accountState().me?.name || accountState().brief?.name || '' }) })), []);

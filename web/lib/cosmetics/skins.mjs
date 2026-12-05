@@ -156,3 +156,11 @@ export function applyStoredSkin() {
     // storage blocked
   }
 }
+
+/**
+ * The skins the theme picker lists. Without an accounts service (`available` false – server/lib/hosted.mjs, none in
+ * Routebound) there is no souldew+ to get, so a locked souldew+ skin isn't listed at all; owned ones and free ones are.
+ */
+export function offeredSkins(skins, available) {
+  return available ? skins : skins.filter((k) => !k.plus || k.owned);
+}

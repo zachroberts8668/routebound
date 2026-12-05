@@ -606,7 +606,7 @@ function HandheldEditor({ R }) {
             <button type="button" class="btn small ghost" disabled=${!hist.redo.length} onClick=${redo} title=${t('hh.redoKey2', 'Redo ({key})', { key: IS_MAC ? '⇧⌘Z' : 'Ctrl+Shift+Z' })}>${t('hh.redo', 'Redo')}</button>
           </div>
           <div aria-live="polite" class="hh-live">${toast ? html`<div class="hh-hint" role="status" onPointerDown=${(e) => e.stopPropagation()}>${toast.text}<button type="button" class="btn small ghost" onClick=${() => { commit(toast.undo); setToast(null); }}>${t('hh.undo', 'Undo')}</button></div>`
-            : hint && html`<div class="hh-hint" role="status" onPointerDown=${(e) => e.stopPropagation()}>${hint.text}${hint.plus && html`<button type="button" class="btn small ghost" onClick=${() => openPlus({ reason: 'handheld' })}>${t('skin.whatsInPlus', 'What’s in souldew+')}</button>`}</div>`}</div>
+            : hint && html`<div class="hh-hint" role="status" onPointerDown=${(e) => e.stopPropagation()}>${hint.text}${hint.plus && accountAvailable() && html`<button type="button" class="btn small ghost" onClick=${() => openPlus({ reason: 'handheld' })}>${t('skin.whatsInPlus', 'What’s in souldew+')}</button>`}</div>`}</div>
           ${playing > 0 && html`<div class="hh-playover" onPointerDown=${(e) => e.stopPropagation()}><${LaunchPreview} key=${playing} cfg=${L} system=${sys} onDone=${() => setPlaying(0)} /></div>`}
           ${reduced && html`<div class="hh-rm tiny">${t('hh.reduced', 'Reduced motion: your launch is a short fade, but this is your device as it shows in it.')}</div>`}
         </div>

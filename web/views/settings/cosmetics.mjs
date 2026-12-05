@@ -4,7 +4,7 @@
 // Every theme has its favourite star and the lists their favourites row (lib/favourites.mjs).
 import { html, useState, useEffect, useRef } from '/vendor/htm-preact.mjs';
 import { t } from '../../lib/i18n.mjs';
-import { listSkins, previewSkin, endPreview, applySkin, skinState, onSkinChange, packState, catalog, startPackPreview } from '../../lib/cosmetics/index.mjs';
+import { listSkins, offeredSkins, previewSkin, endPreview, applySkin, skinState, onSkinChange, packState, catalog, startPackPreview } from '../../lib/cosmetics/index.mjs';
 import { signedIn, accountAvailable } from '../../lib/account.mjs';
 import { useCosmetics, PlusMark } from '../../lib/cosmetics/components.mjs';
 import { openPlus } from '../../lib/cosmetics/plus.mjs';
@@ -66,7 +66,8 @@ export function SkinSetting({ cfg, save }) {
     if (wasPreview.current && !pack.preview) setEnded(true);
     wasPreview.current = pack.preview;
   }, [pack.preview]);
-  const skins = listSkins();
+  const plusOn = accountAvailable(); // souldew+ needs the accounts service (server/lib/hosted.mjs – none in Routebound)
+  const skins = offeredSkins(listSkins(), plusOn);
   const byId = Object.fromEntries(skins.map((k) => [k.id, k]));
   const known = skins.map((k) => k.id);
   // the favourites row (lib/favourites.mjs): the themes keep their order and their two groups
@@ -111,9 +112,9 @@ export function SkinSetting({ cfg, save }) {
   };
   const canTry = !pack.entitled && !pack.preview && signedIn();
   return html`<div class="stack-s skin-setting">
-    <h3 class="skin-picker-head">${t('skin.title', 'Theme')} <span class="plus-mark" aria-hidden="true"><${Icon} name="plus" size=${10} /></span></h3>
+    <h3 class="skin-picker-head">${t('skin.title', 'Theme')}${plusOn && html` <span class="plus-mark" aria-hidden="true"><${Icon} name="plus" size=${10} /></span>`}</h3>
     <p class="small muted">${t('skin.note', 'Changes the look, never the layout. Click a theme to try it on the whole app – leaving Settings puts yours back.')}
-      ${!pack.entitled && accountAvailable() && html` <a href="#/plus" class="skin-plus-link">${t('skin.whatsInPlus', 'What’s in souldew+')}</a>`}</p>
+      ${!pack.entitled && plusOn && html` <a href="#/plus" class="skin-plus-link">${t('skin.whatsInPlus', 'What’s in souldew+')}</a>`}</p>
     ${previewName && html`<div class=${`skin-preview-bar${pack.preview && !byId[s.previewing]?.owned ? ' live' : ''}`} role="status">
       ${pack.preview && !byId[s.previewing]?.owned ? html`<span class="skin-live-badge" title=${t('skin.liveHint', 'A souldew+ theme to try for 15 minutes – it goes back by itself.')}>${t('skin.live', 'Preview')} · ${t('skin.left', '{time} left', { time: left || '0:00' })}</span>`
         : html`<span class="led amber on" aria-hidden="true"></span>`}
@@ -132,8 +133,8 @@ export function SkinSetting({ cfg, save }) {
       <span class="spacer"></span>
       <button type="button" class="btn small ghost" onClick=${() => { setLocked(null); setTrying(null); }}>${t('skin.back', 'Back to {name}', { name: backName })}</button>
       ${canTry && !trying && html`<button type="button" class="btn small" onClick=${() => tryIt(locked)}>${t('skin.try', 'Try for 15 minutes')}</button>`}
-      ${!pack.entitled && !signedIn() && html`<button type="button" class="btn small" onClick=${() => { location.hash = '#/settings?s=account'; }}>${t('acct.signIn', 'Sign in with Discord')}</button>`}
-      ${!pack.loading && html`<button type="button" class="btn small go" onClick=${() => openPlus({ reason: 'skin', id: locked })}>${t('skin.getPlus', 'Get souldew+')}</button>`}
+      ${plusOn && !pack.entitled && !signedIn() && html`<button type="button" class="btn small" onClick=${() => { location.hash = '#/settings?s=account'; }}>${t('acct.signIn', 'Sign in with Discord')}</button>`}
+      ${plusOn && !pack.loading && html`<button type="button" class="btn small go" onClick=${() => openPlus({ reason: 'skin', id: locked })}>${t('skin.getPlus', 'Get souldew+')}</button>`}
     </div>`}
     ${lockedName && !canTry && previewSrc('skins', locked) && html`<figure class="skin-shot">
       <${PreviewPicture} kind="skins" id=${locked} alt=${t('skin.shotAlt', 'souldew in {name}', { name: lockedName })} />
