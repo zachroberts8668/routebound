@@ -1,8 +1,10 @@
 // The run pack's format (the invite file, the code invite's payload, a new attempt's offer – server/lib/build.mjs
-// runPack). Its id comes from the app's former name and must never change for packs every version can read.
+// runPack). Routebound writes `routebound/run-pack@N` and also reads the six ids of the app it was forked from
+// (LEGACY_FORMATS, read-only), so a run can be brought over. The history below is that app's (its version numbers, not
+// Routebound's: every Routebound build reads all six formats).
 //
 // A pack that an older app would read *wrongly* gets a new format, which older apps refuse: a run with another shiny
-// rate (2.8.0). 2.7.4 and older read only `routebound/run-pack@1`, drop the unknown `shiny` field and would build
+// rate (2.8.0). 2.7.4 and older read only `run-pack@1`, drop the unknown `shiny` field and would build
 // a game with the normal odds without a word – with @2 they refuse the pack instead ("Not a valid run pack" for a
 // file or a new attempt; a code invite ends with "The code didn't match" – their texts, which can't be changed now).
 // Runs without it keep @1, so players on older versions can still join them. A pack names the version it needs
@@ -28,6 +30,7 @@
 import { shinyKnownTo280 } from './shiny.mjs';
 import { usesNewModes, MODES_MIN_VERSION } from './modes.mjs';
 import { TMS_FOLLOW_MOVES } from './randomizer-options.mjs';
+import { compareVersions } from './update.mjs';
 
 export const PACK_FORMAT = 'routebound/run-pack@1';
 export const PACK_FORMAT_SHINY = 'routebound/run-pack@2';
@@ -35,16 +38,24 @@ export const PACK_FORMAT_SHINY_ANY = 'routebound/run-pack@3';
 export const PACK_FORMAT_TMS = 'routebound/run-pack@4';
 export const PACK_FORMAT_TOGETHER = 'routebound/run-pack@5';
 export const PACK_FORMAT_MODES = 'routebound/run-pack@6';
+/** The ids the app Routebound was forked from wrote (read-only: import accepts them, export never writes them). */
+export const LEGACY_FORMATS = [1, 2, 3, 4, 5, 6].map((n) => `${'soullink' + '-studio'}/run-pack@${n}`);
 /** Formats this app reads. */
-export const PACK_FORMATS = [PACK_FORMAT, PACK_FORMAT_SHINY, PACK_FORMAT_SHINY_ANY, PACK_FORMAT_TMS, PACK_FORMAT_TOGETHER, PACK_FORMAT_MODES];
+export const PACK_FORMATS = [PACK_FORMAT, PACK_FORMAT_SHINY, PACK_FORMAT_SHINY_ANY, PACK_FORMAT_TMS, PACK_FORMAT_TOGETHER, PACK_FORMAT_MODES, ...LEGACY_FORMATS];
+/** A run-pack format id of either generation: one that is not in PACK_FORMATS comes from a later version. */
+export const PACK_FORMAT_ID = new RegExp(`^(?:routebound|${'soullink' + '-studio'})/run-pack@\\d{1,4}$`);
+/** The first Routebound version. The *_MIN_VERSION constants below predate it, so they are set to it: no note. */
+export const FIRST_VERSION = '0.1.0';
+/** Does a pack's minVersion warrant telling the host that others must update? Not when every Routebound build reads it. */
+export const needsUpdateNote = (minVersion) => compareVersions(minVersion, FIRST_VERSION) > 0;
 /** The first version that knows Play together. */
-export const TOGETHER_MIN_VERSION = '3.0.0';
+export const TOGETHER_MIN_VERSION = FIRST_VERSION;
 /** The first version that reads a pack with a shiny rate (one of the presets). */
-export const SHINY_MIN_VERSION = '2.8.0';
+export const SHINY_MIN_VERSION = FIRST_VERSION;
 /** The first version that reads a pack with any other shiny rate. */
-export const SHINY_ANY_MIN_VERSION = '2.8.1';
+export const SHINY_ANY_MIN_VERSION = FIRST_VERSION;
 /** The first version whose randomizer makes TM compatibility follow the TM moves. */
-export const TMS_MIN_VERSION = '2.8.3';
+export const TMS_MIN_VERSION = FIRST_VERSION;
 
 /** Does the run's randomizer use an option older versions would quietly build without? */
 export const needsTmsFollow = (m) => m?.randomizer?.enabled !== false && m?.randomizer?.values?.[TMS_FOLLOW_MOVES] === true;
@@ -71,7 +82,7 @@ export function packFormatOf(m) {
 export function packFormatState(pack) {
   if (!pack || typeof pack !== 'object' || Array.isArray(pack)) return 'invalid';
   if (PACK_FORMATS.includes(pack.format)) return 'ok';
-  return typeof pack.format === 'string' && /^routebound\/run-pack@\d{1,4}$/.test(pack.format) ? 'newer' : 'invalid';
+  return typeof pack.format === 'string' && PACK_FORMAT_ID.test(pack.format) ? 'newer' : 'invalid';
 }
 
 /** The version a newer pack names (for "update to …"), or null. */

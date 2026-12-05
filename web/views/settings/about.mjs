@@ -9,7 +9,8 @@ import { t, currentLang } from '../../lib/i18n.mjs';
 import { api } from '../../lib/api.mjs';
 import { PLATFORM } from '../../lib/platform.mjs';
 import { gpuBackends } from '/shared/gpu.mjs';
-import { UpdateSection } from '../update.mjs';
+import { UpdateSection, useUpdate } from '../update.mjs';
+import { autoCheckShown } from '/shared/update.mjs';
 import { Item, Group, Check } from './parts.mjs';
 
 export const GPU_LABELS = () => ({ auto: t('set.gpuAuto', 'Automatic'), d3d11: 'Direct3D 11', vulkan: 'Vulkan', gl: 'OpenGL' });
@@ -120,7 +121,8 @@ function BackupNote({ backup }) {
  * again, it checks right away.
  */
 export function AutoUpdateCheck({ cfg, save }) {
-  if (!window.sls?.update) return null;
+  const state = useUpdate();
+  if (!window.sls?.update || !autoCheckShown(state)) return null; // no update feed ("Updates are off in this build")
   const change = async (on) => {
     await save({ updateCheck: on });
     if (on) window.sls.update.check().catch(() => {});

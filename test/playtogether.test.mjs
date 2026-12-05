@@ -75,7 +75,7 @@ test('rules: the host picks only what the players can do together – nothing of
 
 test('the run pack: Play together travels as @5 – 2.8 apps say "update to 3.0.0" instead of reading a SoulLink', () => {
   const m = { id: 'a1b2c3d4', name: 'Sam & Tim – together', room: 'r', secret: 's', mode: 'together', players: { p1: { name: 'Sam' } }, outputs: {} };
-  assert.deepEqual(packFormatOf(m), { format: PACK_FORMAT_TOGETHER, minVersion: '3.0.0' });
+  assert.deepEqual(packFormatOf(m), { format: PACK_FORMAT_TOGETHER, minVersion: '0.1.0' });
   const pack = runPack(m);
   assert.equal(pack.format, 'routebound/run-pack@5');
   assert.equal(pack.mode, 'together');
@@ -86,7 +86,7 @@ test('the run pack: Play together travels as @5 – 2.8 apps say "update to 3.0.
   const OLD = ['routebound/run-pack@1', 'routebound/run-pack@2', 'routebound/run-pack@3', 'routebound/run-pack@4'];
   const oldState = (p) => (OLD.includes(p.format) ? 'ok' : /^routebound\/run-pack@\d{1,4}$/.test(p.format) ? 'newer' : 'invalid');
   assert.equal(oldState(pack), 'newer');
-  assert.equal(packMinVersion(pack), '3.0.0');
+  assert.equal(packMinVersion(pack), '0.1.0');
   // a SoulLink stays as it was
   assert.equal(packFormatOf({ ...m, mode: 'soullink' }).format, 'routebound/run-pack@1');
   // the joining app takes the mode and the host's key from the pack

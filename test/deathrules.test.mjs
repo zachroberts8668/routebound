@@ -237,7 +237,7 @@ test('the rule is the host’s: logged for everyone, and a SoulLink with it trav
   const d = mkDoc();
   R.logRulesChange(d, PAIR, 'p1', R.rules(d, PAIR), { ...R.rules(d, PAIR), startAtBalls: true });
   assert.equal(R.feedList(d)[0].msg.vars.rule.key, 'rules.balls');
-  assert.deepEqual(packFormatOf({ ...PAIR, rules: { startAtBalls: true } }), { format: PACK_FORMAT_TMS, minVersion: '2.8.3' });
+  assert.deepEqual(packFormatOf({ ...PAIR, rules: { startAtBalls: true } }), { format: PACK_FORMAT_TMS, minVersion: '0.1.0' });
   assert.deepEqual(packFormatOf({ ...PAIR, rules: { startAtBalls: false } }), { format: PACK_FORMAT });
   assert.deepEqual(packFormatOf({ ...SOLO, rules: { startAtBalls: true } }), { format: PACK_FORMAT }, 'a solo run has no partner to refuse');
 });

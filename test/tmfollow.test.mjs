@@ -132,8 +132,8 @@ test('a run with the option travels as run pack @4: 2.8.2 and older refuse it in
   const randomizer = (values, enabled = true) => ({ enabled, values, seeds: { p1: '1' }, sharedSeed: false });
   assert.equal(runPack({ ...m, randomizer: randomizer({ tmsMod: 'RANDOM' }) }).format, PACK_FORMAT, 'without it: older players can still join');
   const on = runPack({ ...m, randomizer: randomizer({ tmsMod: 'RANDOM', [TMS_FOLLOW_MOVES]: true }) });
-  assert.deepEqual([on.format, on.minVersion], [PACK_FORMAT_TMS, '2.8.3']);
-  assert.equal(TMS_MIN_VERSION, '2.8.3');
+  assert.deepEqual([on.format, on.minVersion], [PACK_FORMAT_TMS, '0.1.0']);
+  assert.equal(TMS_MIN_VERSION, '0.1.0');
   // 2.8.2 reads @1–@3 only
   assert.ok(!['routebound/run-pack@1', 'routebound/run-pack@2', 'routebound/run-pack@3'].includes(on.format));
   assert.equal(runPack({ ...m, randomizer: randomizer({ tmsMod: 'RANDOM', [TMS_FOLLOW_MOVES]: true }), shiny: { rate: 100, trainers: false } }).format, PACK_FORMAT_TMS,

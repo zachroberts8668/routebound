@@ -134,7 +134,7 @@
     },
     "dmg": {
       "title": "Routebound",
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "artifactName": "routebound-${version}-${arch}.${ext}",
       "background": "build/background.png",
       "iconSize": 96,
       "window": {

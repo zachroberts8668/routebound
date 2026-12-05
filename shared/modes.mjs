@@ -33,7 +33,7 @@ export const SOULLINK_ONLY = ['randomLink'];
 
 export const MODE_RULE_KEYS = Object.keys(MODE_DEFAULTS);
 /** The first app version that knows the modes (run pack @6, `app:<slot>`.modes). */
-export const MODES_MIN_VERSION = '3.1.0';
+export const MODES_MIN_VERSION = '0.1.0'; // predates Routebound's first version: no "update" note (runpack.mjs FIRST_VERSION)
 /** How much lower every level cap is with Tight caps. */
 export const TIGHT_CAPS = 5;
 export const BOMB_LIVES_MIN = 2;

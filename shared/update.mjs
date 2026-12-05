@@ -231,3 +231,6 @@ export const linuxAssetName = (version, arch = 'x64') => `routebound-${version}-
 
 /** The Debian / Ubuntu package of a release – only uploaded next to the AppImage, never in the feed (it can't self-update). */
 export const debAssetName = (version, arch = 'x64') => `routebound-${version}-linux-${DEB_ARCH[arch] || arch}.deb`;
+
+/** Settings › About: "Check for updates automatically" only means something when the build has an update feed. */
+export const autoCheckShown = (state) => !!state?.configured;

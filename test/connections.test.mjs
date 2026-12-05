@@ -58,12 +58,12 @@ test('a run with a shiny rate travels in the pack format 2.7.4 refuses; this app
   assert.equal(runPack(m).minVersion, undefined, 'a plain run: older players can still join');
   const shiny = runPack({ ...m, shiny: { rate: 512, trainers: false } });
   assert.notEqual(shiny.format, 'routebound/run-pack@1', '2.7.4 refuses it instead of building the normal odds');
-  assert.deepEqual([shiny.format, shiny.minVersion], [PACK_FORMAT_SHINY, '2.8.0']);
-  assert.equal(SHINY_MIN_VERSION, '2.8.0');
+  assert.deepEqual([shiny.format, shiny.minVersion], [PACK_FORMAT_SHINY, '0.1.0']);
+  assert.equal(SHINY_MIN_VERSION, '0.1.0');
   // a rate 2.8.0 doesn't know (2.8.1: any rate): 2.8.0 reads @2 and would turn it into the normal odds – @3 it refuses
   const custom = runPack({ ...m, shiny: { rate: 100, trainers: false } });
-  assert.deepEqual([custom.format, custom.minVersion], [PACK_FORMAT_SHINY_ANY, '2.8.1']);
-  assert.equal(SHINY_ANY_MIN_VERSION, '2.8.1');
+  assert.deepEqual([custom.format, custom.minVersion], [PACK_FORMAT_SHINY_ANY, '0.1.0']);
+  assert.equal(SHINY_ANY_MIN_VERSION, '0.1.0');
   assert.ok(!['routebound/run-pack@1', 'routebound/run-pack@2'].includes(custom.format), '2.8.0 reads only @1 and @2');
   assert.equal(runPack({ ...m, shiny: { rate: 8192, trainers: true } }).format, PACK_FORMAT_SHINY, 'trainer shinies alone: 2.8.0 knows them');
   assert.deepEqual(CODE_FORMATS, PACK_FORMATS, 'the code invite reads the same formats as the import route');

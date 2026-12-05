@@ -93,8 +93,8 @@ test('rules: every mode off by default, runs from before 3.1 have none, Play tog
 });
 
 test('older apps: a run with a mode travels as run pack @6 ("update to 3.1.0"), every other run keeps its format', () => {
-  assert.deepEqual(packFormatOf({ mode: 'soullink', rules: { roulette: true } }), { format: PACK_FORMAT_MODES, minVersion: '3.1.0' });
-  assert.deepEqual(packFormatOf({ mode: 'nuzlocke', rules: { tightCaps: true } }), { format: PACK_FORMAT_MODES, minVersion: '3.1.0' });
+  assert.deepEqual(packFormatOf({ mode: 'soullink', rules: { roulette: true } }), { format: PACK_FORMAT_MODES, minVersion: '0.1.0' });
+  assert.deepEqual(packFormatOf({ mode: 'nuzlocke', rules: { tightCaps: true } }), { format: PACK_FORMAT_MODES, minVersion: '0.1.0' });
   assert.deepEqual(packFormatOf({ mode: 'soullink', rules: { lives: 4 } }), { format: PACK_FORMAT }, 'lives alone: as before');
   assert.deepEqual(packFormatOf({ mode: 'soullink', rules: { startAtBalls: true } }).format, PACK_FORMAT_TMS, 'as before');
   assert.equal(packFormatOf({ mode: 'together', rules: { roulette: true } }).format, 'routebound/run-pack@5', 'Play together: no modes');

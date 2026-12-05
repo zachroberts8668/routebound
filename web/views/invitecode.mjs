@@ -12,6 +12,7 @@ import { CodeHost, joinWithCode, normalizeCode, normalizeConfirm, formatCode, in
 import { isStreamer } from '../lib/streamer.mjs';
 import { accountState } from '../lib/account.mjs';
 import { TMS_FOLLOW_MOVES } from '/shared/randomizer-options.mjs';
+import { needsUpdateNote } from '/shared/runpack.mjs';
 
 // One code per run, kept outside the component: closing the invite dialog doesn't kill a code somebody may
 // be typing in right now. A request that comes in while nobody looks → toast.
@@ -75,7 +76,7 @@ const mmss = (ms) => {
  */
 export function PackVersionNote({ manifest }) {
   const version = manifest?.pack?.minVersion;
-  if (!version) return null;
+  if (!version || !needsUpdateNote(version)) return null;
   return html`<p class="warning info">${manifest.mode === 'together'
     ? t('invite.needsVersionTogether', 'Play together is new in Routebound {version}: everyone needs {version} or newer. A friend on an older version is told to update when they open the invite.', { version })
     : manifest.randomizer?.enabled !== false && manifest.randomizer?.values?.[TMS_FOLLOW_MOVES] === true

@@ -117,7 +117,7 @@ test('signed macOS build: --arch x64 builds the Intel DMG from the darwin-x64 pa
   assert.match(pkg.scripts.dist, /--mac dmg --arm64$/);
   assert.match(pkg.scripts['dist:x64'], /fetch-jre\.mjs x64 .*build-ctr\.mjs --check --platform darwin-x64 .*build-native\.mjs --check --platform darwin-x64 .*--mac dmg --x64$/);
   // names electron-builder gives them (release.mjs picks up dist/routebound-<v>-x64.dmg) – its default leaves the arch out for x64
-  assert.equal(base.dmg.artifactName, '${productName}-${version}-${arch}.${ext}');
+  assert.equal(base.dmg.artifactName, 'routebound-${version}-${arch}.${ext}');
   assert.equal(dmgName('3.0.1', 'x64'), 'routebound-3.0.1-x64.dmg');
   assert.equal(dmgName('3.0.1'), 'routebound-3.0.1-arm64.dmg');
   assert.equal(appDir('x64'), 'mac');

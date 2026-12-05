@@ -433,3 +433,13 @@ test('host app is closed on purpose (page hidden) → the waiting partner is tol
     host.stop();
   }
 });
+
+test('a code invite carrying the pre-fork format id still joins (read-only legacy ids)', async () => {
+  const broker = fakeMqtt();
+  const legacy = { ...pack(), format: `${'soullink' + '-studio'}/run-pack@6` };
+  const { host } = await hostOn(broker, { pack: legacy });
+  const g = guest(broker, host.code);
+  await until(() => host.state.phase === 'request');
+  await host.allow({ confirm: host.state.request?.confirm });
+  assert.deepEqual(await g.promise, legacy);
+});

@@ -340,7 +340,7 @@ test('build → invite → partner: every player’s game patched alike, a game 
   const custom = await buildRun({ romId: ROM, randomize: false, config: {}, shiny: { rate: 1000 }, players: { p1: { name: 'Lou' }, p2: { name: 'Kim' } } });
   assert.deepEqual(custom.shiny, { rate: 1000, trainers: false });
   const cp = runPack(custom);
-  assert.deepEqual([cp.format, cp.minVersion], ['routebound/run-pack@3', '2.8.1']);
+  assert.deepEqual([cp.format, cp.minVersion], ['routebound/run-pack@3', '0.1.0']);
   assert.deepEqual(checkPack(cp).shiny, { rate: 1000, trainers: false });
   const cOut = new Uint8Array(readFileSync(join(DATA, 'runs', custom.id, custom.outputs.p1.rom)));
   const loc0 = locateShiny(new Uint8Array(readFileSync(ROM)).subarray(0x1000), FAMILY3(0));
