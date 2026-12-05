@@ -5109,6 +5109,7 @@
   "set.gbLookOriginal": "Original Game Boy",
   "set.general": "General",
   "set.github": "Routebound on GitHub",
+  "set.credit": "Routebound is based on souldew (github.com/souldewapp/souldew), GPL-3.0.",
   "set.gpu": "Graphics backend",
   "set.gpuAuto": "Automatic",
   "set.gpuFallbackCrash": "The graphics backend {backend} kept crashing. Routebound uses “Automatic” again from the next start – you can change it in Settings.",

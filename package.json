@@ -1,6 +1,6 @@
 {
   "name": "routebound",
-  "version": "3.2.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Routebound – Pokémon SoulLinks (2–4 players) and Nuzlockes with a built-in emulator, live sync and a game library",
   "license": "GPL-3.0-or-later",

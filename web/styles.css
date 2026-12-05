@@ -454,22 +454,20 @@ button.hack-card:hover { background: var(--shell-4); }
 
 /* ---------- boot animation & onboarding ---------- */
 .boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0b0a0d; cursor: pointer; }
-.boot-screen { width: min(520px, 80vw); aspect-ratio: 10 / 9; background: var(--lcd-1); border-radius: 10px; position: relative; overflow: hidden; box-shadow: 0 0 0 10px #16151a, 0 0 0 12px #000, 0 30px 80px #000; display: grid; place-items: center; }
+.boot-screen { width: min(520px, 80vw); aspect-ratio: 10 / 9; background: #2b3a67; border-radius: 10px; position: relative; overflow: hidden; box-shadow: 0 0 0 10px #16151a, 0 0 0 12px #000, 0 30px 80px #000; display: grid; place-items: center; }
 .boot-screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #0000002a 0 2px, transparent 2px 4px); pointer-events: none; }
-.boot-logo { display: flex; flex-direction: column; align-items: center; gap: 14px; transform: translateY(-160%); color: var(--lcd-5); }
-.boot-logo .word { font-family: var(--font-pixel); font-weight: 700; font-size: clamp(34px, 6vw, 58px); white-space: nowrap; letter-spacing: 0.02em; color: var(--lcd-5); text-shadow: 3px 3px 0 var(--lcd-2); }
-.boot-logo svg { width: 86px; height: 42px; opacity: 0; }
-.boot-logo .boot-rings { filter: drop-shadow(0 0 6px #8cb0ff99) drop-shadow(0 0 10px #ff8fdc66); }
+.boot-logo { display: flex; flex-direction: column; align-items: center; gap: 14px; transform: translateY(-160%); color: #fff; }
+.boot-logo .word { font-family: var(--font-pixel); font-weight: 700; font-size: clamp(34px, 6vw, 58px); white-space: nowrap; letter-spacing: 0.02em; color: #fff; }
+.boot-logo svg { width: 64px; height: 64px; opacity: 0; }
 .boot.run .boot-screen { animation: boot-power 0.2s ease-out both; }
 /* in step with boot.wav (boot.mjs): the LCD wakes with the swell, the wordmark rides the sound down and lands on its
    peak (~1.0 s), the rings light up there and their glow fades out with it (~2.0 s); then it stands still (~1 s) */
 .boot.run .boot-logo { animation: boot-scroll 1s steps(16, end) 0.05s forwards; }
-.boot.run .boot-logo svg { animation: boot-rings 0.3s steps(2) 1.05s forwards, boot-glow 0.7s ease-out 1.35s both; }
+.boot.run .boot-logo svg { animation: boot-rings 0.3s steps(2) 1.05s forwards; }
 .boot.out { animation: boot-out 0.45s ease-in forwards; }
 @keyframes boot-power { from { filter: brightness(0.25); } to { filter: none; } }
 @keyframes boot-scroll { to { transform: translateY(0); } }
 @keyframes boot-rings { to { opacity: 1; } }
-@keyframes boot-glow { from { filter: drop-shadow(0 0 14px #8cb0ffdd) drop-shadow(0 0 22px #ff8fdcaa); } to { filter: drop-shadow(0 0 6px #8cb0ff99) drop-shadow(0 0 10px #ff8fdc66); } }
 @keyframes fade-in { to { opacity: 1; } }
 @keyframes boot-out { to { opacity: 0; visibility: hidden; } }
 

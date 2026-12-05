@@ -1,7 +1,7 @@
 // Routebound identity: package ids, the sync network id, the data folder and an updater that stays off without a feed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolveFeedUrl, checkFeed } from '../electron/update-core.mjs';
 
 test('package identity', () => {
@@ -43,4 +43,33 @@ test('the updater never fetches when there is no feed', async () => {
   assert.deepEqual(await checkFeed({ feedUrl: null, fetchFeed }), { status: 'off' });
   assert.equal(called, 0);
   assert.deepEqual(await checkFeed({ feedUrl: 'https://x.test/latest.json', fetchFeed: async (u) => ({ u }) }), { status: 'checked', feed: { u: 'https://x.test/latest.json' } });
+});
+
+const CREDIT = 'Routebound is based on souldew (github.com/souldewapp/souldew), GPL-3.0.';
+test('credit in README and About', () => {
+  assert.ok(readFileSync('README.md', 'utf8').includes(CREDIT));
+  for (const l of ['en', 'de', 'es', 'fr', 'it']) assert.ok(readFileSync(`web/i18n/${l}.json`, 'utf8').includes(CREDIT), l);
+  assert.match(readFileSync('web/views/settings/about.mjs', 'utf8'), /set\.credit/);
+});
+
+test('website and old-brand art removed', () => {
+  assert.equal(existsSync('site'), false);
+  for (const f of ['docs/media/banner.webp', 'docs/media/how-it-works.webp', 'docs/media/social-preview.png']) assert.equal(existsSync(f), false, f);
+});
+
+test('version and changelog', () => {
+  assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).version, '0.1.0');
+  assert.match(readFileSync('CHANGELOG.md', 'utf8'), /^## 0\.1\.0 – forked from sould[e]w 3\.2\.1/m);
+});
+
+test('placeholder art', () => {
+  const svg = readFileSync('build/icon.svg', 'utf8');
+  assert.match(svg, /PLACEHOLDER/);
+  assert.match(svg, /#2b3a67/);
+  assert.match(readFileSync('build/dmg-background.html', 'utf8'), /PLACEHOLDER/);
+  const png = readFileSync('build/icon.png');
+  assert.equal(png.readUInt32BE(16), 1024);
+  assert.equal(png.readUInt32BE(20), 1024);
+  assert.ok(readFileSync('build/icon.ico').readUInt16LE(4) >= 6);
+  assert.equal(readFileSync('build/icon.icns').toString('latin1', 0, 4), 'icns');
 });

@@ -152,6 +152,7 @@ export function AboutSection({ cfg, status, save }) {
           <dt>${t('set.data', 'Pokémon data')}</dt><dd>PokeAPI · ${t('set.covers', 'covers')}: libretro-thumbnails</dd>
           <dt>${t('set.emuCore', 'Built-in emulator')}</dt><dd>EmulatorJS (melonDS, DeSmuME, mGBA) · ${t('set.nativeShort', 'Fast player')}: melonDS DS, mGBA, SameBoy (libretro) · 3DS: Azahar (libretro)</dd>
         </dl>
+        <p class="small faint">${t('set.credit', 'Routebound is based on souldew (github.com/souldewapp/souldew), GPL-3.0.')}</p>
         <div class="row">
           <button class="btn small" onClick=${() => openExternal(LINKS.github)}><${Icon} name="external" size=${14} />${t('set.github', 'Routebound on GitHub')}</button>
           <button class="btn small" onClick=${() => openExternal(LINKS.issues)}><${Icon} name="external" size=${14} />${t('set.reportBug', 'Report a bug')}</button>

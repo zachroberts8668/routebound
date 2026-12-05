@@ -1,7 +1,6 @@
 // Release notes in the update dialog: hard-wrapped CHANGELOG bullets become one list item each.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { unwrapNotes, inlineNotes, parseNotes } from '../shared/notes.mjs';
 import { changelogSection } from '../scripts/release.mjs';
 
@@ -41,8 +40,9 @@ test('bold and code pieces; markup characters never become HTML', () => {
   assert.deepEqual(inlineNotes('no ** closing'), [{ type: 'text', text: 'no ** closing' }]);
 });
 
-test('the real 2.5.0 section unwraps to one line per bullet', () => {
-  const sec = changelogSection(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'), '2.5.0');
+test('a changelog section unwraps to one line per bullet', () => {
+  const log = "# Changelog\n\n## 2.5.0\n\n- **One:** a bullet that is wrapped\n  over two lines.\n- **Two:** another one\n  that wraps too.\n\n### Fixes\n\n- Three, short.\n- Four wraps\n  as well.\n\n## 2.4.0\n\n- old\n";
+  const sec = changelogSection(log, '2.5.0');
   const lines = unwrapNotes(sec).split('\n').filter(Boolean);
   assert.ok(lines.length > 3);
   for (const l of lines) assert.match(l, /^(- |#)/, l.slice(0, 60));

@@ -164,7 +164,10 @@ test('upgradeStep: once – noted in the config, also when skipped; a copy cut o
   assert.deepEqual(U.backupInfo(c2.upgradeBackups[3]), { skipped: 'space', need: r2.backup.need, free: 1000, at: r2.backup.at });
 });
 
-test('the server: the first start on 2.8.3 data makes the backup before migrating; status, About and the cards', async () => {
+// The server reads its own version from package.json; the fork starts at 0.x, where no 2.x -> 3.0 step happens (the
+// step itself is covered above with an explicit version).
+const PKG_MAJOR = Number(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version.split('.')[0]);
+test('the server: the first start on 2.8.3 data makes the backup before migrating; status, About and the cards', { skip: PKG_MAJOR < 3 && 'package version is below 3.0' }, async () => {
   const dir = process.env.SLS_DATA_DIR;
   data283(dir);
   const { startServer } = await import('../server/app.mjs');

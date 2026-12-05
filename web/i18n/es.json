@@ -2002,6 +2002,7 @@
   "set.fullTurboHint": "Al avanzar rápido, el juego puede usar casi todo el tiempo de cálculo del ordenador, y los juegos de DS no dibujan los fotogramas que nadie ve. Nunca baja la velocidad. Si la app responde con lentitud al avanzar rápido, desactívalo. La velocidad normal no cambia.",
   "set.general": "General",
   "set.github": "Routebound en GitHub",
+  "set.credit": "Routebound is based on souldew (github.com/souldewapp/souldew), GPL-3.0.",
   "set.gpu": "Interfaz gráfica",
   "set.gpuAuto": "Automático",
   "set.gpuFallbackCrash": "La interfaz gráfica {backend} se ha bloqueado varias veces. Desde el próximo inicio, Routebound vuelve a usar «Automático»; puedes cambiarla en Ajustes.",

@@ -2002,6 +2002,7 @@
   "set.fullTurboHint": "Beim Vorspulen darf das Spiel fast die ganze Rechenzeit nutzen, und DS-Spiele zeichnen Bilder, die eh niemand sieht, gar nicht erst. Schaltet nie herunter. Reagiert die App beim Vorspulen träge, schalte es aus. Normale Geschwindigkeit bleibt, wie sie ist.",
   "set.general": "Allgemein",
   "set.github": "Routebound auf GitHub",
+  "set.credit": "Routebound is based on souldew (github.com/souldewapp/souldew), GPL-3.0.",
   "set.gpu": "Grafik-Schnittstelle",
   "set.gpuAuto": "Automatisch",
   "set.gpuFallbackCrash": "Die Grafik-Schnittstelle {backend} ist mehrmals abgestürzt. Ab dem nächsten Start nutzt Routebound wieder „Automatisch“ – du kannst das in den Einstellungen ändern.",
