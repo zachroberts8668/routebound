@@ -16,6 +16,7 @@
   "scripts": {
     "start": "node server/index.mjs",
     "app": "electron .",
+    "tauri": "tauri",
     "test": "node --test --test-timeout=600000 \"test/*.test.mjs\"",
     "lint": "eslint .",
     "brand:check": "node scripts/rebrand.mjs --check",
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
+    "@tauri-apps/cli": "2.13.0",
     "electron": "43.7.0",
     "electron-builder": "26.15.3",
     "eslint": "9.39.4",

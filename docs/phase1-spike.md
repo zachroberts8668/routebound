@@ -1,0 +1,89 @@
+# Phase 1 spike – the existing UI in Tauri 2
+
+The question: does the existing web UI (`web/`, served by the Node server) run unchanged in a Tauri 2 window on
+all three system webviews – WebView2 (Windows), WKWebView (macOS) and WebKitGTK (Linux / Steam Deck)?
+
+The spike shell is `src-tauri/`: one window (label `main`) that loads `http://127.0.0.1:7373`, no IPC commands, no
+permissions, no sidecar. `npm run tauri dev` starts the server first (`scripts/tauri-dev-server.mjs`, the same as
+`NO_OPEN=1 node server/index.mjs`). The manual CI build is `.github/workflows/tauri-spike.yml` (unsigned debug
+bundles; start the server from a checkout before opening one).
+
+## Results
+
+Windows: Windows 11 Pro 26320, WebView2 159.0.4402.43, Tauri 2.13.0, NVIDIA RTX 5070 Ti. Checked over the Chrome
+DevTools Protocol (`scripts/webview-probe.mjs`) with the browser arguments below, unless a note says otherwise.
+The game test used `web/emu-test.html?core=gb&threads=1` with a Game Boy ROM the owner has (Pokémon Yellow, mGBA
+core) – no GBA ROM was at hand; the same mGBA core runs GBA.
+
+| # | Check | Windows (WebView2) | macOS (WKWebView) | Linux / Steam Deck (WebKitGTK) |
+|---|---|---|---|---|
+| 1 | `crossOriginIsolated`, `SharedArrayBuffer` | ✅ `true`, `function` (server's COOP/COEP headers work unchanged) | not tested | not tested |
+| 2 | WebGL draws | ✅ WebGL 2 via ANGLE/D3D11; the emulator draws into a WebGL canvas (screenshot over CDP shows the title screen) | not tested | not tested |
+| 3 | Gamepad seen | ⚠️ API present (`navigator.getGamepads` is a function); no pad was connected, so a real pad is **not tested** | not tested | not tested |
+| 4 | Audio without a click | ✅ with `--autoplay-policy=no-user-gesture-required`: `AudioContext` and the emulator's OpenAL context are `running`, `userActivation.hasBeenActive === false`. ❌ without it: `suspended`, and the emulator does not advance a single frame | not tested | not tested |
+| 5 | Two-instance sync (Tauri + browser on `PORT=7374`, catch on both) | **not tested** (needs a person). Building blocks ✅: in-page WebRTC loopback data channel delivers a message; the MQTT relay WebSocket opens from the webview under the app's CSP (`test.mosquitto.org` open; `broker.emqx.io` and `broker.hivemq.com` failed from this network in Node too, so not a webview issue) | not tested | not tested |
+| 6 | Keeps running when covered / minimized | ✅ 57 emulator frames/s visible, fully covered by a topmost window, minimized for 4 s and minimized for 6 min (20 535 frames in 360 s); `setInterval` unthrottled; `visibilityState` stays `visible` | not tested | not tested |
+| 7 | WebRTC or MQTT path used | **not tested** (needs the sync of item 5) | not tested | not tested |
+
+Owner steps for items 3, 5, 7 on Windows (and all items on macOS / Linux with the CI artifacts):
+
+1. `npm run tauri dev` (Windows) – or `NO_OPEN=1 npm start` and then the downloaded bundle (macOS / Linux).
+2. Gamepad: connect a controller, press a button, then in devtools (right-click › Inspect)
+   `navigator.getGamepads().filter(Boolean).map(g => g.id)` shows it.
+3. Sync: in a second terminal `PORT=7374 npm start` (PowerShell: `$env:PORT=7374; npm start`), it opens a browser
+   tab. Create a SoulLink in the Tauri window, join it from the browser tab by code, start the game on both and
+   catch something (or log a catch by hand). It must appear on both sides.
+4. Path: the sync debug panel or the console shows whether the partner is connected over WebRTC (direct) or the
+   MQTT relay. Write it in the table.
+5. Covered: start a game, cover the window with another app for a minute – the game and music go on.
+
+## WebView2 browser arguments
+
+Set in `tauri.conf.json` › `app.windows[0].additionalBrowserArgs`. Setting this field **replaces** wry's default
+(`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`), so the default features are repeated, and
+Chromium honours only one `--disable-features`, so all features go into that one switch:
+
+```
+--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion
+--autoplay-policy=no-user-gesture-required
+--disable-renderer-backgrounding
+--disable-background-timer-throttling
+--disable-backgrounding-occluded-windows
+```
+
+- **Audio:** `--autoplay-policy=no-user-gesture-required` is required (see item 4).
+- **Occlusion:** in a baseline run with only wry's defaults, `requestAnimationFrame` and timers also kept full
+  speed while minimized or covered for a few seconds – WebView2 inside a Tauri window does not report the page as
+  hidden. The switches are still set, the same ones Electron uses (`electron/main.mjs`), against Chromium's
+  longer-term backgrounding (Tauri's docs warn of suspension after about 5 minutes hidden; the 6-minute minimized
+  run above passed with the switches on).
+- The arguments also mean `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` from the environment is **ignored** (observed:
+  `--remote-debugging-port` from the environment never reached the browser process). For CDP checks, add
+  `--remote-debugging-port=9222` to `additionalBrowserArgs` temporarily – never commit it.
+
+macOS and Linux have no such arguments. Tauri's `backgroundThrottling` window option works on macOS 14+ only;
+record the WKWebView and WebKitGTK behaviour (autoplay, covered window) in the table when the owner runs them.
+
+## Idle RAM (Windows)
+
+60 s after start, on the start screen (`/`), no game running, sum over the whole process tree, measured with
+`Get-Process` (Working Set; Private bytes ≈ Task Manager's "Memory" column).
+
+| Build | Processes | Working Set | Private |
+|---|---|---|---|
+| Tauri (debug exe) + WebView2 + Node server (`node server/index.mjs`) | 11 (1 exe, 7 msedgewebview2, 1 node, 2 conhost) | 632 MB (606 MB without the 2 console hosts) | 389 MB |
+| Electron 43 (`npm run app`, server embedded in the main process) | 6 | 789 MB | 511 MB |
+
+Tauri + Node uses about 20 % less working set and 24 % less private memory. The Tauri figure is a debug build with
+a console; a release build mostly saves the console hosts (≈ 27 MB working set). Single runs, not averaged.
+
+## Notes for later tasks
+
+- `beforeDevCommand` runs through `cmd /S /C` on Windows: `NO_OPEN=1 node …` fails there, and so does
+  `node -e "…"` (the quotes arrive escaped). Hence the small `scripts/tauri-dev-server.mjs`.
+- Stopping `npm run tauri dev` from outside (killing the npm process) left both the Tauri window and the
+  `node` server running – a first look at Review Focus 3 (no orphan `node`); the sidecar must exit when its stdin
+  closes.
+- `tauri build --debug --bundles nsis` works locally: `src-tauri/target/debug/bundle/nsis/Routebound_0.1.0_x64-setup.exe`
+  (2.45 MB, without Node or server). The macOS and Linux jobs of the workflow have not run yet; CI notes that macOS
+  runners never started for this repository before (`.github/workflows/ci.yml`).

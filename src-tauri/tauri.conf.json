@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Routebound",
+  "version": "0.1.0",
+  "identifier": "gg.routebound.app",
+  "build": {
+    "beforeDevCommand": "node scripts/tauri-dev-server.mjs",
+    "devUrl": "http://127.0.0.1:7373",
+    "frontendDist": "http://127.0.0.1:7373"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Routebound",
+        "url": "http://127.0.0.1:7373",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "center": true,
+        "backgroundColor": "#1b1a1f",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["../build/icon.png", "../build/icon.icns", "../build/icon.ico"]
+  }
+}

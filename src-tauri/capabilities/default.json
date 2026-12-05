@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Phase 1 spike: the main window gets no permissions (the web UI talks only to its own Node server over HTTP).",
+  "windows": ["main"],
+  "permissions": []
+}

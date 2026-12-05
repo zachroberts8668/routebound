@@ -1,0 +1,16 @@
+[package]
+name = "routebound"
+version = "0.1.0"
+description = "Routebound – Pokémon SoulLinks (2–4 players) and Nuzlockes with a built-in emulator, live sync and a game library"
+authors = ["Routebound"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/zachroberts8668/routebound"
+edition = "2021"
+rust-version = "1.77.2"
+default-run = "routebound"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -48,3 +48,7 @@ tools/jre/
 # Routebound's 3DS part, built by scripts/build-ctr.mjs
 tools/ctr/
 tools/native/
+
+# Tauri shell (src-tauri/): Cargo build output and the schemas tauri-build generates
+src-tauri/target/
+src-tauri/gen/
