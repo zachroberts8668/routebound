@@ -18,6 +18,7 @@
     "app": "electron .",
     "test": "node --test --test-timeout=600000 \"test/*.test.mjs\"",
     "lint": "eslint .",
+    "brand:check": "node scripts/rebrand.mjs --check",
     "jre": "node scripts/fetch-jre.mjs arm64",
     "jre:win": "node scripts/fetch-jre.mjs x64",
     "jre:linux": "node scripts/fetch-jre.mjs x64",
