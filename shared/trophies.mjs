@@ -9,7 +9,7 @@
 import { systemGeneration } from './romid.mjs';
 import { activeModes, NEW_MODES } from './modes.mjs';
 
-/** National dex ranges by generation – the "regional" dexes of the games souldew plays. */
+/** National dex ranges by generation – the "regional" dexes of the games Routebound plays. */
 export const GENERATIONS = [
   { gen: 1, region: 'Kanto', from: 1, to: 151 },
   { gen: 2, region: 'Johto', from: 152, to: 251 },
@@ -22,9 +22,9 @@ export const GENERATIONS = [
   { gen: 9, region: 'Paldea', from: 906, to: 1025 },
 ];
 export const MAX_SPECIES = 1025;
-/** The newest species a game souldew supports can hold (Gen 1–7: GB, GBC, GBA, DS, 3DS). */
+/** The newest species a game Routebound supports can hold (Gen 1–7: GB, GBC, GBA, DS, 3DS). */
 export const SUPPORTED_MAX = 809;
-/** The generations souldew's games cover. */
+/** The generations Routebound's games cover. */
 export const PLAYABLE_GENS = GENERATIONS.filter((g) => g.to <= SUPPORTED_MAX).map((g) => g.gen);
 export const genOfSpecies = (id) => GENERATIONS.find((g) => id >= g.from && id <= g.to)?.gen || null;
 export const obtainable = (id) => id >= 1 && id <= SUPPORTED_MAX;

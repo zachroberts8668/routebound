@@ -97,28 +97,28 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           ls -la dist
-          appimage="dist/souldew-$v-linux-x86_64.AppImage"
-          deb="dist/souldew-$v-linux-amd64.deb"
+          appimage="dist/routebound-$v-linux-x86_64.AppImage"
+          deb="dist/routebound-$v-linux-amd64.deb"
           test -f "$appimage" || { echo "::error::missing $appimage"; exit 1; }
           test -f "$deb" || { echo "::error::missing $deb"; exit 1; }
           printf '%s  %s MB\n' "$appimage" "$(( $(stat -c %s "$appimage") / 1048576 ))" "$deb" "$(( $(stat -c %s "$deb") / 1048576 ))"
-          test -x dist/linux-unpacked/souldew
+          test -x dist/linux-unpacked/routebound
           test -x dist/linux-unpacked/resources/tools/jre/linux-x64/bin/java || { echo '::error::JRE not bundled'; exit 1; }
           test -x dist/linux-unpacked/resources/tools/native/linux-x64/linkhost || { echo '::error::link host not bundled (trades and battles)'; exit 1; }
           test -f dist/linux-unpacked/resources/app/build/icon.png || { echo '::error::window icon not bundled'; exit 1; }
           dpkg-deb --info "$deb"
-          dpkg-deb --contents "$deb" | grep -E '/opt/souldew/resources/tools/jre/linux-x64/bin/java$'
+          dpkg-deb --contents "$deb" | grep -E '/opt/routebound/resources/tools/jre/linux-x64/bin/java$'
 
       - name: Smoke test – unpacked app (incl. one-click melonDS + mGBA AppImages through the app)
-        run: xvfb-run -a node scripts/smoke-app.mjs dist/linux-unpacked/souldew --screenshot smoke-unpacked.png --emulators
+        run: xvfb-run -a node scripts/smoke-app.mjs dist/linux-unpacked/routebound --screenshot smoke-unpacked.png --emulators
 
       - name: Smoke test – the AppImage
         run: |
           v=$(node -p "require('./package.json').version")
           # Where people keep it: a folder of their own, under any name (the updater keeps that name)
           mkdir -p "$RUNNER_TEMP/Applications"
-          app="$RUNNER_TEMP/Applications/souldew.AppImage"
-          cp "dist/souldew-$v-linux-x86_64.AppImage" "$app"
+          app="$RUNNER_TEMP/Applications/routebound.AppImage"
+          cp "dist/routebound-$v-linux-x86_64.AppImage" "$app"
           chmod +x "$app"
           xvfb-run -a node scripts/smoke-app.mjs "$app" --screenshot smoke-appimage.png --lang de
 
@@ -132,24 +132,24 @@ jobs:
       - name: Smoke test – install the .deb, start it, remove it
         run: |
           v=$(node -p "require('./package.json').version")
-          sudo apt-get install -y "./dist/souldew-$v-linux-amd64.deb"
-          test -x /opt/souldew/souldew
-          desktop=/usr/share/applications/souldew.desktop
+          sudo apt-get install -y "./dist/routebound-$v-linux-amd64.deb"
+          test -x /opt/routebound/routebound
+          desktop=/usr/share/applications/routebound.desktop
           cat "$desktop"
-          grep -q '^StartupWMClass=souldew$' "$desktop" || { echo '::error::StartupWMClass does not match the app id'; exit 1; }
+          grep -q '^StartupWMClass=routebound$' "$desktop" || { echo '::error::StartupWMClass does not match the app id'; exit 1; }
           grep -q '^Categories=Game;' "$desktop" || { echo '::error::not listed under Games'; exit 1; }
-          command -v souldew
-          xvfb-run -a node scripts/smoke-app.mjs /opt/souldew/souldew
-          sudo apt-get remove -y souldew
-          if [ -e /opt/souldew/souldew ]; then echo '::error::apt left the app behind'; exit 1; fi
+          command -v routebound
+          xvfb-run -a node scripts/smoke-app.mjs /opt/routebound/routebound
+          sudo apt-get remove -y routebound
+          if [ -e /opt/routebound/routebound ]; then echo '::error::apt left the app behind'; exit 1; fi
           echo 'install / start / remove: ok'
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: souldew-linux
+          name: routebound-linux
           path: |
-            dist/souldew-*-linux-x86_64.AppImage
-            dist/souldew-*-linux-amd64.deb
+            dist/routebound-*-linux-x86_64.AppImage
+            dist/routebound-*-linux-amd64.deb
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

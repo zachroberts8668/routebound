@@ -2,7 +2,7 @@
 // write, lobby seats and times, the setup step and route parameters.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import {
   toggleReaction, shownReactions, durationText, tzLabel, messageRows, sortChannels, unreadChannels, writeBlock, seatsOf,
   reliabilityText, whenText, isTonight, endsIn, canShare, setupStep, rulesUrl, termsUrl, legalLinks, tabOf, jsonParam, byNewest,
@@ -57,7 +57,7 @@ test('who may write: lfg has no chat, a down bridge is read-only, then the serve
   assert.equal(writeBlock({ channel: { kind: 'chat' }, bridge: 'down' }), 'bridge');
   assert.equal(writeBlock({ channel: { kind: 'chat' }, posting: { code: 'hub_setup_required' } }), 'setup');
   assert.equal(writeBlock({ channel: { kind: 'chat' }, posting: { code: 'hub_muted' } }), 'muted');
-  // banned on the souldew Discord server (the ban applies in the hub): its own line, never "a moderator paused …"
+  // banned on the Routebound Discord server (the ban applies in the hub): its own line, never "a moderator paused …"
   assert.equal(writeBlock({ channel: { kind: 'chat' }, posting: { code: 'discord_banned' } }), 'banned');
   assert.equal(writeBlock({ channel: { kind: 'forum' }, posting: { code: 'discord_banned' } }), 'banned');
   assert.equal(writeBlock({ channel: { kind: 'chat' }, posting: { code: 'discord_required' } }), 'discord');
@@ -103,20 +103,11 @@ test('setup, sharing and the rules page', () => {
   assert.equal(canShare('13_15', 'public'), false);
   assert.equal(canShare('13_15', 'friends'), true);
   assert.equal(canShare('16_plus', 'public'), true);
-  // Z2: the pages that exist (the old community-rules / gemeinschaftsregeln links were 404s)
-  assert.equal(rulesUrl('de'), 'https://souldew.app/de/hub-rules.html');
-  assert.equal(rulesUrl('fr'), 'https://souldew.app/hub-rules.html');
-  assert.equal(termsUrl('de'), 'https://souldew.app/de/nutzungsbedingungen.html');
-  assert.equal(termsUrl('en'), 'https://souldew.app/terms.html');
+  // Routebound has no website yet: no rules, terms or legal pages to link (and none of the forked app's)
+  assert.equal(rulesUrl('de'), '');
+  assert.equal(termsUrl('en'), '');
   assert.deepEqual(Object.keys(legalLinks('en')), ['imprint', 'privacy', 'terms', 'rules', 'notice']);
-  assert.equal(legalLinks('de').notice, 'https://souldew.app/de/hub-rules.html#notice');
-  // every linked page is in the website folder (no 404 on release)
-  for (const lang of ['en', 'de']) {
-    for (const u of Object.values(legalLinks(lang))) {
-      const file = new URL(`../site/${new URL(u).pathname.replace(/^\//, '')}`, import.meta.url);
-      assert.ok(existsSync(file), u);
-    }
-  }
+  for (const lang of ['en', 'de']) assert.deepEqual(Object.values(legalLinks(lang)), ['', '', '', '', ''], lang);
 });
 
 test('route parameters: tabs and the JSON prefill FindPartner hands over', () => {
@@ -189,17 +180,12 @@ test('lobbies and 13–15 (S10): the note before joining, and what the service s
   assert.equal(cleanLobby({ ...base, discordMirror: 'false' }).discord_mirror, null, 'only a real boolean');
 });
 
-test('help outside souldew (S2): the report dialog’s offers are https links to the four services the hub rules name', () => {
+test('help outside Routebound (S2): the report dialog’s offers are https links to the four services the hub rules name', () => {
   assert.deepEqual(HELP_LINKS.map((h) => h.id), ['nummergegenkummer', 'juuuport', 'jugendschutz', 'beschwerdestelle']);
   for (const h of HELP_LINKS) assert.match(h.url, /^https:\/\/www\.[a-z-]+\.(de|net)\/$/, h.id);
   assert.match(HELP_LINKS[0].name, /116 111/);
   const dialog = readFileSync(new URL('../web/views/community/parts.mjs', import.meta.url), 'utf8');
   assert.match(dialog.slice(dialog.indexOf('export function ReportDialog')), /^[^]*?HELP_LINKS\.map[^]*?\/\/ ---- comments/, 'the report dialog shows them');
-  for (const page of ['site/hub-rules.html', 'site/de/hub-rules.html']) {
-    const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
-    for (const h of HELP_LINKS.slice(1)) assert.ok(html.includes(h.url), `${page} links ${h.url}`);
-    assert.match(html, /116 111/, `${page} names Nummer gegen Kummer`);
-  }
 });
 
 test('a Discord ban reads as such in every language: the hub error and the channel line (403 discord_banned)', async () => {
@@ -208,8 +194,8 @@ test('a Discord ban reads as such in every language: the hub error and the chann
   registerHooks({ resolve: (spec, ctx, next) => (spec === '/vendor/htm-preact.mjs' ? next(new URL('node_modules/htm/preact/standalone.module.js', ROOT).href, ctx) : next(spec, ctx)) });
   const { hubErrorText, hubTrouble } = await import('../web/lib/hubapi.mjs');
   const e = { status: 403, code: 'acct', vars: { code: 'discord_banned' } };
-  assert.match(hubErrorText(e), /banned from the souldew Discord server/);
-  assert.match(hubErrorText(e), /support@souldew\.app/);
+  assert.match(hubErrorText(e), /banned from the Routebound Discord server/);
+  assert.doesNotMatch(hubErrorText(e), /@/, 'no contact address of the forked app');
   assert.doesNotMatch(hubErrorText(e), /try again|moderator paused/i, 'a ban has no end – no countdown');
   assert.equal(hubTrouble(e), 'error', 'the view stays usable (reading works)');
   const src = readFileSync(new URL('../web/views/community/channels.mjs', import.meta.url), 'utf8');
@@ -217,9 +203,9 @@ test('a Discord ban reads as such in every language: the hub error and the chann
   for (const lang of ['en', 'de', 'fr', 'es', 'it']) {
     const dict = JSON.parse(readFileSync(new URL(`../web/i18n/${lang}.json`, import.meta.url), 'utf8'));
     for (const key of ['hub.err.banned', 'hub.chn.banned']) {
-      assert.ok(dict[key] && /souldew/.test(dict[key]), `${lang} ${key}`);
+      assert.ok(dict[key] && /Routebound/.test(dict[key]), `${lang} ${key}`);
       assert.ok(!/\{n\}|\{when\}/.test(dict[key]), `${lang} ${key}: no time in a ban`);
     }
-    assert.match(dict['hub.err.banned'], /support@souldew\.app/, lang);
+    assert.doesNotMatch(dict['hub.err.banned'], /@/, lang);
   }
 });

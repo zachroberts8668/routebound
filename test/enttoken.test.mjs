@@ -1,6 +1,6 @@
-// The signed souldew+ entitlement (server/lib/accounts/enttoken.mjs, accounts API.md §8.2, SECURITY.md §4): only a token
+// The signed Routebound+ entitlement (server/lib/accounts/enttoken.mjs, accounts API.md §8.2, SECURITY.md §4): only a token
 // signed with a pinned key, for this service, this account and this session, counts – and only its claims decide
-// souldew+ in the app. Forged, expired, wrong key / sub / sid / aud / iss, clock skew both ways, the offline grace.
+// Routebound+ in the app. Forged, expired, wrong key / sub / sid / aud / iss, clock skew both ways, the offline grace.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { entitlementSigner } from './fixtures/fakeaccounts.mjs';
@@ -14,7 +14,7 @@ const signer = entitlementSigner();
 const other = entitlementSigner();
 const keys = [publicKey(signer.publicKey)];
 const claims = (o = {}) => ({
-  iss: ISS, aud: 'souldew-entitlement', sub: 'u_robin', sid: 'ses_robin', tier: 'plus', badges: ['plus'], until: NOW + 30 * 86400,
+  iss: ISS, aud: 'routebound-entitlement', sub: 'u_robin', sid: 'ses_robin', tier: 'plus', badges: ['plus'], until: NOW + 30 * 86400,
   grace_until: NOW + 7 * 86400, pack_key_id: '3', iat: NOW, exp: NOW + 3600, ...o,
 });
 const check = (token, o = {}) => verifyEntitlementToken(token, { keys, iss: ISS, sub: 'u_robin', sid: 'ses_robin', now: NOW + 10, ...o });
@@ -47,7 +47,7 @@ test('wrong sub, sid, aud, iss or tier – refused', () => {
   assert.equal(check(signer.sign(claims({ sid: 'ses_other' }))).reason, 'sid', 'another session’s token');
   assert.equal(check(signer.sign(claims({ sid: undefined }))).reason, 'sid', 'a token without a session');
   assert.equal(check(signer.sign(claims()), { sid: null }).reason, 'sid', 'no session here');
-  assert.equal(check(signer.sign(claims({ aud: 'souldew-app' }))).reason, 'aud', 'an access token’s audience');
+  assert.equal(check(signer.sign(claims({ aud: 'routebound-app' }))).reason, 'aud', 'an access token’s audience');
   assert.equal(check(signer.sign(claims({ iss: 'http://127.0.0.1:8788' }))).reason, 'iss', 'from another service');
   assert.equal(check(signer.sign(claims({ tier: 'gold' }))).reason, 'tier');
   assert.equal(check(signer.sign(claims({ exp: 'never' }))).reason, 'claims');
@@ -78,5 +78,5 @@ test('the pinned key: the owner’s production key only; a dev key only unpackag
   assert.equal(entitlementKeys({ env: { SLS_ACCOUNTS_DEV_ENT_KEY: signer.publicKey }, packaged: false }).length, 1, 'never with the production service');
   assert.equal(entitlementKeys({ env: { ...dev, SLS_ACCOUNTS_URL: 'https://evil.example' }, packaged: false }).length, 1, 'never with a service elsewhere');
   assert.equal(publicKey('AAAA'), null, 'something that isn’t a key never verifies (fail closed)');
-  assert.equal(isPackagedBuild('/Applications/souldew.app/Contents/Resources/app/server/lib/accounts/enttoken.mjs'), false, 'not inside this process’ resources');
+  assert.equal(isPackagedBuild('/Applications/Routebound.app/Contents/Resources/app/server/lib/accounts/enttoken.mjs'), false, 'not inside this process’ resources');
 });

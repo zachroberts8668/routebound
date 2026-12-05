@@ -62,7 +62,7 @@ export function seatBaseOf(manifest, slot) {
 
 /**
  * Does this computer play its own world off the host's base ROM (a randomized own-world run joined with another
- * release or the pair's other title – build.mjs `hostBase`)? Then a partner's souldew that doesn't announce what its
+ * release or the pair's other title – build.mjs `hostBase`)? Then a partner's Routebound that doesn't announce what its
  * seat is built from (before this version) would build this computer's seat from the host's game – the link can't work.
  */
 export function offHostBase(manifest) {

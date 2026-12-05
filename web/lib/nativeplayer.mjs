@@ -1,4 +1,4 @@
-// The fast player (playernative.html) for the DS, GBA and Game Boy: the game runs in souldew's native host
+// The fast player (playernative.html) for the DS, GBA and Game Boy: the game runs in Routebound's native host
 // (server/lib/native.mjs, native/retro-host – melonDS DS with its JIT, mGBA, SameBoy) and arrives here as a stream of
 // pictures, sound, memory and battery saves; input, speed, save states and cheats go back. It offers the Play view the
 // same window.__emu as player.html (EmulatorJS) – the live reader, cheats, save states, the battery save, speed,
@@ -25,7 +25,7 @@ const HARD_CAP = q.get('hardcap') === '1';
 // Seamless (docs/MULTIPLAYER.md › "Seamless"): a running game goes into a link session and back without a restart – its
 // state goes in (linkSnapshot), the page switches its stream to the link host (attachLink) and, once the session is over,
 // back to the fast player started from this console's state as the link host left it (resumeSolo). The canvas stays.
-// The souldew engine (Settings › "souldew engine (beta)": the link host plays the game alone too) does both switches in
+// The Routebound engine (Settings › "Routebound engine (beta)": the link host plays the game alone too) does both switches in
 // its own process: the session's id stays, the stream goes on, and leaving needs no state to travel (/api/native/unlink).
 // ?link=1&session=<id>: a session the play view opened for a game that wasn't running here (it starts from the save).
 let LINK_SESSION = q.get('link') === '1' ? q.get('session') : null;
@@ -61,7 +61,7 @@ const st = {
   ram: [], ramReady: false, sram: null, bootSave: 'pending', error: null, log: [], ended: false, lr: /left/i.test(q.get('layout') || ''),
   info: null, turboAudio: 'music', switches: [], whole: q.get('px') === 'whole',
   model: q.get('model') || null, // a Game Boy game's console ('dmg' | 'cgb'): its save states only load into that model
-  engine: false, // the souldew engine plays (its loaded event says so): link sessions switch in its own process
+  engine: false, // the Routebound engine plays (its loaded event says so): link sessions switch in its own process
   levelCap: LINK_CAP, levelCapWhy: null, capEpoch: 0, capSettled: -1, // the hard level cap (hardCapStarted)
 };
 const waiters = { state: [], loaded: [], stepped: [], seatState: [], seatSram: [] };
@@ -308,7 +308,7 @@ new ResizeObserver(layout).observe(document.body);
 })();
 layout();
 
-// ---- sound: the host's samples through souldew's turbo mixer (lib/native-audio-worklet.mjs) ------------------------
+// ---- sound: the host's samples through Routebound's turbo mixer (lib/native-audio-worklet.mjs) ------------------------
 // While fast-forwarding the host sends the sound sped up by the real speed, resampled to real time with a steady ratio
 // (native/ctr-host/ffsound.h, as the 3DS host since 2.8.2), and says by how much ("ffrate", right before that sound – the
 // worklet hands the ratio to the mixer when the sound plays); the mixer keeps the music going at normal speed (Settings › sound while fast-forwarding), for DS games synthesized from the
@@ -814,7 +814,7 @@ const speedValue = () => (st.speed === Infinity ? 1000 : st.speed);
 
 // ---- the hard level cap (shared/live/hardcap.mjs, server/lib/native.mjs levelCap) -------------------------------------
 // st.levelCap: the cap the game holds now (1 while the play view hasn't sent one: nobody gains EXP), null: the game's own
-// checks; st.levelCapWhy: why this game can't hold one ('system', 'engine', 'souldewEngine', 'link', 'browser' …).
+// checks; st.levelCapWhy: why this game can't hold one ('system', 'engine', 'routeboundEngine', 'link', 'browser' …).
 //
 // st.capEpoch counts the moments the game's memory jumps (a start, a state loaded, a reset): what the play view read
 // before one (the badges) says nothing about the game after it. Each jump holds the game at HARDCAP_FREEZE first; once
@@ -1197,7 +1197,7 @@ if (!LINK_SESSION) {
     read,
     rect: () => (st.ready ? canvas.getBoundingClientRect() : null),
     /** The DS's 3D depth in a few rectangles of the top screen with every picture: [[x, y, w, h]…] (≤ 8, ≤ 16384
-     *  pixels), [] stops it. Only souldew's melonDS DS core has it (native/melonds-ds-patch); others send nothing. */
+     *  pixels), [] stops it. Only Routebound's melonDS DS core has it (native/melonds-ds-patch); others send nothing. */
     depth(rects) {
       const b = new Uint8Array(4 + rects.length * 8);
       const v = new DataView(b.buffer);

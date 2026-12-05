@@ -228,7 +228,7 @@ test('3DS Battle Points: added and set to 9,999 – Sun, Ultra Moon (u32), Omega
 test('3DS money and Battle Points: only in the game without an update, only with the bag where that version keeps it', async () => {
   for (const name of Object.keys(CTR_MISC)) {
     const { e } = CTR_MISC[name];
-    // an update (or souldew can't tell which one runs): said, nothing written
+    // an update (or Routebound can't tell which one runs): said, nothing written
     for (const state of [{}, { ctrVersion: '1.5' }, { ctrVersion: null }]) {
       const m = ctrGame(name);
       assert.deepEqual(await applyCheat('money', e, m, state, { amount: 1000 }), { error: 'notFound', why: 'update' }, `${name} ${JSON.stringify(state)}`);

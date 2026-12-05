@@ -1,4 +1,4 @@
-// A fake souldew accounts service for tests and screenshots: the parts of souldew-accounts docs/API.md the app uses,
+// A fake Routebound accounts service for tests and screenshots: the parts of routebound-accounts docs/API.md the app uses,
 // in memory, on a random local port. Strict where the real one is strict (PKCE, redirect_uri, single-use login codes,
 // refresh rotation with reuse detection, unknown fields, friends-only invites, visibility), with switches for the
 // cases a test needs (who signs in next, a cancelled sign-in, short access tokens). Discord itself is skipped:
@@ -18,7 +18,7 @@ export function entitlementSigner() {
   const kid = createHash('sha256').update(Buffer.from(x, 'base64url')).digest('base64url').slice(0, 12);
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const sign = (payload, header = {}) => {
-    const input = `${b64({ alg: 'EdDSA', typ: 'souldew-ent+jwt', kid, ...header })}.${b64(payload)}`;
+    const input = `${b64({ alg: 'EdDSA', typ: 'routebound-ent+jwt', kid, ...header })}.${b64(payload)}`;
     return `${input}.${cryptoSign(null, Buffer.from(input), privateKey).toString('base64url')}`;
   };
   return { publicKey: x, kid, sign };
@@ -142,7 +142,7 @@ export async function startFakeAccounts({ port = 0 } = {}) {
   const packKey = (u) => createHash('sha256').update(`pack|${u.id}|${u.keyEpoch || 1}`).digest('base64url');
   /** §13: a user's place on the wall – their tier (patron → legend), or coffee for a one-time supporter. */
   const thanksTier = (u) => ({ patron: 'legend', plus: 'plus', supporter: 'supporter' })[u.entitlement.tier] || (u.coffee ? 'coffee' : null);
-  const plusOk = (u) => u.entitlement.tier === 'plus' || u.entitlement.tier === 'patron'; // §8.0: patron = souldew+
+  const plusOk = (u) => u.entitlement.tier === 'plus' || u.entitlement.tier === 'patron'; // §8.0: patron = Routebound+
   const premium = (kind, id) => CATALOG.cosmetics.find((c) => c.kind === kind && c.id === id)?.tier === 'plus';
   const shown = (u, k) => (u[k] && premium(k, u[k]) && !plusOk(u) ? null : u[k]);
   const card = (u) => ({ id: u.id, handle: u.handle, display_name: u.display_name, avatar_url: avatarUrl(u), frame: shown(u, 'frame'), nameplate: shown(u, 'nameplate'), accent: u.accent, title: u.title, badges: u.entitlement.badges });
@@ -223,7 +223,7 @@ export async function startFakeAccounts({ port = 0 } = {}) {
     const path = url.pathname;
     let body = {};
     if (req.method === 'POST' && path === '/v1/hub/pinboard/media' && /^application\/octet-stream/.test(req.headers['content-type'] || '')) {
-      // the pinboard's picture upload: raw bytes (souldew-accounts HUB.md §14)
+      // the pinboard's picture upload: raw bytes (routebound-accounts HUB.md §14)
       const chunks = [];
       for await (const c of req) chunks.push(c);
       body = { bytes: Buffer.concat(chunks) };
@@ -439,7 +439,7 @@ export async function startFakeAccounts({ port = 0 } = {}) {
       s.revoked = true;
       return json(res, 200, { ok: true });
     }
-    if (path === '/v1/me/export' && req.method === 'GET') return json(res, 200, { account: me(u), friends: [...f.friends.keys()].filter((k) => k.includes(u.id)) }, { 'Content-Disposition': 'attachment; filename="souldew-account-export.json"' });
+    if (path === '/v1/me/export' && req.method === 'GET') return json(res, 200, { account: me(u), friends: [...f.friends.keys()].filter((k) => k.includes(u.id)) }, { 'Content-Disposition': 'attachment; filename="routebound-account-export.json"' });
     if (path === '/v1/me' && req.method === 'DELETE') {
       if (body.confirm !== u.handle) return err(res, 400, 'invalid_field', { field: 'confirm' });
       f.users.delete(u.id);
@@ -627,13 +627,13 @@ export async function startFakeAccounts({ port = 0 } = {}) {
       return json(res, 201, { ok: true, id: rid('rep') });
     }
 
-    // ---- §8 souldew+ ----
+    // ---- §8 Routebound+ ----
     if (path === '/v1/entitlements' && req.method === 'GET') {
       const e = u.entitlement;
       const now = f.entNow ?? Math.floor(Date.now() / 1000);
       const until = e.until ? Math.floor(Date.parse(e.until) / 1000) : null;
       const token = f.ent.sign({
-        iss: base, aud: 'souldew-entitlement', sub: u.id, sid: a.sid, tier: e.tier, badges: e.badges, until,
+        iss: base, aud: 'routebound-entitlement', sub: u.id, sid: a.sid, tier: e.tier, badges: e.badges, until,
         grace_until: e.tier === 'none' ? now : Math.min(until ?? Number.MAX_SAFE_INTEGER, now + 7 * 86400), pack_key_id: String(u.keyEpoch || 1), iat: now, exp: now + 3600,
         ...(f.entClaims || {}),
       });

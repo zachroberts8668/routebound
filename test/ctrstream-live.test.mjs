@@ -80,7 +80,7 @@ Object.assign(globalThis, {
     documentElement: any(),
   }),
   window: globalThis,
-  parent: { postMessage() {}, __souldewPad: { mute: false } },
+  parent: { postMessage() {}, __routeboundPad: { mute: false } },
   addEventListener: page.addEventListener.bind(page),
   removeEventListener: page.removeEventListener.bind(page),
   dispatchEvent: page.dispatchEvent.bind(page),

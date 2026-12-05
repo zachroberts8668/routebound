@@ -227,5 +227,5 @@ export function skippedText(s, t, label = (id) => id) {
   const what = label(s.id);
   if (s.reason === 'mode') return t('tpl.skipMode', '{rule} – only in the other kind of run', { rule: what });
   if (s.reason === 'game') return t('tpl.skipGame', '{rule} – this game can’t do it', { rule: what });
-  return t('tpl.skipInvalid', '{rule} – a value souldew doesn’t know, left out', { rule: what });
+  return t('tpl.skipInvalid', '{rule} – a value Routebound doesn’t know, left out', { rule: what });
 }

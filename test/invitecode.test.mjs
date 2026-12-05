@@ -46,7 +46,7 @@ const until = async (fn, ms = 6000) => {
   throw new Error('timed out');
 };
 const pack = () => ({
-  format: 'soullink-studio/run-pack@1', id: 'a1b2c3d4', name: 'Lou & Robin', room: 'room-0123456789', secret: 'SECRET-ROOM-KEY-0f9e8d7c',
+  format: 'routebound/run-pack@1', id: 'a1b2c3d4', name: 'Lou & Robin', room: 'room-0123456789', secret: 'SECRET-ROOM-KEY-0f9e8d7c',
   players: { p1: { name: 'Lou' }, p2: { name: 'Robin' } }, randomizer: { enabled: true, seeds: { p1: '1', p2: '2' }, values: {} },
 });
 async function hostOn(broker, o = {}) {

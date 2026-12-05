@@ -9,11 +9,11 @@
 // Without --notes/--notes-file the notes come from the "## <version>" section of CHANGELOG.md.
 // --dmg is the Apple Silicon DMG (the feed's top level – every Mac app before the Intel build reads only that); the
 // Intel DMG (`npm run dist:mac-signed -- --arch x64`) goes into the feed as assets['darwin-x64'] – picked up from
-// dist/souldew-<version>-x64.dmg when it is there. Intel apps update only from that entry, never from the arm64 DMG.
-// Without --win-exe the installer is picked up from dist/souldew-<version>-win-x64-setup.exe when it is there; likewise
-// dist/souldew-<version>-linux-x86_64.AppImage and dist/souldew-<version>-linux-amd64.deb. The .deb is only uploaded –
+// dist/routebound-<version>-x64.dmg when it is there. Intel apps update only from that entry, never from the arm64 DMG.
+// Without --win-exe the installer is picked up from dist/routebound-<version>-win-x64-setup.exe when it is there; likewise
+// dist/routebound-<version>-linux-x86_64.AppImage and dist/routebound-<version>-linux-amd64.deb. The .deb is only uploaded –
 // it isn't in the feed, because a package installed as root can't replace itself (those apps link to the release page).
-// latest.json is signed (Ed25519) with the private key from --key, $SLS_RELEASE_KEY or ~/.config/soullink-studio/release-key.pem.
+// latest.json is signed (Ed25519) with the private key from --key, $SLS_RELEASE_KEY or ~/.config/routebound/release-key.pem.
 //
 // One-time setup: npm run release -- --init-key [--key file]
 // creates that key (never overwrites one) and puts its public half into package.json → updates.publicKey.
@@ -28,9 +28,9 @@ import { unwrapNotes } from '../shared/notes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const DEFAULT_KEY = join(homedir(), '.config', 'soullink-studio', 'release-key.pem');
+export const DEFAULT_KEY = join(homedir(), '.config', 'routebound', 'release-key.pem');
 
-/** --key, then $SLS_RELEASE_KEY, then ~/.config/soullink-studio/release-key.pem. */
+/** --key, then $SLS_RELEASE_KEY, then ~/.config/routebound/release-key.pem. */
 export const keyPathFrom = (a = {}, env = process.env) => resolve(a.key || env.SLS_RELEASE_KEY || DEFAULT_KEY);
 
 /**
@@ -65,7 +65,7 @@ export function loadReleaseKey(keyPath, expectedPublicKey) {
 }
 
 /**
- * The unsigned feed: the arm64 DMG at the top level (all that souldew ≤ 2.0 reads), every other platform under `assets`
+ * The unsigned feed: the arm64 DMG at the top level (all that Routebound ≤ 2.0 reads), every other platform under `assets`
  * (the Intel Mac's DMG as 'darwin-x64'). dmg / macX64 / win / linux: { sha256, size } of the files as they will be
  * uploaded (named dmgAssetName(version) / dmgAssetName(version, 'x64') / winAssetName / linuxAssetName – the AppImage).
  */

@@ -2,7 +2,7 @@
 // runPack). Its id comes from the app's former name and must never change for packs every version can read.
 //
 // A pack that an older app would read *wrongly* gets a new format, which older apps refuse: a run with another shiny
-// rate (2.8.0). 2.7.4 and older read only `soullink-studio/run-pack@1`, drop the unknown `shiny` field and would build
+// rate (2.8.0). 2.7.4 and older read only `routebound/run-pack@1`, drop the unknown `shiny` field and would build
 // a game with the normal odds without a word – with @2 they refuse the pack instead ("Not a valid run pack" for a
 // file or a new attempt; a code invite ends with "The code didn't match" – their texts, which can't be changed now).
 // Runs without it keep @1, so players on older versions can still join them. A pack names the version it needs
@@ -29,12 +29,12 @@ import { shinyKnownTo280 } from './shiny.mjs';
 import { usesNewModes, MODES_MIN_VERSION } from './modes.mjs';
 import { TMS_FOLLOW_MOVES } from './randomizer-options.mjs';
 
-export const PACK_FORMAT = 'soullink-studio/run-pack@1';
-export const PACK_FORMAT_SHINY = 'soullink-studio/run-pack@2';
-export const PACK_FORMAT_SHINY_ANY = 'soullink-studio/run-pack@3';
-export const PACK_FORMAT_TMS = 'soullink-studio/run-pack@4';
-export const PACK_FORMAT_TOGETHER = 'soullink-studio/run-pack@5';
-export const PACK_FORMAT_MODES = 'soullink-studio/run-pack@6';
+export const PACK_FORMAT = 'routebound/run-pack@1';
+export const PACK_FORMAT_SHINY = 'routebound/run-pack@2';
+export const PACK_FORMAT_SHINY_ANY = 'routebound/run-pack@3';
+export const PACK_FORMAT_TMS = 'routebound/run-pack@4';
+export const PACK_FORMAT_TOGETHER = 'routebound/run-pack@5';
+export const PACK_FORMAT_MODES = 'routebound/run-pack@6';
 /** Formats this app reads. */
 export const PACK_FORMATS = [PACK_FORMAT, PACK_FORMAT_SHINY, PACK_FORMAT_SHINY_ANY, PACK_FORMAT_TMS, PACK_FORMAT_TOGETHER, PACK_FORMAT_MODES];
 /** The first version that knows Play together. */
@@ -71,7 +71,7 @@ export function packFormatOf(m) {
 export function packFormatState(pack) {
   if (!pack || typeof pack !== 'object' || Array.isArray(pack)) return 'invalid';
   if (PACK_FORMATS.includes(pack.format)) return 'ok';
-  return typeof pack.format === 'string' && /^soullink-studio\/run-pack@\d{1,4}$/.test(pack.format) ? 'newer' : 'invalid';
+  return typeof pack.format === 'string' && /^routebound\/run-pack@\d{1,4}$/.test(pack.format) ? 'newer' : 'invalid';
 }
 
 /** The version a newer pack names (for "update to …"), or null. */

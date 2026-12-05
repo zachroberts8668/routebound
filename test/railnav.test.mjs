@@ -1,5 +1,5 @@
 // The rail (owner's choice "B – by use", web/lib/railnav.mjs + app.mjs): every entry is still there, the three daily
-// ones first with a line under Nuzlocke, souldew+ replaced "Buy me a coffee" and leads to its own page, Settings and
+// ones first with a line under Nuzlocke, Routebound+ replaced "Buy me a coffee" and leads to its own page, Settings and
 // Help moved to the foot – still reachable by keyboard and controller (the foot row is a .nav like the rest).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ const css = readFileSync(new URL('../web/styles.css', import.meta.url), 'utf8');
 test('order: Library, SoulLink, Nuzlocke – a line – Friends, Community, Trophies – a line – Connection, Stream', () => {
   assert.deepEqual(NAV_GROUPS, [['library', 'soullink', 'nuzlocke'], ['friends', 'community', 'trophies'], ['link', 'stream']]);
   assert.deepEqual(FOOT_SECTIONS, ['settings', 'guide']);
-  // nothing that was in the rail is gone, and the rail reaches the souldew+ page
+  // nothing that was in the rail is gone, and the rail reaches the Routebound+ page
   for (const id of ['library', 'soullink', 'nuzlocke', 'link', 'friends', 'community', 'stream', 'trophies', 'settings', 'guide', 'plus']) assert.ok(RAIL_ROUTES.includes(id), id);
 });
 
@@ -24,7 +24,7 @@ test('signed out: no Friends entry (Community stays – it says how to sign in),
   assert.deepEqual(railGroups(), NAV_GROUPS);
 });
 
-test('routing: #/plus is the souldew+ page; every "Get souldew+" leads there, "Buy me a coffee" is gone from the rail', () => {
+test('routing: #/plus is the Routebound+ page; every "Get Routebound+" leads there, "Buy me a coffee" is gone from the rail', () => {
   assert.match(app, /plus: PlusView, thanks: ThanksView, handheld: HandheldView \}\[route\.route\]/);
   assert.match(app, /href="#\/plus"/);
   assert.doesNotMatch(app, /CoffeeLink|rail\.coffee/);
@@ -40,6 +40,6 @@ test('the foot row is a .nav: hover light, active pill, skins and the controller
   assert.match(pad, /querySelectorAll\('\.nav a\[href\]'\)/);
   assert.match(css, /\.nav-rule \{/);
   assert.match(css, /\.nav\.rail-tools \{/);
-  // the coffee moments stayed with souldew+ and still keep still for reduced motion
+  // the coffee moments stayed with Routebound+ and still keep still for reduced motion
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.cfx \{ display: none; \} \.rail-plus\.cfx-live \.rail-plus-mark \{ animation: none; \} \}/);
 });

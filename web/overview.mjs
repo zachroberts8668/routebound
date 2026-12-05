@@ -38,7 +38,7 @@ function runDataOf(raw) {
   return rd;
 }
 
-/** The app window's look: colour scheme, souldew+ skin (its stylesheet comes along), streamer mode. */
+/** The app window's look: colour scheme, Routebound+ skin (its stylesheet comes along), streamer mode. */
 function applyLook(look) {
   if (!look) return;
   setTheme(look.theme);
@@ -122,7 +122,7 @@ function Overview() {
 
   const label = live?.label || '';
   useEffect(() => {
-    document.title = label ? `${label} – ${t('overview.title', 'Run overview')}` : 'souldew';
+    document.title = label ? `${label} – ${t('overview.title', 'Run overview')}` : 'Routebound';
   }, [label, ready]);
 
   if (!ready || !live || ended) {

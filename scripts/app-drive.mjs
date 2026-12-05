@@ -1,4 +1,4 @@
-// A remote control for ONE player in the real app (dev tool, like scripts/link-drive.mjs for the link host): a souldew
+// A remote control for ONE player in the real app (dev tool, like scripts/link-drive.mjs for the link host): a Routebound
 // server with a scratch data folder, a run of one game with a battery save in it, its play view in Electron (muted) –
 // and a tiny HTTP API on 127.0.0.1 to press buttons, tap the DS touch screen with a real mouse click, take screenshots
 // and read the run's save. For checking by hand what a player does in a game (an in-game save, a menu) in the fast

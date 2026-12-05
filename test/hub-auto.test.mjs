@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHubAuto, runKey, teamOf, graveyardOf, boardOf, playMinutesOf, modeMoments } from '../server/lib/accounts/hub-auto.mjs';
 
-const DIR = mkdtempSync(join(tmpdir(), 'souldew-hubauto-'));
+const DIR = mkdtempSync(join(tmpdir(), 'routebound-hubauto-'));
 test.after(() => rmSync(DIR, { recursive: true, force: true }));
 
 const NOW = Date.parse('2026-12-01T20:00:00Z');

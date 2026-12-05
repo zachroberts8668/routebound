@@ -1,4 +1,4 @@
-// souldew+ skins: html[data-skin="…"] plus that skin's stylesheet from the verified pack, injected as a <style> (the CSP
+// Routebound+ skins: html[data-skin="…"] plus that skin's stylesheet from the verified pack, injected as a <style> (the CSP
 // allows inline styles; fonts and art the CSS uses become data: URLs, which font-src / img-src allow). A skin changes
 // the look only – never a box, never a text (proven by test/skin-proof.test.mjs on the real app views).
 //
@@ -74,7 +74,7 @@ function show(id) {
 
 const visible = () => (previewing ? norm(previewing) : committed);
 
-/** The player's skin (null / 'classic' = the look souldew ships with). Returns false when it isn't owned (yet). */
+/** The player's skin (null / 'classic' = the look Routebound ships with). Returns false when it isn't owned (yet). */
 export function applySkin(id) {
   const want = norm(id);
   try {
@@ -107,7 +107,7 @@ export function previewSkin(id) {
   return true;
 }
 
-/** Back to the committed skin (leaving Settings, "Back to souldew"). */
+/** Back to the committed skin (leaving Settings, "Back to Routebound"). */
 export function endPreview() {
   if (previewing === null) return;
   previewing = null;
@@ -159,7 +159,7 @@ export function applyStoredSkin() {
 
 /**
  * The skins the theme picker lists. Without an accounts service (`available` false – server/lib/hosted.mjs, none in
- * Routebound) there is no souldew+ to get, so a locked souldew+ skin isn't listed at all; owned ones and free ones are.
+ * Routebound) there is no Routebound+ to get, so a locked Routebound+ skin isn't listed at all; owned ones and free ones are.
  */
 export function offeredSkins(skins, available) {
   return available ? skins : skins.filter((k) => !k.plus || k.owned);

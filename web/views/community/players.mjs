@@ -1,7 +1,7 @@
 // Community › Find players: type what you look for ("Emerald SoulLink, German, tonight" – lib/hubsearch.mjs turns it
 // into filters), pick a playstyle, and the open lobbies show on a departures board (tonight, then later; the 0 on the
-// flaps slashed) – from the app and from #lfg on the souldew Discord. A
-// lobby shows its host's reliability (runs finished, counted by souldew), the seats, and its rules in full before you
+// flaps slashed) – from the app and from #lfg on the Routebound Discord. A
+// lobby shows its host's reliability (runs finished, counted by Routebound), the seats, and its rules in full before you
 // join; joining opens the new-run wizard with exactly those rules. Opening a lobby starts with the rules: pick one of
 // your templates (or a saved or popular one), tweak it if you like – the lobby then says "changed from template".
 import { html, useState, useEffect, useRef, useMemo } from '/vendor/htm-preact.mjs';
@@ -37,7 +37,7 @@ export function Reliability({ rel }) {
   if (!text) return html`<span class="hb-rel">${t('hub.lb.newHost', 'New host · no runs yet')}</span>`;
   const total = Math.min(rel.total, 16);
   const done = Math.round((rel.finished / rel.total) * total);
-  return html`<span class="hb-rel" title=${t('hub.lb.relTitle', 'Runs finished vs. not – counted by souldew from the runs themselves')}>
+  return html`<span class="hb-rel" title=${t('hub.lb.relTitle', 'Runs finished vs. not – counted by Routebound from the runs themselves')}>
     <span class="hb-rel-bar" aria-hidden="true">${Array.from({ length: total }, (_, i) => html`<i class=${i < done ? '' : 'o'} key=${i}></i>`)}</span>${text}</span>`;
 }
 
@@ -86,7 +86,7 @@ export function DepRow({ row, mini = false, onOpen }) {
   return html`<button type="button" role="row" class=${`hb-dep ${l.mine ? 'mine' : ''} ${isHeld(l) ? 'held' : ''}`} onClick=${onOpen}>
     <span class="hb-dep-t" role="cell"><${Flap} text=${row.time} label=${`${dayText(row.day)} ${row.time}`} /><small>${dayText(row.day)}</small></span>
     <span class="hb-dep-run" role="cell"><b title=${l.title}>${l.title}</b>
-      <small><${HubAvatar} user=${l.host} size=${16} seed=${l.host_name} /><span class="hb-ell hb-host" title=${host}>${host}</span><span class="hb-sep">·</span><span class="hb-ell" title=${t('hub.lb.relTitle', 'Runs finished vs. not – counted by souldew from the runs themselves')}>${rel}</span>
+      <small><${HubAvatar} user=${l.host} size=${16} seed=${l.host_name} /><span class="hb-ell hb-host" title=${host}>${host}</span><span class="hb-sep">·</span><span class="hb-ell" title=${t('hub.lb.relTitle', 'Runs finished vs. not – counted by Routebound from the runs themselves')}>${rel}</span>
         ${l.mine && html`<em class="hb-tag ok">${t('hub.lb.yours', 'Your lobby')}</em>`}${l.joined && !l.mine && html`<em class="hb-tag ok">${t('hub.lb.joined', 'You’re in')}</em>`}</small></span>
     <span class="hb-dep-g" role="cell"><${Cover} gameId=${l.game_id} /><span><span class="hb-ell" title=${gameLabel(l.game_id, l.game)}>${gameLabel(l.game_id, l.game)}</span>
       <small><span class="hb-ell">${[modeName(l.mode), l.style === 'hardcore' ? t('hub.lb.hardcore', 'Hardcore') : t('hub.lb.chill', 'Chill')].join(' · ')}</span>${(fromDiscord || l.discord_url) && html`<${Icon} name="discord" size=${11} />`}</small></span></span>
@@ -105,7 +105,7 @@ function Board({ lobbies, onOpen, matchText }) {
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   return html`<section class="hb-dboard screen" aria-label=${t('hub.dep.title', 'Departures')}>
     <div class="hb-db-head"><span class="hb-db-title"><${HubIcon} name="clock" size=${14} />${t('hub.dep.title', 'Departures')}</span>
-      <span class="hb-db-note"><${Icon} name="discord" size=${12} />${t('hub.dep.mirrors', 'Mirrors #lfg on the souldew Discord')}</span>
+      <span class="hb-db-note"><${Icon} name="discord" size=${12} />${t('hub.dep.mirrors', 'Mirrors #lfg on the Routebound Discord')}</span>
       <${Flap} text=${clock} tone="clock" label=${t('hub.dep.now', 'Now {time}', { time: clock })} /></div>
     <div class="hb-db-grid" role="table" aria-label=${t('hub.dep.title', 'Departures')}>
       <div class="hb-dep cols" role="row"><span role="columnheader">${t('hub.dep.time', 'Time')}</span><span role="columnheader">${t('hub.dep.run', 'Run · host')}</span><span role="columnheader">${t('hub.lb.game', 'Game')}</span>
@@ -126,7 +126,7 @@ function Board({ lobbies, onOpen, matchText }) {
  */
 function YoungJoinNote({ note }) {
   const discordLine = note.discord ? t('hub.lb.youngDiscord', 'This lobby lives on Discord: answering opens a thread there with people you don’t know – the same rules apply.')
-    : note.notOnDiscord ? t('hub.lb.youngNotOnDiscord', 'This lobby isn’t posted on Discord – you meet in souldew.')
+    : note.notOnDiscord ? t('hub.lb.youngNotOnDiscord', 'This lobby isn’t posted on Discord – you meet in Routebound.')
       : t('hub.lb.youngOwn', 'Lobbies you open aren’t posted on Discord while you’re under 16, so there’s no private Discord thread with strangers.');
   return html`<div class="hb-young" role="note">
     <b>${t('hub.lb.youngTitle', 'Before you join')}</b>
@@ -217,12 +217,12 @@ function LobbyDetail({ id, onBack, ageBand = null }) {
           : l.mine ? html`<button type="button" class="btn big" disabled=${busy || !(open || held)} onClick=${() => act('close')}>${t('hub.lb.close', 'Close the lobby')}</button>`
             : l.joined ? html`<button type="button" class="btn go big" data-pad-first disabled=${busy} onClick=${() => act('join')}>${t('hub.lb.toWizard', 'Open the wizard again')}</button><button type="button" class="btn ghost small" disabled=${busy} onClick=${() => act('leave')}>${t('hub.lb.leave', 'Leave the lobby')}</button>`
               : html`<button type="button" class="btn go big" data-pad-first disabled=${busy || !s.free || !open} onClick=${() => act('join')}><${HubIcon} name="link" size=${14} />${t('hub.lb.joinRun', 'Join this run')}</button>`}
-        <p class="small muted">${l.source === 'discord' ? t('hub.lb.discordNote', 'This lobby was posted on the souldew Discord – answer there.') : l.mine ? t('hub.lb.hostNote', 'Whoever joins gets these rules filled into their new-run wizard. You let them in and start together.') : t('hub.lb.joinNote', 'Opens the new-run wizard with these rules filled in. You check them, {name} lets you in, and you start together.', { name: nameOf(l.host) || l.host_name })}</p>
+        <p class="small muted">${l.source === 'discord' ? t('hub.lb.discordNote', 'This lobby was posted on the Routebound Discord – answer there.') : l.mine ? t('hub.lb.hostNote', 'Whoever joins gets these rules filled into their new-run wizard. You let them in and start together.') : t('hub.lb.joinNote', 'Opens the new-run wizard with these rules filled in. You check them, {name} lets you in, and you start together.', { name: nameOf(l.host) || l.host_name })}</p>
       </section>
       <section class="panel hb-panel-tight stack"><span class="hb-tagline">${t('hub.lb.host', 'host')}</span>
         <div class="row">${l.host ? html`<${UserChip} user=${l.host} size=${40} sub=${l.host.handle ? `@${l.host.handle}` : null} />` : html`<b>${l.host_name}</b>`}</div>
         <${Reliability} rel=${l.reliability} />
-        ${l.reliability?.total > 0 && html`<p class="small muted">${t('hub.lb.relText', 'Counted by souldew from the runs themselves – nobody can type it in.')}</p>`}
+        ${l.reliability?.total > 0 && html`<p class="small muted">${t('hub.lb.relText', 'Counted by Routebound from the runs themselves – nobody can type it in.')}</p>`}
         <div class="row tight">${l.host?.id && html`<button type="button" class="btn ghost small" onClick=${() => navigate('profile', { id: l.host.id })}>${t('hub.lb.profile', 'Profile')}</button>`}<span class="spacer"></span>
           ${!l.mine && html`<button type="button" class="btn ghost small" onClick=${() => setReporting(true)}><${HubIcon} name="flag" size=${12} />${t('hub.report', 'Report')}</button>`}</div>
       </section>
@@ -258,7 +258,7 @@ function TemplatePicker({ mode, gameId, picked, onPick, appVersion, signedIn }) 
             const sum = rulesSummary(tpl.keys, tpl.modes, t);
             return html`<label class=${`hb-pick ${picked?.id === tpl.id ? 'on' : ''} ${f.needsUpdate ? 'off' : ''}`} key=${tpl.id}>
               <input type="radio" name="hb-tpl-pick" checked=${picked?.id === tpl.id} disabled=${f.needsUpdate} onChange=${() => onPick(tpl, f)} />
-              <span class="grow"><b>${tpl.name}</b><span class="small muted">${f.needsUpdate ? t('hub.tpl.newerShort', 'Made with a newer souldew – update the app to use it') : sum.slice(0, 4).join(' · ') || t('hub.tpl.defaultsShort', 'Standard rules')}</span></span>
+              <span class="grow"><b>${tpl.name}</b><span class="small muted">${f.needsUpdate ? t('hub.tpl.newerShort', 'Made with a newer Routebound – update the app to use it') : sum.slice(0, 4).join(' · ') || t('hub.tpl.defaultsShort', 'Standard rules')}</span></span>
               ${f.skipped.length > 0 && !f.needsUpdate && html`<span class="chip" title=${f.skipped.map((s) => skippedText(s, t, ruleLabel)).join('\n')}>${t('hub.tpl.skipsN', '{count} doesn’t fit|{count} don’t fit', { count: f.skipped.length })}</span>`}
             </label>`;
           })}
@@ -311,9 +311,9 @@ export function LobbyForm({ seed = {}, onClose, onOpened, signedIn = true }) {
     };
     try {
       const r = await hub('POST', '/lobbies', body);
-      // under 16 the lobby stays in souldew (no #lfg post, no private Discord thread) – the service says so with discord_mirror
+      // under 16 the lobby stays in Routebound (no #lfg post, no private Discord thread) – the service says so with discord_mirror
       const offDiscord = lobbyOnDiscord(r?.lobby) === false;
-      toast({ kind: 'ok', title: t('hub.lb.opened', 'Your lobby is open'), text: offDiscord ? t('hub.lb.openedTextApp', 'It shows up here under Find players – not on Discord, while you’re under 16.') : t('hub.lb.openedText', 'It shows up here and in #lfg on the souldew Discord.') });
+      toast({ kind: 'ok', title: t('hub.lb.opened', 'Your lobby is open'), text: offDiscord ? t('hub.lb.openedTextApp', 'It shows up here under Find players – not on Discord, while you’re under 16.') : t('hub.lb.openedText', 'It shows up here and in #lfg on the Routebound Discord.') });
       onOpened?.(r?.lobby || null);
     } catch (e) {
       setErr(hubErrorText(e));
@@ -432,7 +432,7 @@ export function PlayersTab({ params = {}, me, prefill, go }) {
         : list.length ? html`<${Board} lobbies=${list} matchText=${chips.length > 0} onOpen=${(l) => go('players', { lobby: l.id, q: text || undefined })} />`
           : html`<${Empty} icon="search" title=${t('hub.lb.none', 'No lobby fits yet')} text=${t('hub.lb.noneText', 'Open your own with these settings – it shows up here and in #lfg, and you get a ping when someone joins.')}>
               <button type="button" class="btn small primary" onClick=${() => setForm({ seed: seedFrom(null, filters) })}>${t('hub.lb.openA', 'Open a lobby')}</button><//>`}
-      <p class="hb-note"><${Icon} name="discord" size=${14} /><span>${t('hub.lb.footnote', 'Lobbies show up in #lfg on the souldew Discord as well, and Discord posts show up here. Joining opens the new-run wizard with the lobby’s rules filled in.')}</span></p>
+      <p class="hb-note"><${Icon} name="discord" size=${14} /><span>${t('hub.lb.footnote', 'Lobbies show up in #lfg on the Routebound Discord as well, and Discord posts show up here. Joining opens the new-run wizard with the lobby’s rules filled in.')}</span></p>
     </div>
     ${form && html`<${LobbyForm} seed=${form.seed} onClose=${() => setForm(null)} onOpened=${(l) => { setForm(null); if (l?.id) go('players', { lobby: l.id }); else lobbies.reload(); }} />`}
   </div>`;

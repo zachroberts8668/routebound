@@ -1,6 +1,6 @@
 // The Java check (server/lib/toolchain.mjs detectJava, #40): on macOS 27 with System Integrity Protection off, every
 // HotSpot JVM on Apple Silicon dies at start (SIGBUS in CodeHeap::allocate) – the bundled one and any the player
-// installs. souldew said "Java wasn't found" and the player reinstalled Java in vain. Now a Java that starts and crashes
+// installs. Routebound said "Java wasn't found" and the player reinstalled Java in vain. Now a Java that starts and crashes
 // is told apart (the page says what to do), every candidate's answer goes into "Save diagnostics", and a check that
 // runs out of time (a first start that XProtect scans) is tried once more with a longer limit.
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { detectJava, javaCrashed, JAVA_CHECK_MS } from '../server/lib/toolchain.mjs';
 
 const HOME = homedir();
-const BUNDLED = `${HOME}/Applications/souldew.app/Contents/Resources/tools/jre/darwin-arm64/bin/java`;
+const BUNDLED = `${HOME}/Applications/Routebound.app/Contents/Resources/tools/jre/darwin-arm64/bin/java`;
 const CRASH = {
   status: null, signal: 'SIGBUS', stdout: '',
   stderr: '#\n# A fatal error has been detected by the Java Runtime Environment:\n#\n#  SIGBUS (0xa) at pc=0x0000000104c5c3b8, pid=1234, tid=259\n#\n# JRE version:  (17.0.21.1+2) (build )\n# Problematic frame:\n# V  [libjvm.dylib+0x5c3b8]  CodeHeap::allocate(unsigned long)+0x48\n',

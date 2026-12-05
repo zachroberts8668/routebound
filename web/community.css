@@ -1,7 +1,7 @@
 /* Community Hub (web/views/community): one entry with tabs; Home is the approved hub-v2 "D2b" dashboard (weekly
    challenge hero with its pixel scene, a "right now" ticker, calm tiles), Find players the departures board and Archive
    the Honours & Obituaries spread (design/hub-v2 mockups). Only the app's tokens (styles.css :root and what skins and
-   themes redefine) plus the LCD ones (.screen), so every colour scheme and souldew+ skin carries over. Container
+   themes redefine) plus the LCD ones (.screen), so every colour scheme and Routebound+ skin carries over. Container
    queries, not window widths: the same tile looks right in any column it lands in. Prefix: hb-. */
 
 /* ---- shared bits ---- */
@@ -352,7 +352,7 @@
 .hb-rules-short li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; align-items: start; }
 .hb-rules-short .hb-ico { color: var(--warn); margin-top: 3px; }
 .hb-rules-link { justify-self: start; }
-/* the report dialog's line about help outside souldew */
+/* the report dialog's line about help outside Routebound */
 .hb-help { margin: 0; line-height: 1.6; }
 .hb-help .hb-more { font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: normal; }
 .hb-help .hb-more:hover { color: var(--ink); }

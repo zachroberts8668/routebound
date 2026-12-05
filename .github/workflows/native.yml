@@ -1,6 +1,6 @@
 name: Fast player part (Windows, Linux)
 
-# Builds souldew's fast player part – the native host (native/retro-host), the libretro cores melonDS DS, mGBA and
+# Builds routebound's fast player part – the native host (native/retro-host), the libretro cores melonDS DS, mGBA and
 # SameBoy, and the link host (native/link-host: trades and battles between players – mGBA, SameBoy and melonDS's core
 # linked in; scripts/build-native.mjs, fixed tags) – for Windows and Linux, as tools/native/<platform>/ artifacts the app
 # packages bundle (release.yml, windows.yml and linux.yml call this workflow). macOS: `npm run native` on a Mac.

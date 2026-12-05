@@ -1,4 +1,4 @@
-// Settings › Games › Storage: where souldew keeps its data (moving it to another folder or drive – the desktop app does
+// Settings › Games › Storage: where Routebound keeps its data (moving it to another folder or drive – the desktop app does
 // the move on its next start, electron/maintenance.mjs), how much each part takes, and cleaning up what can go.
 import { html, useState, useEffect } from '/vendor/htm-preact.mjs';
 import { Icon } from '../../lib/icons.mjs';
@@ -28,17 +28,17 @@ function reasonText(r) {
   const vars = { to: r.to || '', need: size(r.need), free: size(r.free) };
   switch (r.reason) {
     case 'space': return t('set.dataNoSpace', 'There isn’t enough free space there: {need} needed, {free} free.', vars);
-    case 'same': return t('set.dataSame', 'That’s the folder souldew already uses.');
-    case 'inside': return t('set.dataInside', 'That folder is inside souldew’s data folder – pick one somewhere else.');
-    case 'contains': return t('set.dataContains', 'souldew’s data folder is inside that folder – pick another one.');
+    case 'same': return t('set.dataSame', 'That’s the folder Routebound already uses.');
+    case 'inside': return t('set.dataInside', 'That folder is inside Routebound’s data folder – pick one somewhere else.');
+    case 'contains': return t('set.dataContains', 'Routebound’s data folder is inside that folder – pick another one.');
     case 'notEmpty': return t('set.dataNotEmpty', 'There are already other files in {to} – pick an empty folder.', vars);
-    case 'notWritable': return t('set.dataNotWritable', 'souldew isn’t allowed to write there – pick another folder.');
+    case 'notWritable': return t('set.dataNotWritable', 'Routebound isn’t allowed to write there – pick another folder.');
     case 'tooBig': return t('set.dataTooBig', 'That drive can’t hold files over 4 GB (it is formatted as FAT32) – and one of your games is that big. Pick another drive, or format it as exFAT or NTFS.');
     case 'network': return t('set.dataNetwork', 'A network folder is too slow and unreliable for saves – pick a folder on a drive of this computer.');
     case 'oldCopy': return t('set.dataIsOldCopy', '{to} still holds the old copy from before the move. Remove the old copy first (below), then move back.', vars);
-    case 'game': return t('set.dataBusyGame', 'Close the game first – souldew doesn’t move its data while a game or a build is running.');
-    case 'emulator': return t('set.dataBusyEmu', 'Close the outside emulator first (mGBA, melonDS or Azahar) – it may have files of souldew open.');
-    case 'ownDir': return t('set.dataOwnDir', 'souldew was started with its own data folder (--user-data-dir) – that one can’t be moved from here.');
+    case 'game': return t('set.dataBusyGame', 'Close the game first – Routebound doesn’t move its data while a game or a build is running.');
+    case 'emulator': return t('set.dataBusyEmu', 'Close the outside emulator first (mGBA, melonDS or Azahar) – it may have files of Routebound open.');
+    case 'ownDir': return t('set.dataOwnDir', 'Routebound was started with its own data folder (--user-data-dir) – that one can’t be moved from here.');
     default: return t('set.dataFailed', 'That didn’t work ({code}).', { code: r.reason || '?' });
   }
 }
@@ -114,27 +114,27 @@ export function DataFolderSetting({ toast }) {
     ${native && info && !info.available && html`<p class="small muted">${reasonText({ reason: 'ownDir' })}</p>`}
     ${info?.oldCopy && html`<div class="note stack-s">
       <span>${(info.oldCopy.froms?.length || 1) > 1
-        ? t('set.dataOldCopies', 'The old copies from before the moves are still in {from} ({size}). souldew doesn’t use them any more.', { from: info.oldCopy.froms.join(' · '), size: size(info.oldCopy.bytes) })
-        : t('set.dataOldCopy', 'The old copy from before the move is still in {from} ({size}). souldew doesn’t use it any more.', { from: info.oldCopy.from, size: size(info.oldCopy.bytes) })}</span>
+        ? t('set.dataOldCopies', 'The old copies from before the moves are still in {from} ({size}). Routebound doesn’t use them any more.', { from: info.oldCopy.froms.join(' · '), size: size(info.oldCopy.bytes) })
+        : t('set.dataOldCopy', 'The old copy from before the move is still in {from} ({size}). Routebound doesn’t use it any more.', { from: info.oldCopy.from, size: size(info.oldCopy.bytes) })}</span>
       <div><button class="btn small" disabled=${!!busy} onClick=${() => setAsk(true)}>${busy === 'removeOld' ? t('set.dataRemoving', 'Removing …') : t('set.dataRemoveOld', 'Remove old copy')}</button></div>
     </div>`}
 
     ${check && html`<${Modal} open=${true} onClose=${() => busy !== 'apply' && setCheck(null)}
-      title=${check.ok ? t('set.dataMoveTitle', 'Move souldew’s data?') : check.reason === 'hasData' ? t('set.dataAdoptTitle', 'Use the data in that folder?') : t('set.dataTitle', 'Data folder')}
+      title=${check.ok ? t('set.dataMoveTitle', 'Move Routebound’s data?') : check.reason === 'hasData' ? t('set.dataAdoptTitle', 'Use the data in that folder?') : t('set.dataTitle', 'Data folder')}
       footer=${check.ok ? html`<button class="btn ghost" disabled=${busy === 'apply'} onClick=${() => setCheck(null)}>${t('common.cancel', 'Cancel')}</button>
           <button class="btn primary" disabled=${busy === 'apply'} onClick=${() => apply('move')}>${t('set.dataMoveGo', 'Move and restart')}</button>`
         : check.reason === 'hasData' ? html`<button class="btn ghost" disabled=${busy === 'apply'} onClick=${() => setCheck(null)}>${t('common.cancel', 'Cancel')}</button>
           <button class="btn primary" disabled=${busy === 'apply'} onClick=${() => apply('adopt')}>${t('set.dataAdoptGo', 'Use that folder and restart')}</button>`
         : html`<button class="btn" onClick=${() => setCheck(null)}>${t('common.ok', 'OK')}</button>`}>
       ${check.ok ? html`<div class="stack">
-          <p>${t('set.dataMoveText', 'souldew moves {size} to:', { size: size(check.need) })}</p>
+          <p>${t('set.dataMoveText', 'Routebound moves {size} to:', { size: size(check.need) })}</p>
           <p class="code">${check.to}</p>
-          <p class="small muted">${t('set.dataMoveHow', 'souldew restarts, copies everything and checks every copy against its original before it switches over – with a big library that takes a while. Until then everything stays in the current folder. The old copy is removed only when you say so.')}</p>
+          <p class="small muted">${t('set.dataMoveHow', 'Routebound restarts, copies everything and checks every copy against its original before it switches over – with a big library that takes a while. Until then everything stays in the current folder. The old copy is removed only when you say so.')}</p>
         </div>`
         : check.reason === 'hasData' ? html`<div class="stack">
-          <p>${t('set.dataAdoptText', 'There is already souldew data in this folder:')}</p>
+          <p>${t('set.dataAdoptText', 'There is already Routebound data in this folder:')}</p>
           <p class="code">${check.to}</p>
-          <p class="small muted">${t('set.dataAdoptHow', 'souldew restarts and uses the runs, saves and settings there. The data in the current folder stays where it is – you can switch back to it the same way.')}</p>
+          <p class="small muted">${t('set.dataAdoptHow', 'Routebound restarts and uses the runs, saves and settings there. The data in the current folder stays where it is – you can switch back to it the same way.')}</p>
         </div>`
         : html`<p>${reasonText(check)}</p>`}
     <//>`}
@@ -142,7 +142,7 @@ export function DataFolderSetting({ toast }) {
     ${ask && html`<${Modal} open=${true} onClose=${() => setAsk(false)} title=${t('set.dataRemoveTitle', 'Remove the old copy?')}
       footer=${html`<button class="btn ghost" onClick=${() => setAsk(false)}>${t('common.cancel', 'Cancel')}</button>
         <button class="btn danger" onClick=${removeOld}>${t('set.dataRemoveOld', 'Remove old copy')}</button>`}>
-      <p class="muted">${t('set.dataRemoveText', 'This deletes the files souldew copied from {from} ({size}) – your data in the new folder isn’t touched. Anything else in that folder stays.', { from: (info?.oldCopy?.froms || [info?.oldCopy?.from || '']).join(' · '), size: size(info?.oldCopy?.bytes) })}</p>
+      <p class="muted">${t('set.dataRemoveText', 'This deletes the files Routebound copied from {from} ({size}) – your data in the new folder isn’t touched. Anything else in that folder stays.', { from: (info?.oldCopy?.froms || [info?.oldCopy?.from || '']).join(' · '), size: size(info?.oldCopy?.bytes) })}</p>
     <//>`}
   </div>`;
 }
@@ -183,7 +183,7 @@ export function StorageSetting({ toast }) {
         const cleanable = report.cleanable?.includes(k) && v > 0;
         return html`<tr>
           <td>${labels[k]}${k === 'builds3ds' && report.endedBuilds3ds > 0 ? html`<div class="tiny faint">${t('set.storeEnded', '{size} of them in runs that are over – deleting such a run (and then emptying “Deleted runs”) frees it.', { size: size(report.endedBuilds3ds) })}</div>` : ''}
-            ${k === 'cache' && html`<div class="tiny faint">${t('set.storeCacheHint', 'souldew makes it again when needed.')}</div>`}
+            ${k === 'cache' && html`<div class="tiny faint">${t('set.storeCacheHint', 'Routebound makes it again when needed.')}</div>`}
             ${k === 'trash' && html`<div class="tiny faint">${t('set.storeTrashHint', 'Runs you deleted – kept in case you want one back.')}</div>`}</td>
           <td class="store-bar" aria-hidden="true"><i style=${`width:${Math.max(v ? 2 : 0, Math.round((v / max) * 100))}%`}></i></td>
           <td class="num">${size(v)}</td>
@@ -196,7 +196,7 @@ export function StorageSetting({ toast }) {
       footer=${html`<button class="btn ghost" onClick=${() => setAsk(null)}>${t('common.cancel', 'Cancel')}</button>
         <button class=${`btn ${ask === 'cache' ? 'primary' : 'danger'}`} onClick=${() => clean(ask)}>${ask === 'trash' ? t('set.storeEmpty', 'Empty') : t('set.storeClean', 'Clean up')}</button>`}>
       <p class="muted">${ask === 'trash' ? t('set.storeTrashText', 'The runs you deleted ({size}) are removed for good – they can’t be restored afterwards.', { size: size(report?.parts?.trash) })
-        : t('set.storeCacheText', 'This frees {size}. souldew makes what it needs again – the next start of a game may take a little longer.', { size: size(report?.parts?.cache) })}</p>
+        : t('set.storeCacheText', 'This frees {size}. Routebound makes what it needs again – the next start of a game may take a little longer.', { size: size(report?.parts?.cache) })}</p>
     <//>`}
   </div>`;
 }

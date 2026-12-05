@@ -1,7 +1,7 @@
 // Is Azahar's built-in key blob in a 3DS core? Azahar 2126.2 compiles an obfuscated blob of Nintendo's AES keys into
-// its core unless it is configured with -DENABLE_BUILTIN_KEYBLOB=OFF (src/core/hw/default_keys.h). souldew's core is
-// built without it (native/azahar-patch/souldew-without-keys.patch turns it off and stops the core reading a key file,
-// scripts/build-ctr.mjs passes the options as well) – souldew plays decrypted copies of the player's own games and
+// its core unless it is configured with -DENABLE_BUILTIN_KEYBLOB=OFF (src/core/hw/default_keys.h). Routebound's core is
+// built without it (native/azahar-patch/routebound-without-keys.patch turns it off and stops the core reading a key file,
+// scripts/build-ctr.mjs passes the options as well) – Routebound plays decrypted copies of the player's own games and
 // decrypts nothing. `build-ctr.mjs --check` (npm run dist, CI) fails when a core still holds the blob.
 //
 // The blob is recognised by its first 64 bytes – stored here only as a rolling hash and a SHA-256 of them, not the

@@ -1,6 +1,6 @@
 /* Challenge modes (web/views/modes.mjs): the wizard's step and the board's rules, the in-run chips, markers, the shared
    spin and the blame verdict. Only the app's tokens (styles.css :root and what themes and skins redefine), so every
-   colour scheme and souldew+ skin carries over. */
+   colour scheme and Routebound+ skin carries over. */
 
 /* ---- icons ---- */
 .mm-ico { display: inline-grid; place-items: center; flex: none; color: var(--ink-3); transition: color .15s; }

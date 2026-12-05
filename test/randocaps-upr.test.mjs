@@ -1,5 +1,5 @@
 // Level caps of games randomized with the real randomizer (UPR ZX + SoulLinkBridge) – only with retail dumps at hand:
-//   SOULDEW_TEST_ROMS=/folder/with/roms node --test test/randocaps-upr.test.mjs
+//   ROUTEBOUND_TEST_ROMS=/folder/with/roms node --test test/randocaps-upr.test.mjs
 // (never commit ROMs). For FireRed, Emerald, Black 2 (US) and HeartGold/SoulSilver found there: built like the run
 // assistant builds them ("Nuzlocke hard mode" – extra boss Pokémon, other movesets – with +45 % trainer levels), the
 // caps read from the randomized game must be the unmodified game's changed the way shared/caps.mjs uprLevel says, and
@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
 import { registerHooks } from 'node:module';
 
-const ROMS = process.env.SOULDEW_TEST_ROMS;
+const ROMS = process.env.ROUTEBOUND_TEST_ROMS;
 const DATA = mkdtempSync(join(tmpdir(), 'sls-randocaps-upr-'));
 process.env.SLS_DATA_DIR = DATA;
 const ROOT = new URL('../', import.meta.url).href;
@@ -89,7 +89,7 @@ const doc = () => {
   d._persistSoon = () => {};
   return d;
 };
-const skip = (code) => !found[code] && 'set SOULDEW_TEST_ROMS (a folder with the US game)';
+const skip = (code) => !found[code] && 'set ROUTEBOUND_TEST_ROMS (a folder with the US game)';
 
 for (const code of ['BPRE', 'BPEE', 'IREO']) {
   test(`real randomizer, ${CODES[code][0]} +${PCT} %: the caps read from the randomized game are the unmodified game's changed by UPR's formula – and the run shows them`, { skip: skip(code), timeout: 900000 }, async () => {

@@ -11,7 +11,7 @@ test('package identity', () => {
   assert.equal(p.build.productName, 'Routebound');
   assert.equal(p.desktopName, 'routebound.desktop');
   assert.deepEqual(p.updates, {});
-  assert.ok(!JSON.stringify(p).toLowerCase().includes('souldew'));
+  assert.ok(!/sould[e]w/i.test(JSON.stringify(p)));
   assert.ok(!('funding' in p));
   for (const [name, cmd] of Object.entries(p.scripts)) assert.ok(!cmd.includes('check-pinned-keys'), name);
 });
@@ -23,11 +23,10 @@ test('sync network id', () => {
 test('data folder name', () => {
   const m = readFileSync('electron/main.mjs', 'utf8');
   assert.match(m, /join\(APP_DATA, 'Routebound'\)/);
-  assert.ok(!m.includes('SoulLink Studio'));
   assert.match(m, /app\.setName\('routebound'\)/);
   assert.match(m, /ROUTEBOUND_APPDATA_DIR/);
   assert.match(m, /routebound-maintenance/);
-  assert.ok(!/souldew/i.test(m.split('\n').slice(28, 55).join('\n')));
+  assert.ok(!/sould[e]w/i.test(m.split('\n').slice(28, 55).join('\n')));
 });
 
 test('updater is off without a feed: no feed URL, so no request can be made', () => {

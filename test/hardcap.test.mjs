@@ -128,7 +128,7 @@ test('only an unmodified Gen 3 original proven against a hostile player holds it
   assert.equal(hardCapRomWhy(run({ patch: { name: 'Run & Bun' } })), 'rom');
   assert.equal(hardCapRomWhy(run({ game: { system: 'gba', hackId: 'unbound' } })), 'rom');
   assert.equal(hardCapRomWhy(run({ game: { system: 'gba', hackName: 'My hack' } })), 'rom');
-  assert.equal(hardCapRomWhy(run({ base: { crc: '12345678' } })), 'rom', 'an already-patched ROM souldew doesn’t know');
+  assert.equal(hardCapRomWhy(run({ base: { crc: '12345678' } })), 'rom', 'an already-patched ROM Routebound doesn’t know');
   assert.equal(hardCapRomWhy(run({ game: { system: 'nds' } })), 'system');
   const caps = { caps: [15], leaders: [], final: null };
   assert.deepEqual(hardCapWant({ on: true, held: { cap: null, why: null, epoch: 1, settled: true }, read: { epoch: 1, badges: 0, romCaps: caps, entry: 'emerald_us' }, rom: 'rom' }), { cap: null, why: 'rom' });

@@ -1,5 +1,5 @@
 // Randomized pair runs with the real randomizer (UPR ZX + SoulLinkBridge) on real games – only with retail dumps at hand:
-//   SOULDEW_TEST_ROMS=/folder/with/roms node --test test/pair-rando-upr.test.mjs
+//   ROUTEBOUND_TEST_ROMS=/folder/with/roms node --test test/pair-rando-upr.test.mjs
 // (never commit ROMs). For every pair found there (Black + White, Ruby + Sapphire, …): the host builds both seats from
 // their edition, the joiner builds their seat from the other edition with the same settings and seed, and each computer
 // rebuilds the other's seat for a link – byte for byte the game that player plays. The randomizer's warnings (options a
@@ -10,7 +10,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, openSync, readSync, clo
 import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
 
-const ROMS = process.env.SOULDEW_TEST_ROMS;
+const ROMS = process.env.ROUTEBOUND_TEST_ROMS;
 const DATA = mkdtempSync(join(tmpdir(), 'sls-pairrando-upr-'));
 process.env.SLS_DATA_DIR = DATA;
 const { buildRun, runPack, writeManifest, readManifest, runDir } = await import('../server/lib/build.mjs');
@@ -49,7 +49,7 @@ const config = { libraryFolders: ROMS ? [ROMS] : [] };
 const rootOf = (id) => id;
 
 for (const [hostGame, mateGame] of present.length ? present : [['none', 'none']]) {
-  test(`real randomizer: ${hostGame} hosted, ${mateGame} joins with the same settings – own world, every seat rebuildable`, { skip: !present.length && 'set SOULDEW_TEST_ROMS (a folder with both games of a pair)', timeout: 900000 }, async () => {
+  test(`real randomizer: ${hostGame} hosted, ${mateGame} joins with the same settings – own world, every seat rebuildable`, { skip: !present.length && 'set ROUTEBOUND_TEST_ROMS (a folder with both games of a pair)', timeout: 900000 }, async () => {
     const A = found[hostGame];
     const B = found[mateGame];
     const crcA = crc32Hex(new Uint8Array(readFileSync(A.file)));

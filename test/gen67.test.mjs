@@ -330,7 +330,7 @@ test('battles (Gen 7): the opponents after the player\'s 12 battlers, the in-bat
 });
 
 // ---- who is out (#90) ------------------------------------------------------------------------------------------------
-// Pokémon Y 1.0 as souldew saw it live (Shauna's battle, a team of three: Fennekin, Pikachu, Bunnelby): blocks 0–2 the
+// Pokémon Y 1.0 as Routebound saw it live (Shauna's battle, a team of three: Fennekin, Pikachu, Bunnelby): blocks 0–2 the
 // player's in party order, 3 Chespin, 4–7 the battle's own copy, which changes first. +0x152 the turn a battler was last
 // sent out on (10000: not yet), the moves' PP from +0x110 every 14 bytes.
 function battler6(b, at, { species, maxHp, hp = maxHp, level, slot, sent = 10000, pp = [35, 30, 25, 0], exp = 0x87 }) {
@@ -395,7 +395,7 @@ test('who is out (Gen 6, #90): a switch on the very first turn shares the lead\'
   const sw = at(team, { 1: { sent: 0 } });
   assert.deepEqual(readGen67Battle(oras, wild(sw), party, state).active, { index: 1, hp: 22, maxHp: 22 });
   assert.equal(readGen67Battle(oras, wild(sw), party, state).active.index, 1, 'it holds');
-  // a reader that didn't see it change (souldew opened mid-battle) can't tell: the lead, as a guess
+  // a reader that didn't see it change (Routebound opened mid-battle) can't tell: the lead, as a guess
   assert.deepEqual(readGen67Battle(oras, wild(sw), party, {}).active, { index: 0, hp: 21, maxHp: 21, guess: true });
   // the battle over: what was seen goes with it
   assert.equal(readGen67Battle(oras, memory({ 0x082041fc: new Uint8Array(580 * 24) }), party, state), null);
@@ -525,7 +525,7 @@ test('the place sign (Gen 7): the zone in the player\'s position, both game pair
 
 // ticket #35 (Pokémon X, 2.8.3): the team stopped changing in the sidebar – the first address that held a party was
 // kept for the session, whatever happened at the other update's address afterwards
-test('runningVersion: the update souldew started the 3DS game with → the version whose address is read first', () => {
+test('runningVersion: the update Routebound started the 3DS game with → the version whose address is read first', () => {
   assert.equal(runningVersion(undefined), null); // a player that doesn't say (Azahar over RPC)
   assert.equal(runningVersion(null), '1.0'); // no update installed
   assert.equal(runningVersion({ installed: false, why: 'randomized', gameVersion: '1.5' }), '1.0');
@@ -538,7 +538,7 @@ test('readGen67 (#35): 1.5 holds the live party, 1.0 a copy that stands still �
   const ghost = ramParty([mon({ ec: 1, pid: 11, species: 650, nick: 'Chespin', level: 9 })]);
   const lv = (level, more = []) => ramParty([mon({ ec: 1, pid: 11, species: 650, nick: 'Chespin', level }), ...more]);
   const combee = mon({ ec: 5, pid: 55, species: 415, nick: 'Combee', level: 4, gender: 0 });
-  // the update is known (souldew installed 1.5): its address wins although 1.0 also holds a party that passes
+  // the update is known (Routebound installed 1.5): its address wins although 1.0 also holds a party that passes
   const s1 = { ctrVersion: runningVersion({ installed: true, gameVersion: '1.5' }) };
   const r1 = readGen67(xy, memory({ 0x08ce1cf8: lv(12), 0x08ce1ce8: ghost }), s1);
   assert.equal(r1.version, '1.5');
@@ -760,7 +760,7 @@ test('the party in the game\'s order (#79, #81): rearranged in the menu, a catch
   assert.deepEqual(names(readGen67(sm, memory(mem), state)), ['Pikipek', 'Rowlet', 'Yungoos']);
   assert.deepEqual(state.g67Log, [{ from: null, to: null, why: 'order', order: '102543', count: 3 }]);
   // a Caterpie caught: it went into the object the 4th pointer names – memory slot 5, behind two empty ones; read in
-  // memory order it never showed (souldew read Rowlet, Pikipek, Yungoos until a save and a reload)
+  // memory order it never showed (Routebound read Rowlet, Pikipek, Yungoos until a save and a reload)
   mem = { [at - PARTY_LEAD]: gameParty(at, [rowlet, pikipek, yungoos, null, null, caterpie], { order: [1, 0, 2, 5, 4, 3], count: 4, flag: 1 }) };
   assert.deepEqual(names(readGen67(sm, memory(mem), state)), ['Pikipek', 'Rowlet', 'Yungoos', 'Caterpie']);
   assert.equal(state.g67Log.length, 1, '(the same order: said once)');

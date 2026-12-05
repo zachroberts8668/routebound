@@ -1,7 +1,7 @@
 // The game clock setting (3.0.2, Discord: "set the clock forward in White 2"): shared/clock.mjs (the offset's math),
 // the run rule (the host's in a SoulLink, logged for everyone), which games offer it, the play menu's helpers
 // (web/lib/clock.mjs) and the browser emulator's clock (web/player.html). The cores' options, the real SameBoy host and
-// the souldew engine: test/native.test.mjs, test/engine.test.mjs; the link session's clock: test/link.test.mjs.
+// the Routebound engine: test/native.test.mjs, test/engine.test.mjs; the link session's clock: test/link.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ test('the offset: whole minutes within a year either way – anything else is th
 test('which games have a clock to move: every DS game, Ruby/Sapphire/Emerald, Gold/Silver/Crystal – not FireRed/LeafGreen, Red/Blue/Yellow, the 3DS', () => {
   const has = (system, id) => hasClock(system, familyOfGame(id));
   assert.equal(has('nds', 'pokemon-white-2'), true);
-  assert.equal(has('nds', null), true, 'a DS hack souldew doesn\'t know: the console has the clock');
+  assert.equal(has('nds', null), true, 'a DS hack Routebound doesn\'t know: the console has the clock');
   assert.equal(has('gba', 'pokemon-emerald'), true);
   assert.equal(has('gba', 'pokemon-ruby'), true);
   assert.equal(has('gba', 'pokemon-firered'), false, 'FireRed has no clock');

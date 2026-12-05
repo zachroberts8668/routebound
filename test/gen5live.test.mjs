@@ -286,7 +286,7 @@ test('Boundless Black 2 (#18): the party Bianca\'s demo leaves in the heap never
 });
 
 test('White 2: a Patrat caught – the moment the flag reads odd, the panel keeps the Patrat, never a party left in the heap (measured: Bianca\'s Lillipup)', () => {
-  // measured in White 2 (souldew's ROM matrix): right after the catch the flag read 0xFAE3 once while it still counted
+  // measured in White 2 (Routebound's ROM matrix): right after the catch the flag read 0xFAE3 once while it still counted
   // as the battle (a few odd reads end it), the caught Patrat's copy was one of the player's by then – and the reader
   // took the next party in the heap for the opponent: Bianca's Lillipup from the demo, asked about as "not caught"
   const e = findEntry(TABLE, { platform: 'nds', code: 'IRDO' });
@@ -411,7 +411,7 @@ test('held items by name: the game\'s number in Gen 3, 4 and 5 (#15)', async () 
   assert.equal(itemName(0, 5, 'en'), '');
 });
 
-// Gen 5 battle structs as Black 2 keeps them (captured in souldew's fast player, #12): { u32 → the Pokémon in the battle's
+// Gen 5 battle structs as Black 2 keeps them (captured in Routebound's fast player, #12): { u32 → the Pokémon in the battle's
 // party copy, u32, u32, u16 species, u16 max HP, u16 HP, u8 ×6, u8 level } – the struct's address is the species'
 function battleStruct(m, addr, { pp, species, maxHp, hp, level }) {
   const b = new Uint8Array(0x0c + 14);

@@ -26,7 +26,7 @@ export const NODE_MODULES = join(APP_ROOT, 'node_modules');
 
 // ---- a data folder that was moved (Settings › Games › Data folder, server/lib/datamove.mjs) ----------------------------
 // Save files, save states and the 3DS / core save folders of a library game are keyed by the game's path – which
-// starts with the data folder when the game is in souldew's own library. So that a move doesn't lose them, keys are
+// starts with the data folder when the game is in Routebound's own library. So that a move doesn't lose them, keys are
 // always made from the path as it was in the folder's first place (`origin`), and a path the page or a run still has
 // from an earlier place (`previous`) is read as the same file in the folder's place now. The mover writes this file
 // into the new folder; it never changes while the app runs (a move always ends in a restart).

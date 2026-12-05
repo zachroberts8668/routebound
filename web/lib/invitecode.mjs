@@ -33,7 +33,7 @@
 //    error replies (denial of service) is always possible on a public broker.
 // Relay only, no Trystero: its room password would be the bare 6-digit code, and the handshake is a few messages.
 //
-// Friend invites (souldew account, web/lib/friendinvite.mjs) use the same handshake with a long code instead: "F" + 22
+// Friend invites (Routebound account, web/lib/friendinvite.mjs) use the same handshake with a long code instead: "F" + 22
 // random URL-safe characters (132 bits), delivered by the accounts service to that one friend only – never typed, never
 // shown. Nobody can find that code behind the topic or guess it, so nobody else can even ask to join; the 4 digits
 // then can't catch anybody in the middle and the host's app fills them in itself. The host still decides with "Allow".
@@ -49,15 +49,15 @@ import { BROKERS, seal, open } from './sync.mjs';
 export const CODE_TTL = 15 * 60000;
 export const KDF_ITERATIONS = 1000000;
 // Protocol ids from the app's former name – they must never change, or codes and packs of other versions stop working.
-const SALT = 'soullink-studio/invite-code@1';
+const SALT = 'routebound/invite-code@1';
 // The run pack's formats this app reads – shared/runpack.mjs PACK_FORMATS (a test keeps the two the same; a run with
 // another shiny rate has its own, which 2.7.4 refuses – and one with a rate 2.8.0 doesn't know, which 2.8.0 refuses; a
 // run whose TM compatibility follows the TM moves needs 2.8.3; a Play together needs 3.0.0; a run with challenge modes
-// needs 3.1.0). A pack of a later format: "update souldew".
-export const PACK_FORMATS = ['soullink-studio/run-pack@1', 'soullink-studio/run-pack@2', 'soullink-studio/run-pack@3', 'soullink-studio/run-pack@4',
-  'soullink-studio/run-pack@5', 'soullink-studio/run-pack@6'];
+// needs 3.1.0). A pack of a later format: "update Routebound".
+export const PACK_FORMATS = ['routebound/run-pack@1', 'routebound/run-pack@2', 'routebound/run-pack@3', 'routebound/run-pack@4',
+  'routebound/run-pack@5', 'routebound/run-pack@6'];
 const packFormatState = (pack) => (PACK_FORMATS.includes(pack?.format) ? 'ok'
-  : typeof pack?.format === 'string' && /^soullink-studio\/run-pack@\d{1,4}$/.test(pack.format) ? 'newer' : 'invalid');
+  : typeof pack?.format === 'string' && /^routebound\/run-pack@\d{1,4}$/.test(pack.format) ? 'newer' : 'invalid');
 const MAX_FAILS = 3; // wrong key or declined
 const MAX_REQUESTS = 8; // different request ids per code
 const RESEND = 3000;

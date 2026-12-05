@@ -227,7 +227,7 @@ test('join through the server: a HeartGold invite, built from SoulSilver – the
     return { status: r.status, body: await r.json() };
   };
   const invite = (o = {}) => ({
-    format: 'soullink-studio/run-pack@1', id: 'abcd0123', name: 'Ana & Ben', room: 'room-pair-0123456789', secret: 'SECRET-PAIR-KEY-0f9e8d7c', mode: 'soullink',
+    format: 'routebound/run-pack@1', id: 'abcd0123', name: 'Ana & Ben', room: 'room-pair-0123456789', secret: 'SECRET-PAIR-KEY-0f9e8d7c', mode: 'soullink',
     players: { p1: { name: 'Ana' }, p2: { name: 'Ben' } }, base: { crc: crc32Hex(new Uint8Array(hg)), name: 'HeartGold.nds' }, patch: null,
     randomizer: { enabled: false, values: {}, seeds: { p1: '1', p2: '2' }, sharedSeed: false }, outputs: { p1: { sha1: 'host-sha1-p1' }, p2: { sha1: 'host-sha1-p2' } }, rules: null, // the host built both games
     game: { id: 'pokemon-heartgold', system: 'nds', code: 'IPKE', title: 'POKEMON HG', hackId: null }, ...o,

@@ -10,7 +10,7 @@
 //
 // with the time the game started and the console as the small picture. Never a run's name (it can be a file name),
 // an invite code, a partner's name or a file path. "Show the area" off: no area. Streamer mode (lib/streamer.mjs)
-// on top: a game souldew doesn't know by name is called by its console only (its title could be a file name).
+// on top: a game Routebound doesn't know by name is called by its console only (its title could be a file name).
 // 3.1's challenge modes: `challenges` (short labels, e.g. "Hardcore") go into the state after the mode, and
 // `small` / `smallText` may name the mode's own small picture (server/lib/discordactivity.mjs SMALL_ART).
 import { useEffect } from '/vendor/htm-preact.mjs';
@@ -57,7 +57,7 @@ const badgesText = (n) => (n === 1 ? t('dpr.badge', '1 badge') : t('dpr.badges',
  *   start, challenges?, small?, smallText? }. `prefs`: { area } ("Show the area"), `streamer`: streamer mode.
  */
 export function discordReport(play, { area: showArea = true, streamer = false } = {}) {
-  const button = t('dpr.get', 'Get souldew');
+  const button = t('dpr.get', 'Get Routebound');
   if (!play) return { details: t('dpr.menus', 'In the menus'), button };
   const consoleName = CONSOLES[play.system] || '';
   let title = String(play.game?.title || '').trim();

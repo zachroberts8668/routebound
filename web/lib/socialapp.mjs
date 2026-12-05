@@ -1,4 +1,4 @@
-// The souldew account's part of the app shell (app.mjs): reports what the player does (presence), turns new friend
+// The Routebound account's part of the app shell (app.mjs): reports what the player does (presence), turns new friend
 // requests, invites and join requests into toasts, asks the host about friends who want in, and gives the sidebar
 // its Friends entry (online count, things to answer) and the profile chip. Signed out it does nothing at all.
 import { useEffect, useRef } from '/vendor/htm-preact.mjs';
@@ -32,13 +32,13 @@ export function useSocial({ ready, route, session, manifest, doc, me, linkStatus
   const on = ready && !!acct.session?.signedIn;
   const online = useOnlineFriends(on);
 
-  // souldew+ cosmetics: the pack comes through this account (app.mjs sets the provider at boot – it waits until the
-  // account is known); every "Get souldew+" (theme picker, locked items in the profile editor, a friend's souldew+
-  // banner) leads to the souldew+ page – signed in or not, never a pop-up
+  // Routebound+ cosmetics: the pack comes through this account (app.mjs sets the provider at boot – it waits until the
+  // account is known); every "Get Routebound+" (theme picker, locked items in the profile editor, a friend's Routebound+
+  // banner) leads to the Routebound+ page – signed in or not, never a pop-up
   const wasOn = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    // (no accounts service – server/lib/hosted.mjs: no souldew+ page, so no handler: openPlus does nothing)
+    // (no accounts service – server/lib/hosted.mjs: no Routebound+ page, so no handler: openPlus does nothing)
     setPlusHandler(acct.available ? () => navigate('plus') : null);
     // nothing before the account is known: "signed out" then only means the saved sign-in is still being read
     if (!acct.known) return;

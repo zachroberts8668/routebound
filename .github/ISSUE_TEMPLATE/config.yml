@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: https://github.com/souldewapp/souldew/security/advisories/new
+    url: https://github.com/zachroberts8668/routebound/security/advisories/new
     about: Please report security issues privately, not as a public issue.
   - name: Download the latest version
-    url: https://github.com/souldewapp/souldew/releases/latest
+    url: https://github.com/zachroberts8668/routebound/releases/latest
     about: Many problems are already fixed in a newer release.

@@ -20,7 +20,7 @@ registerHooks({
   },
 });
 
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-discord-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-discord-'));
 process.env.SLS_DATA_DIR = DATA;
 
 const IPC = await import('../server/lib/discordipc.mjs');
@@ -70,7 +70,7 @@ const flush = async () => {
   for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); // (connect, handshake, READY, answer: a few turns)
 };
 
-/** A fake Discord: sockets that connect (or fail), parse what souldew writes and answer like the Discord app. */
+/** A fake Discord: sockets that connect (or fail), parse what Routebound writes and answer like the Discord app. */
 function fakeDiscord({ up = true, answerReady = true } = {}) {
   const d = { up, sockets: [], sent: [], connects: [] };
   d.connect = (path) => {
@@ -285,19 +285,19 @@ test('activity: the page\'s texts checked, the pictures and the button the serve
   const now = 2_000_000_000_000;
   const a = activityFromReport({
     details: 'SoulLink · Pokémon Emerald', state: 'Route 104 · 3 badges', system: 'gba', smallText: 'Game Boy Advance',
-    start: now - 60_000, party: { size: 2, max: 3 }, run: 'a1b2c3d4', button: 'Get souldew',
+    start: now - 60_000, party: { size: 2, max: 3 }, run: 'a1b2c3d4', button: 'Get Routebound',
   }, { now, ...HOSTED_ART });
   assert.deepEqual(a, {
     type: 0, details: 'SoulLink · Pokémon Emerald', state: 'Route 104 · 3 badges', timestamps: { start: now - 60_000 },
-    assets: { large_image: LARGE_IMAGE, large_text: 'souldew', small_image: `${ART_BASE}gba.png`, small_text: 'Game Boy Advance' },
-    party: { id: partyId('a1b2c3d4'), size: [2, 3] }, buttons: [{ label: 'Get souldew', url: WEB_URL }], instance: false,
+    assets: { large_image: LARGE_IMAGE, large_text: 'Routebound', small_image: `${ART_BASE}gba.png`, small_text: 'Game Boy Advance' },
+    party: { id: partyId('a1b2c3d4'), size: [2, 3] }, buttons: [{ label: 'Get Routebound', url: WEB_URL }], instance: false,
   });
   assert.equal(ACT.DISCORD_CLIENT_ID, '', 'no Discord application built in');
   assert.ok(!a.party.id.includes('a1b2c3d4'), 'the party id is a hash, never the run id');
 
   // menus: just the line and the button
-  assert.deepEqual(activityFromReport({ details: 'In the menus', button: 'souldew holen' }, { now, ...HOSTED_ART }),
-    { type: 0, details: 'In the menus', assets: { large_image: LARGE_IMAGE, large_text: 'souldew' }, buttons: [{ label: 'souldew holen', url: WEB_URL }], instance: false });
+  assert.deepEqual(activityFromReport({ details: 'In the menus', button: 'Routebound holen' }, { now, ...HOSTED_ART }),
+    { type: 0, details: 'In the menus', assets: { large_image: LARGE_IMAGE, large_text: 'Routebound' }, buttons: [{ label: 'Routebound holen', url: WEB_URL }], instance: false });
 
   // junk
   assert.equal(activityFromReport(null), null);
@@ -344,8 +344,8 @@ test('server side: setting off → cleared at once and nothing shown; quiet page
   await s.stop();
   assert.equal(calls.at(-1), 'stop');
 
-  // a server a test started (not `allowed`), SOULDEW_NO_DISCORD=1 or no Discord application: never a client
-  for (const opts of [{ allowed: false, clientId: DISCORD_CLIENT_ID, env: {} }, { clientId: DISCORD_CLIENT_ID, env: { SOULDEW_NO_DISCORD: '1' } }, { env: {} }]) {
+  // a server a test started (not `allowed`), ROUTEBOUND_NO_DISCORD=1 or no Discord application: never a client
+  for (const opts of [{ allowed: false, clientId: DISCORD_CLIENT_ID, env: {} }, { clientId: DISCORD_CLIENT_ID, env: { ROUTEBOUND_NO_DISCORD: '1' } }, { env: {} }]) {
     const off = createDiscordActivity({ ...opts, timers: clock, now: clock.now });
     assert.deepEqual(off.report({ details: 'Pokémon Red' }), { shown: false });
     assert.equal(off.client, null);
@@ -355,10 +355,10 @@ test('server side: setting off → cleared at once and nothing shown; quiet page
 // ---- the page's texts --------------------------------------------------------------------------------------------
 const emerald = { title: 'Pokémon Emerald', known: true };
 test('texts: menus, a game, a Nuzlocke, a SoulLink with its players online, Play together', () => {
-  assert.deepEqual(discordReport(null), { details: 'In the menus', button: 'Get souldew' });
+  assert.deepEqual(discordReport(null), { details: 'In the menus', button: 'Get Routebound' });
 
   const solo = discordReport({ system: 'gba', game: emerald, mode: 'solo', area: 'Route 104', badges: 3, start: 123 });
-  assert.deepEqual(solo, { details: 'Pokémon Emerald', state: 'Route 104 · 3 badges', button: 'Get souldew', system: 'gba', smallText: 'Game Boy Advance', start: 123 });
+  assert.deepEqual(solo, { details: 'Pokémon Emerald', state: 'Route 104 · 3 badges', button: 'Get Routebound', system: 'gba', smallText: 'Game Boy Advance', start: 123 });
 
   const nuz = discordReport({ system: 'gba', game: emerald, mode: 'nuzlocke', area: 'Route 104', badges: 1, run: 'abcd1234', players: 1 });
   assert.equal(nuz.details, 'Pokémon Emerald');
@@ -422,7 +422,7 @@ test('reporter: nothing before the setting is known; on every change and every m
   r.setPlay(null);
   assert.deepEqual(sent, [], 'the config isn\'t known yet');
   r.setPrefs({ on: true });
-  assert.deepEqual(sent, [{ details: 'In the menus', button: 'Get souldew' }]);
+  assert.deepEqual(sent, [{ details: 'In the menus', button: 'Get Routebound' }]);
   r.setPlay({ system: 'gba', game: emerald, mode: 'solo', area: 'Route 104', badges: 3, start: 5 });
   assert.equal(sent.at(-1).details, 'Pokémon Emerald');
   r.setPlay({ system: 'gba', game: emerald, mode: 'solo', area: 'Route 104', badges: 3, start: 5 });

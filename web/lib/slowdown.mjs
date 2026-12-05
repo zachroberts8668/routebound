@@ -60,11 +60,11 @@ export class SlowWatch {
  * What helps, best first, for a game that runs too slowly in the built-in emulator:
  * - 'native'   – the fast player is there but off (or this game runs in the browser emulator): it runs the same
  *                melonDS / mGBA / SameBoy natively, DS games with the JIT – far faster, with live sync kept
- * - 'external' – a DS game: the standalone melonDS (souldew installs it and syncs the run on every in-game save) has
+ * - 'external' – a DS game: the standalone melonDS (Routebound installs it and syncs the run on every in-game save) has
  *                a just-in-time compiler and runs DS games at full speed on computers where the built-in one can't
  * - 'graphics' – Windows and Linux: another graphics backend (Settings › About › Troubleshooting) – it helped players whose emulator
  *                stuttered with one of them
- * - 'azahar'   – a 3DS game (souldew's own 3DS player): the Azahar app plays the same games with live tracking – and
+ * - 'azahar'   – a 3DS game (Routebound's own 3DS player): the Azahar app plays the same games with live tracking – and
  *                can draw with OpenGL where Vulkan fails (NVIDIA on Windows, azahar#2819: the built-in player then
  *                falls back to its Software renderer, far too slow on most PCs). The graphics backend tip isn't given
  *                there: the 3DS host draws the game itself, the backend only shows its pictures

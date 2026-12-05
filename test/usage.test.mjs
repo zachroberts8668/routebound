@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createUsage, pingFor, isoWeek, localDay, firstUseOf, forgetUsage } from '../server/lib/usage.mjs';
 
-const dir = () => mkdtempSync(join(tmpdir(), 'souldew-usage-'));
+const dir = () => mkdtempSync(join(tmpdir(), 'routebound-usage-'));
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h);
 
 function setup({ on = true, allowed = true, start = at(2026, 11, 22), answer = () => new Response('{"ok":true}', { status: 200 }), config = null } = {}) {

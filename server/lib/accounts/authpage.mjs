@@ -30,18 +30,18 @@ export function authPage(result, lang = 'en') {
   const tr = (k, fallback) => dict(l)[k] || dict('en')[k] || fallback;
   const ok = result === 'ok';
   const text = {
-    ok: tr('auth.okText', 'You can close this tab and go back to souldew.'),
-    mismatch: tr('auth.mismatchText', 'This sign-in link doesn’t belong to the sign-in souldew started. Go back to souldew and start again.'),
-    expired: tr('auth.expiredText', 'This sign-in took too long. Go back to souldew and start again.'),
-    none: tr('auth.expiredText', 'This sign-in took too long. Go back to souldew and start again.'),
-    denied: tr('auth.cancelledText', 'You cancelled the sign-in – nothing was shared with souldew. You can close this tab.'),
-    offline: tr('auth.offlineText', 'souldew couldn’t reach the account service. Check your internet connection, then try again in souldew.'),
-    suspended: tr('auth.suspendedText', 'This souldew account is suspended.'),
-  }[result] || tr('auth.failText', 'Go back to souldew and try again.');
+    ok: tr('auth.okText', 'You can close this tab and go back to Routebound.'),
+    mismatch: tr('auth.mismatchText', 'This sign-in link doesn’t belong to the sign-in Routebound started. Go back to Routebound and start again.'),
+    expired: tr('auth.expiredText', 'This sign-in took too long. Go back to Routebound and start again.'),
+    none: tr('auth.expiredText', 'This sign-in took too long. Go back to Routebound and start again.'),
+    denied: tr('auth.cancelledText', 'You cancelled the sign-in – nothing was shared with Routebound. You can close this tab.'),
+    offline: tr('auth.offlineText', 'Routebound couldn’t reach the account service. Check your internet connection, then try again in Routebound.'),
+    suspended: tr('auth.suspendedText', 'This Routebound account is suspended.'),
+  }[result] || tr('auth.failText', 'Go back to Routebound and try again.');
   const title = ok ? tr('auth.okTitle', 'You’re signed in') : result === 'denied' ? tr('auth.deniedTitle', 'Sign-in cancelled') : tr('auth.failTitle', 'Signing in didn’t work');
   return `<!doctype html>
 <html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>souldew</title>
+<meta name="referrer" content="no-referrer"><title>Routebound</title>
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <style>
 html,body{margin:0;height:100%;background:#1b1a1f;color:#ebe6da;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif}

@@ -132,7 +132,7 @@ Object.assign(globalThis, {
   location: { search: '?rom=%2From.3ds&key=k', origin: 'http://127.0.0.1' },
   document: Object.assign(any(), { visibilityState: 'visible', getElementById: () => any(), createElement: () => any(), body: any(), documentElement: any() }),
   window: globalThis,
-  parent: { postMessage() {}, __souldewPad: { mute: false } },
+  parent: { postMessage() {}, __routeboundPad: { mute: false } },
   addEventListener: page.addEventListener.bind(page),
   removeEventListener: page.removeEventListener.bind(page),
   dispatchEvent: page.dispatchEvent.bind(page),

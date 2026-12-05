@@ -1,6 +1,6 @@
 // Black/White and Black 2/White 2 in the other languages (#87, forum, 3.0.3): every language release is in the catalog
 // (French, Spanish, Italian, Japanese and Korean beside English and German), a DS game the catalog doesn't name is told
-// Gen 4 or Gen 5 by its game code, and the team of a game whose memory souldew doesn't know is the trainer's own.
+// Gen 4 or Gen 5 by its game code, and the team of a game whose memory Routebound doesn't know is the trainer's own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, openSync, readSync, closeSync } from 'node:fs';
@@ -81,7 +81,7 @@ test('a DS game the catalog doesn\'t name is Gen 4 or Gen 5 by its game code –
   assert.equal(gameInfo(fr).gen, 5, 'what the partners are told');
 });
 
-// ---- the team of a game whose memory souldew doesn't know (scanOnly): the trainer's own ---------------------------------
+// ---- the team of a game whose memory Routebound doesn't know (scanOnly): the trainer's own ---------------------------------
 const T = new LiveTables({ charsetGen1: L('charset_gen1.json'), charsetGen2: L('charset_gen2.json'), charsetGen3: L('charset_gen3.json'), gen1Index: L('gen1_index_to_dex.json'), gen3Index: L('gen3_index_to_dex.json'), gen4: L('gen4.json') });
 function memory() {
   const blocks = [];
@@ -146,7 +146,7 @@ test('French White (scanOnly): the team is the party in the trainer\'s save data
   assert.equal(findEntry(TABLE, { platform: 'nds', code: 'IRAO' }).scanOnly, undefined);
 });
 
-// ---- the battle in a game whose memory souldew doesn't know (scanOnly): the battle code itself -------------------------
+// ---- the battle in a game whose memory Routebound doesn't know (scanOnly): the battle code itself -------------------------
 // (the bytes of the battle overlay at the English flag – Black/White overlay 93; checked in the four US/EU ROMs)
 const BW_BATTLE = [0x00, 0x21, 0x21, 0x54, 0x92, 0x30, 0x21, 0x54, 0x01, 0x20, 0x28, 0x60, 0x75, 0x4e, 0x70, 0x1e];
 const FIELD = [0x41, 0xf8, 0x00, 0x20, 0x68, 0x72, 0x68, 0x68, 0x9c, 0xf7, 0x14, 0xfe, 0x28, 0x72, 0x28, 0x68]; // the field's code there (White)
@@ -389,10 +389,10 @@ test('the battle flag from the ROM: the battle code in exactly one overlay → i
   assert.equal(gen5BattleCode(new Uint8Array(0x100)), null);
 });
 
-// Real ROMs (SOULDEW_TEST_ROMS=/folder/with/roms): every Black/White, Black 2/White 2 (any language) and Boundless Black 2
+// Real ROMs (ROUTEBOUND_TEST_ROMS=/folder/with/roms): every Black/White, Black 2/White 2 (any language) and Boundless Black 2
 // there – the battle code from the ROM is where the English games' checked flag is (the US/EU ROMs), Black 2's in
 // Boundless Black 2, and found for every other language (an address of its own: derived, not checked in a running game)
-const ROMS = process.env.SOULDEW_TEST_ROMS;
+const ROMS = process.env.ROUTEBOUND_TEST_ROMS;
 const head = (f) => {
   const fd = openSync(f, 'r');
   try {
@@ -404,7 +404,7 @@ const head = (f) => {
   }
 };
 const gen5Roms = ROMS && existsSync(ROMS) ? readdirSync(ROMS).filter((f) => /\.nds$/i.test(f)).map((f) => join(ROMS, f)).filter((f) => gen5CodeFamily(head(f))) : [];
-test('real ROMs: the battle flag each Black/White, Black 2/White 2 ROM puts its battle code at – the English games\' checked flags', { skip: gen5Roms.length ? false : 'needs Black/White, Black 2/White 2 ROMs in SOULDEW_TEST_ROMS' }, () => {
+test('real ROMs: the battle flag each Black/White, Black 2/White 2 ROM puts its battle code at – the English games\' checked flags', { skip: gen5Roms.length ? false : 'needs Black/White, Black 2/White 2 ROMs in ROUTEBOUND_TEST_ROMS' }, () => {
   const english = { IRBO: 'black_us', IRAO: 'white_us', IREO: 'black2_us', IRDO: 'white2_us' };
   for (const f of gen5Roms) {
     const code = head(f);

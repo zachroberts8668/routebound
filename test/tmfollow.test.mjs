@@ -135,7 +135,7 @@ test('a run with the option travels as run pack @4: 2.8.2 and older refuse it in
   assert.deepEqual([on.format, on.minVersion], [PACK_FORMAT_TMS, '2.8.3']);
   assert.equal(TMS_MIN_VERSION, '2.8.3');
   // 2.8.2 reads @1–@3 only
-  assert.ok(!['soullink-studio/run-pack@1', 'soullink-studio/run-pack@2', 'soullink-studio/run-pack@3'].includes(on.format));
+  assert.ok(!['routebound/run-pack@1', 'routebound/run-pack@2', 'routebound/run-pack@3'].includes(on.format));
   assert.equal(runPack({ ...m, randomizer: randomizer({ tmsMod: 'RANDOM', [TMS_FOLLOW_MOVES]: true }), shiny: { rate: 100, trainers: false } }).format, PACK_FORMAT_TMS,
     'with a shiny rate too (2.8.3 reads every rate)');
   assert.equal(runPack({ ...m, randomizer: randomizer({ [TMS_FOLLOW_MOVES]: true }, false) }).format, PACK_FORMAT, 'randomizer off: nothing to build differently');

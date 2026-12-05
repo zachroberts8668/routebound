@@ -1,9 +1,9 @@
-// Discord Rich Presence over the Discord app's local IPC socket – "Playing souldew" in the player's Discord status
+// Discord Rich Presence over the Discord app's local IPC socket – "Playing Routebound" in the player's Discord status
 // (server/lib/discordactivity.mjs decides what it says, Settings › Online › Discord switches it).
 //
 // No dependency and nothing over the internet: the Discord desktop app listens on a local socket (a named pipe on
-// Windows), souldew connects, says hello with the public client id of the souldew Discord application and sends
-// SET_ACTIVITY with its own process id. Discord clears the activity by itself when the socket closes (souldew quits or
+// Windows), Routebound connects, says hello with the public client id of the Routebound Discord application and sends
+// SET_ACTIVITY with its own process id. Discord clears the activity by itself when the socket closes (Routebound quits or
 // crashes). Discord not running, closed later, a Flatpak / Snap install without the socket: nothing happens for the
 // player – no error, no log line – the client tries again quietly (30 s, then every 60 s) while there is something to
 // show, and picks the activity up again when Discord starts.
@@ -20,7 +20,7 @@ export const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 const MAX_PAYLOAD = 64 * 1024; // Discord's answers are small; anything bigger is not Discord
 export const RETRY_FIRST_MS = 30_000;
 export const RETRY_MAX_MS = 60_000;
-/** Discord allows 5 activity updates per 20 s – souldew sends at most one every 15 s (the newest wins). */
+/** Discord allows 5 activity updates per 20 s – Routebound sends at most one every 15 s (the newest wins). */
 export const MIN_GAP_MS = 15_000;
 const CONNECT_TIMEOUT_MS = 3000;
 const READY_TIMEOUT_MS = 10_000;
@@ -99,7 +99,7 @@ export function pipeCandidates({ platform = process.platform, env = process.env 
 export const backoffDelay = (n) => Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** Math.max(0, n));
 
 /**
- * The client. setActivity(activity | null) – the newest wins; while there is an activity souldew stays connected (and
+ * The client. setActivity(activity | null) – the newest wins; while there is an activity Routebound stays connected (and
  * reconnects with the backoff above), null clears it and lets the socket go. stop() clears and closes at once (quit).
  * `connect`, `exists`, `timers`, `now` and `log` are for the tests; `log` gets short lines (never the activity).
  */
@@ -107,7 +107,7 @@ export function createDiscordIpc({
   clientId, pid = process.pid, platform = process.platform, env = process.env,
   connect = (path) => net.createConnection(path), exists = existsSync, timers = globalThis, now = Date.now, log = () => {},
 } = {}) {
-  let want = null; // the activity souldew wants Discord to show (null: none)
+  let want = null; // the activity Routebound wants Discord to show (null: none)
   let shown; // what Discord was last sent (undefined: nothing sent on this connection)
   let sock = null;
   let ready = false;

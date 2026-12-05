@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-hub-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-hub-'));
 process.env.SLS_DATA_DIR = DATA;
 const { startFakeAccounts } = await import('./fixtures/fakeaccounts.mjs');
 const { attachFakeHub } = await import('./fixtures/fakehub.mjs');
@@ -293,7 +293,7 @@ test('lobbies: the service’s camelCase discordMirror reaches the page as disco
   assert.equal((await a.get('/api/account/hub/lobbies/l_big')).body.lobby.discord_mirror, true);
   assert.equal((await a.get('/api/account/hub/lobbies/l_old')).body.lobby.discord_mirror, null, 'a service that doesn’t say: nothing is claimed');
   assert.equal('discordMirror' in (await a.get('/api/account/hub/lobbies/l_big')).body.lobby, false, 'only the page’s own name');
-  // banned on the souldew Discord server: the posting state and the write error keep their code for the page's text
+  // banned on the Routebound Discord server: the posting state and the write error keep their code for the page's text
   hub.posting = { code: 'discord_banned' };
   assert.deepEqual((await a.get('/api/account/hub/me')).body.posting, { code: 'discord_banned', until: null });
   hub.posting = null;

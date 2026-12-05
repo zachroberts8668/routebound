@@ -113,7 +113,7 @@ const builder = (c, ms) => async () => {
   const id = hex();
   const manifest = { id, name: `${OLD.name} #2`, room: `room-${hex()}`, secret: `secret-${hex()}${hex()}`, players: c.run.players };
   c.runs.push({ id });
-  return { manifest, pack: { format: 'soullink-studio/run-pack@1', ...manifest } };
+  return { manifest, pack: { format: 'routebound/run-pack@1', ...manifest } };
 };
 
 /** The "New attempt" button in the run-over notice (views/restart.mjs RestartModal → newAttempt). */

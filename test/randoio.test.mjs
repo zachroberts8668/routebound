@@ -27,8 +27,8 @@ test.after(() => rmSync(DATA, { recursive: true, force: true }));
 const HOME = '/Users/anna maria';
 const FILES = {
   game: `${HOME}/Downloads/Pokemon Alpha Sapphire (USA).3ds`,
-  output: `${HOME}/Library/Application Support/SoulLink Studio/runs/1a2b3c4d/Anna - Alpha Sapphire Randomized.cxi`,
-  work: `${HOME}/Library/Application Support/SoulLink Studio/cache/upr-3ds/0123456789ab`,
+  output: `${HOME}/Library/Application Support/Routebound/runs/1a2b3c4d/Anna - Alpha Sapphire Randomized.cxi`,
+  work: `${HOME}/Library/Application Support/Routebound/cache/upr-3ds/0123456789ab`,
 };
 const OUTER = (msg, line) => `com.dabomstew.pkrandom.exceptions.RandomizerIOException: ${msg}
 \tat com.dabomstew.pkrandom.ctr.NCCH.rebuildRomfs(NCCH.java:${line})
@@ -101,7 +101,7 @@ test('a full disk: "No space left on device", the new game, writing – and the 
   assert.doesNotMatch(shown, /ROM hacks|RandomizerIOException/);
 });
 
-test('a folder souldew may not write to: "Permission denied", which file – never its path', () => {
+test('a folder Routebound may not write to: "Permission denied", which file – never its path', () => {
   const e = randomizerError(DENIED, { statfs: statfs(80) });
   assert.equal(e.status, 403);
   assert.equal(e.code, 'randoNoAccess');
@@ -150,12 +150,12 @@ Caused by: java.io.IOException: No space left on device
 `, files: FILES });
   assert.deepEqual(unpack, { code: 'randoNoSpace', error: 'No space left on device', where: 'work', op: 'write' });
   // the bridge's spoiler log in the run folder
-  const log = ioFailure({ error: `java.io.FileNotFoundException: ${HOME}/Library/Application Support/SoulLink Studio/runs/1a2b3c4d/Anna - Spoiler-Log.txt (Operation not permitted)`, files: FILES });
+  const log = ioFailure({ error: `java.io.FileNotFoundException: ${HOME}/Library/Application Support/Routebound/runs/1a2b3c4d/Anna - Spoiler-Log.txt (Operation not permitted)`, files: FILES });
   assert.deepEqual([log.code, log.where, log.error], ['randoNoAccess', 'output', 'Operation not permitted']);
   // UPR on Windows turns "Access is denied" on the output into its CannotWriteToLocationException
-  const win = randomizerError(failure('com.dabomstew.pkrandom.exceptions.CannotWriteToLocationException: The randomizer cannot write to this location: C:\\Users\\Max Mustermann\\AppData\\Roaming\\SoulLink Studio\\runs\\1a2b3c4d\\Max - X Randomized.cxi',
-    'com.dabomstew.pkrandom.exceptions.CannotWriteToLocationException: The randomizer cannot write to this location: C:\\Users\\Max Mustermann\\AppData\\Roaming\\SoulLink Studio\\runs\\1a2b3c4d\\Max - X Randomized.cxi\n\tat com.dabomstew.pkrandom.romhandlers.Abstract3DSRomHandler.saveRomFile(Abstract3DSRomHandler.java:93)\n',
-    { game: 'C:\\Games\\X.3ds', output: 'C:\\Users\\Max Mustermann\\AppData\\Roaming\\SoulLink Studio\\runs\\1a2b3c4d\\Max - X Randomized.cxi', work: 'C:\\w' }), { statfs: () => { throw new Error('no'); } });
+  const win = randomizerError(failure('com.dabomstew.pkrandom.exceptions.CannotWriteToLocationException: The randomizer cannot write to this location: C:\\Users\\Max Mustermann\\AppData\\Roaming\\Routebound\\runs\\1a2b3c4d\\Max - X Randomized.cxi',
+    'com.dabomstew.pkrandom.exceptions.CannotWriteToLocationException: The randomizer cannot write to this location: C:\\Users\\Max Mustermann\\AppData\\Roaming\\Routebound\\runs\\1a2b3c4d\\Max - X Randomized.cxi\n\tat com.dabomstew.pkrandom.romhandlers.Abstract3DSRomHandler.saveRomFile(Abstract3DSRomHandler.java:93)\n',
+    { game: 'C:\\Games\\X.3ds', output: 'C:\\Users\\Max Mustermann\\AppData\\Roaming\\Routebound\\runs\\1a2b3c4d\\Max - X Randomized.cxi', work: 'C:\\w' }), { statfs: () => { throw new Error('no'); } });
   assert.deepEqual([win.code, win.vars.what, win.vars.where, win.vars.free], ['randoNoAccess', 'Access is denied', 'output', undefined]);
   assert.ok(!JSON.stringify(errorBody(win)).includes('Mustermann'));
   // Windows writes the system's reason in its own language

@@ -12,7 +12,7 @@ const APP_BANNERS = [...FREE_BANNERS, ...EARNED_BANNERS];
 
 const listeners = new Set();
 export const state = {
-  entitled: false, // the account owns souldew+ and its pack is loaded and verified
+  entitled: false, // the account owns Routebound+ and its pack is loaded and verified
   preview: false, // a live theme preview is in memory (API.md §10.4): its skins can be tried, nothing can be kept
   previewUntil: null, // when the preview ends (ISO) – its content is dropped then
   previewLoading: false,
@@ -32,7 +32,7 @@ export const content = {
   framesModule: null, // signed module text (frames.mjs) – runs only in a worker (sandbox.mjs)
   framesBaked: [], // the same frames baked into plain data (frames/<id>.json, frames/bake.mjs) – for clients that run no pack code
   frameIds: new Set(),
-  handheld: null, // "Your handheld"'s souldew+ part: { wraps: [composition], stickers: { layout, art, cut } } (web/lib/handheld)
+  handheld: null, // "Your handheld"'s Routebound+ part: { wraps: [composition], stickers: { layout, art, cut } } (web/lib/handheld)
 };
 
 export function setContent(next) {

@@ -52,22 +52,22 @@ export function hubErrorText(e) {
     terms_outdated: t('hub.err.termsOutdated', 'The terms of use just changed. Please read the new version and accept it again.'),
     age_restricted: t('hub.err.ageRestricted', 'Under 16, this can only be shared with friends.'),
     hub_muted: wait ? t('hub.err.mutedFor', 'A moderator paused your writing for a while – try again in {n} min.', { n: Math.max(1, Math.ceil(wait / 60)) }) : t('hub.err.muted', 'A moderator paused your writing for a while.'),
-    // banned on the souldew Discord server: the ban applies in the hub (no end, so no "try again in …")
-    discord_banned: t('hub.err.banned', 'Your Discord account is banned from the souldew Discord server, so you can’t post in the community until the ban is lifted. To appeal, write to support@souldew.app.'),
-    discord_required: t('hub.err.discord', 'Link your Discord account to post here – the channels are shared with the souldew Discord.'),
+    // banned on the Routebound Discord server: the ban applies in the hub (no end, so no "try again in …")
+    discord_banned: t('hub.err.banned', 'Your Discord account is banned from the Routebound Discord server, so you can’t post in the community until the ban is lifted.'),
+    discord_required: t('hub.err.discord', 'Link your Discord account to post here – the channels are shared with the Routebound Discord.'),
     text_rejected: /links? unlock/i.test(reason || '') ? t('hub.err.links', 'Links unlock after your first 7 days.') : t('hub.err.text', 'That text isn’t allowed here – some words, links and contact details are filtered.'),
     not_a_chat: t('hub.err.notChat', 'This channel is for lobbies – open one under Find players.'),
     lobby_full: t('hub.err.lobbyFull', 'That lobby just filled up.'),
     lobby_closed: t('hub.err.lobbyClosed', 'That lobby is closed.'),
     own_lobby: t('hub.err.ownLobby', 'That’s your own lobby.'),
-    discord_lobby: t('hub.lb.discordNote', 'This lobby was posted on the souldew Discord – answer there.'),
+    discord_lobby: t('hub.lb.discordNote', 'This lobby was posted on the Routebound Discord – answer there.'),
     not_live: t('hub.err.notLive', 'That run isn’t live any more.'),
     chronicle_off: t('hub.err.chronicleOff', 'Turn on your run chronicle first.'),
     rate_limited: wait ? t('hub.err.rateIn', 'Slow down a little – try again in {n} s.', { n: wait }) : t('hub.err.rate', 'Slow down a little – try again in a moment.'),
     limit_reached: t('hub.err.limit', 'You reached the limit for this – try again later.'),
   };
   if (texts[c]) return texts[c];
-  if (hubTrouble(e) === 'offline') return t('hub.err.offline', 'Can’t reach the souldew community right now. Check your internet connection.');
+  if (hubTrouble(e) === 'offline') return t('hub.err.offline', 'Can’t reach the Routebound community right now. Check your internet connection.');
   return e?.message || t('hub.err.other', 'Something went wrong – try again in a moment.');
 }
 

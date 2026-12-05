@@ -1,7 +1,7 @@
 // "Share to Discord" (Live runs): the local server's side of the bot's contract (docs/DEVELOPMENT.md › "Live runs").
 //
-// The player links souldew to their Discord account once with a code from `/live connect`; the bot answers with a
-// token for that player. The token is the only credential there is – souldew ships no key, secret or password of
+// The player links Routebound to their Discord account once with a code from `/live connect`; the bot answers with a
+// token for that player. The token is the only credential there is – Routebound ships no key, secret or password of
 // its own, only the bot's public addresses below. It is kept in its own file in the data folder (live-runs.json, next
 // to config.json – never in a run folder, a run pack, the config the page reads, diagnostics or a log line), and only
 // this module reads it: the page asks the local server, the local server asks the bot. A request to the bot never
@@ -45,7 +45,7 @@ export function liveBases(env = process.env, hosted = HOSTED) {
 export const liveRunsFile = () => join(DEV ? join(APP_ROOT, 'runs') : DATA_DIR, 'live-runs.json');
 
 let appVersion = null;
-export function souldewVersion() {
+export function routeboundVersion() {
   if (!appVersion) {
     try {
       appVersion = JSON.parse(readFileSync(join(APP_ROOT, 'package.json'), 'utf8')).version || '0.0.0';
@@ -85,7 +85,7 @@ const cleanUser = (u) => ({ id: String(u?.id ?? '').slice(0, 32), name: String(u
 /** What the page may know: linked or not, the Discord name, the shared events. Never the token. */
 export function publicState(s = readState()) {
   const linked = !!tokenOf(s);
-  return { linked, user: linked && s.user ? cleanUser(s.user) : null, shared: s.shared && typeof s.shared === 'object' ? s.shared : {}, app: souldewVersion() };
+  return { linked, user: linked && s.user ? cleanUser(s.user) : null, shared: s.shared && typeof s.shared === 'object' ? s.shared : {}, app: routeboundVersion() };
 }
 
 function remember(eventId, entry) {
@@ -163,7 +163,7 @@ export function outcome(status, body = {}) {
 export async function link(code, opts = {}) {
   const c = normalizeCode(code);
   if (!c) return { ok: false, error: 'code' };
-  const { status, body } = await botFetch('/live/link', { method: 'POST', json: { code: c, app: `souldew ${souldewVersion()}`, platform: process.platform }, ...opts });
+  const { status, body } = await botFetch('/live/link', { method: 'POST', json: { code: c, app: `Routebound ${routeboundVersion()}`, platform: process.platform }, ...opts });
   const o = outcome(status, body);
   if (!o.ok) return o;
   if (typeof body.token !== 'string' || !TOKEN.test(body.token)) return { ok: false, error: 'server' };
@@ -212,7 +212,7 @@ export async function post({ meta: input, image }, opts = {}) {
   const png = Buffer.isBuffer(image) ? image : typeof image === 'string' ? Buffer.from(image, 'base64') : null;
   const bad = pngProblem(png);
   if (bad) throw httpError(400, 'Invalid card image', 'liveCard', { what: bad });
-  const { meta } = buildMeta({ ...(input && typeof input === 'object' ? input : {}), app: souldewVersion() });
+  const { meta } = buildMeta({ ...(input && typeof input === 'object' ? input : {}), app: routeboundVersion() });
   const field = metaProblem(meta);
   if (field) throw httpError(400, 'Invalid post details', 'liveMeta', { field });
   const form = new FormData();

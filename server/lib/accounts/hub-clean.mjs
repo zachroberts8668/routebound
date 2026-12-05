@@ -232,7 +232,7 @@ export function cleanLobby(v, service) {
     style: oneOf(o.style, ['chill', 'hardcore'], 'chill'), start_at: iso(o.start_at), repeat_days: days(o.repeat_days), schedule_text: cleanText(o.schedule_text, 100),
     rules: cleanRules(o.rules), rules_text: lines(o.rules_text, 300, 6), state: oneOf(o.state, ['open', 'full', 'closed', 'expired', 'held'], 'open'), held: bool(o.held),
     discord_url: discordUrl(o.discord_url), reliability: rel && rel.total >= rel.finished ? rel : null, mine: bool(o.mine), joined: bool(o.joined), at: iso(o.at),
-    // posted to the souldew Discord's #lfg? (lobbies of hosts under 16 aren't) – null when the service doesn't say
+    // posted to the Routebound Discord's #lfg? (lobbies of hosts under 16 aren't) – null when the service doesn't say
     discord_mirror: mirrorFlag(o.discordMirror ?? o.discord_mirror),
   };
 }

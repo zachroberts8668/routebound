@@ -32,14 +32,14 @@ export function OnlineSection({ cfg, status, save, toast, reloadStatus }) {
     ${(bot || discordApp) && html`<${Group} title="Discord"><${Item} id="discord" when=${bot}><${LiveRunsSettings} /><//>
       <${Item} id="discord-activity" when=${discordApp}><${Check} checked=${cfg.discordActivity !== false} onChange=${(v) => save({ discordActivity: v })}
         label=${t('set.discordActivity', 'Show what I’m playing on Discord')}
-        hint=${t('set.discordActivityHint', 'Your Discord status says “Playing souldew” with the game, the mode, your badges and how long you’ve been playing – through the Discord app on this computer. Never invite codes, file paths or the other players’ names.')} />
+        hint=${t('set.discordActivityHint', 'Your Discord status says “Playing Routebound” with the game, the mode, your badges and how long you’ve been playing – through the Discord app on this computer. Never invite codes, file paths or the other players’ names.')} />
         <${Check} checked=${cfg.discordArea !== false} disabled=${cfg.discordActivity === false} onChange=${(v) => save({ discordArea: v })}
           label=${t('set.discordArea', 'Show the area')} hint=${t('set.discordAreaHint', 'Where you are in the game, like “Route 104”.')} /><//>
       <${Item} id="presence" when=${bot}><label class="check"><input type="checkbox" checked=${cfg.presence !== false} onChange=${(e) => save({ presence: e.target.checked })} /><span>${t('set.presence', 'Count me in “playing now” (anonymous)')}
-        <span class="hint">${t('set.presenceHint3', 'Only while a game runs: system, mode (solo, Nuzlocke, SoulLink or Play together) and app version with a random id, for the player count on the souldew Discord – no name, no game, no IP stored, no id that stays.')}
+        <span class="hint">${t('set.presenceHint3', 'Only while a game runs: system, mode (solo, Nuzlocke, SoulLink or Play together) and app version with a random id, for the player count on the Routebound Discord – no name, no game, no IP stored, no id that stays.')}
           ${' '}${more}</span></span></label><//>
       <${Item} id="usage-count" when=${bot}><label class="check"><input type="checkbox" checked=${cfg.usageCount === true} onChange=${(e) => save({ usageCount: e.target.checked })} /><span>${t('set.usageCount', 'Help with anonymous daily usage statistics')}
-        <span class="hint">${t('set.usageCountHint', 'Off unless you switch it on. Once a day: “souldew was used today” with the version, the system, the week of first use and on how many recent days it ran – for the team’s statistics. To count those days, souldew keeps a small list of dates on this computer; switching off deletes it. No name, no game, no IP stored, no id that stays.')}
+        <span class="hint">${t('set.usageCountHint', 'Off unless you switch it on. Once a day: “Routebound was used today” with the version, the system, the week of first use and on how many recent days it ran – for the team’s statistics. To count those days, Routebound keeps a small list of dates on this computer; switching off deletes it. No name, no game, no IP stored, no id that stays.')}
           ${' '}${more}</span></span></label><//>
     <//>`}
     <${Group} title=${t('nav.stream', 'Stream')}>

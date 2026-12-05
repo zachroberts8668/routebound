@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// End-to-end check of the challenge modes in a real SoulLink (docs/MULTIPLAYER.md › "Challenge modes"): two souldew
+// End-to-end check of the challenge modes in a real SoulLink (docs/MULTIPLAYER.md › "Challenge modes"): two Routebound
 // servers with scratch data folders (Sam hosts, Tim joins – two players on this computer), a run built with Hardcore
 // Roulette, the Bomb and Random link on, both pages in Electron (hidden, muted), both playing their own copy of a Gen 3
 // game in the fast player from the same save state. Each game's party is filled to six the way a catch fills it (an

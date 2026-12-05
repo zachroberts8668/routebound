@@ -34,7 +34,7 @@ function SignedOut() {
     <div class="hb-signedout-art" aria-hidden="true"><${HubIcon} name="chat" size=${44} /></div>
     <div class="stack">
       <h2>${t('hub.out.title', 'Meet other trainers')}</h2>
-      <p class="muted hb-lede">${t('hub.out.text', 'Find partners for a SoulLink, chat with the souldew Discord, see who just made it into the Hall of Fame and pay respects in the Graveyard. All you need is a free souldew account.')}</p>
+      <p class="muted hb-lede">${t('hub.out.text', 'Find partners for a SoulLink, chat with the Routebound Discord, see who just made it into the Hall of Fame and pay respects in the Graveyard. All you need is a free Routebound account.')}</p>
       <ul class="hb-out-list small">
         <li><${HubIcon} name="search" size=${14} />${t('hub.out.find', 'Find players for tonight – by game, language and playstyle')}</li>
         <li><${HubIcon} name="trophy" size=${14} />${t('hub.out.challenge', 'Take on the weekly challenge')}</li>
@@ -120,8 +120,7 @@ export function LegalLinks() {
   const items = [['imprint', t('hub.legal.imprint', 'Imprint')], ['privacy', t('hub.legal.privacy', 'Privacy')], ['terms', t('hub.legal.terms', 'Terms of use')],
     ['rules', t('hub.legal.rules', 'Hub rules')], ['notice', t('hub.legal.notice', 'Report illegal content')]];
   return html`<nav class="hb-legal small faint" aria-label=${t('hub.legal.label', 'Legal')}>
-    ${items.map(([k, label], i) => html`${i ? html`<span aria-hidden="true">·</span>` : ''}<button type="button" class="hb-more" onClick=${() => openExternal(L[k])}>${label}</button>`)}
-    <span aria-hidden="true">·</span><span>${t('hub.legal.contact', 'Contact: {mail}', { mail: 'support@souldew.app' })}</span></nav>`;
+    ${items.map(([k, label], i) => html`${i ? html`<span aria-hidden="true">·</span>` : ''}<button type="button" class="hb-more" onClick=${() => openExternal(L[k])}>${label}</button>`)}</nav>`;
 }
 
 export function CommunityView() {

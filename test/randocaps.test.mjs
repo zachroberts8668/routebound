@@ -4,7 +4,7 @@
 // weren't read at all once UPR ZX had rewritten their parties. One cap everywhere: board, play view, rule checks, stream
 // API, the challenge modes' first cap, Tight caps on top.
 //
-// The numbers below were measured on real games randomized with souldew's own build (UPR ZX 4.6.1 + bridge, the
+// The numbers below were measured on real games randomized with Routebound's own build (UPR ZX 4.6.1 + bridge, the
 // "Nuzlocke hard mode" preset with +45 % trainer levels, seed 424242) – see test/randocaps-upr.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,7 +98,7 @@ test('HeartGold/SoulSilver rando (#25): Falkner\'s 13 with +45 % is 19 – on th
   d.set('rules', { levelCaps: 'warn' });
   assert.equal(WM.firstCap(d, M, 'p1'), 19);
   assert.equal(WM.firstCap(d, HG, 'p1'), 13);
-  // a hack souldew has no list for: still none
+  // a hack Routebound has no list for: still none
   assert.deepEqual(R.levelCap(d, { ...M, patch: { name: 'sacred-gold.xdelta' } }, 'p1'), { cap: null, boss: null });
 });
 

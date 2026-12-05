@@ -70,7 +70,7 @@ export function cleanGameInfo(v) {
 
 /**
  * What two players' games can do together: { trade, battle, world } – each true, false or 'untested' (the hardware
- * allows it, souldew never ran it) – and `why` when they can't link at all: 'system' (another console family, a 3DS
+ * allows it, Routebound never ran it) – and `why` when they can't link at all: 'system' (another console family, a 3DS
  * game), 'gen' (Gen 4 and Gen 5 share the DS but not the Union Room), 'hack' (a hack whose link was never checked).
  *   Gen 1 ↔ Gen 1, Gen 2 ↔ Gen 2: the Cable Club. Gen 1 ↔ Gen 2: the Time Capsule (trades only; never run here).
  *   Gen 3 (Ruby, Sapphire, Emerald, FireRed, LeafGreen): the Cable Club between all five (FireRed/LeafGreen trade with
@@ -92,7 +92,7 @@ export function linkWith(a, b) {
     if (Math.min(a.gen, b.gen) === 1 && Math.max(a.gen, b.gen) === 2) return { trade: 'untested', battle: false, world: false, why: null };
     return no('gen');
   }
-  // Shared World on the DS reads RAM addresses souldew knows for the English (US) games only (shared/data/addresses.json):
+  // Shared World on the DS reads RAM addresses Routebound knows for the English (US) games only (shared/data/addresses.json):
   // another language has the same maps, not the same addresses – no partners are drawn there. Trades and battles in the
   // Union Room work in every language. (`worldWhy` only then, for the page's line)
   if (world && (dsOtherLanguage(a) || dsOtherLanguage(b))) return { trade: true, battle: true, world: false, why: null, worldWhy: 'language' };

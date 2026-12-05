@@ -25,7 +25,7 @@ function getWorker() {
   if (worker && workerGen === state.generation) return worker;
   worker?.terminate();
   workerGen = state.generation;
-  worker = startWorker({ hostModule: 'frames/worker-host.mjs', freeModule: 'content/frames-free.mjs', packText: content.framesModule, packExport: 'RECIPES', name: 'souldew-frames' });
+  worker = startWorker({ hostModule: 'frames/worker-host.mjs', freeModule: 'content/frames-free.mjs', packText: content.framesModule, packExport: 'RECIPES', name: 'routebound-frames' });
   // baked recipes (plain data – frames/bake.mjs) are handed over as a message, never as code: what a client that runs no
   // pack code draws the premium frames from (the iPhone app drops frames.mjs); the desktop keeps the verified module
   if (!content.framesModule && content.framesBaked?.length) worker.postMessage({ op: 'recipes', recipes: content.framesBaked });
@@ -40,7 +40,7 @@ function getWorker() {
     else if (m.op === 'missing' || m.op === 'error') it?.onMissing(m);
   };
   worker.onerror = (e) => {
-    console.warn('souldew frames worker failed', e.message || e);
+    console.warn('Routebound frames worker failed', e.message || e);
     for (const it of instances.values()) it.onMissing({});
   };
   return worker;

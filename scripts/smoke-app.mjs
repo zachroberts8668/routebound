@@ -3,12 +3,12 @@
 // optionally takes a screenshot (Windows; Linux with ImageMagick's `import`), then quits it. Exit code 0 = everything
 // answered as it should.
 //
-// Usage: node scripts/smoke-app.mjs <path to souldew.exe / the app's binary / the .AppImage> [--screenshot file.png] [--timeout 120]
+// Usage: node scripts/smoke-app.mjs <path to routebound.exe / the app's binary / the .AppImage> [--screenshot file.png] [--timeout 120]
 //        node scripts/smoke-app.mjs --dev [...]   (`npm run app` from this checkout instead of a build – needs tools/jre/<platform>-<arch>)
 //          [--lang de]   (starts past the onboarding, in that language – for a screenshot of the library)
 //          [--emulators] (also installs melonDS and mGBA through the app, as the one-click button does – needs internet)
 // Linux CI has no screen: run it under xvfb-run.
-// The app always tries port 47390 first. While something (e.g. your installed souldew) already listens there, this finds
+// The app always tries port 47390 first. While something (e.g. your installed Routebound) already listens there, this finds
 // the started app's own port (macOS / Linux) or refuses to run (Windows), so it never talks to an app it didn't start.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
@@ -41,11 +41,11 @@ const portTaken = () => new Promise((r) => {
   s.once('error', () => r(false));
 });
 
-// Taken (your own souldew is open): the app it starts then falls back to a random port – on macOS / Linux that port is
+// Taken (your own Routebound is open): the app it starts then falls back to a random port – on macOS / Linux that port is
 // asked of the started process itself (lsof), so this still never talks to an app it didn't start.
 const taken = await portTaken();
 if (taken && process.platform === 'win32') {
-  console.error(`Port ${PORT} is already in use – quit the running souldew (or whatever listens there) first.`);
+  console.error(`Port ${PORT} is already in use – quit the running Routebound (or whatever listens there) first.`);
   process.exit(2);
 }
 /** The port the started app listens on (macOS / Linux, lsof), or null while it doesn't yet. */
@@ -55,7 +55,7 @@ const childPort = (pid) => {
   return m ? Number(m[1]) : null;
 };
 
-const profile = mkdtempSync(join(tmpdir(), 'souldew-smoke-'));
+const profile = mkdtempSync(join(tmpdir(), 'routebound-smoke-'));
 if (opt('lang')) writeFileSync(join(profile, 'config.json'), JSON.stringify({ onboarded: true, lang: opt('lang'), playerName: 'Smoke' }));
 const log = [];
 const child = spawn(exe, [...(dev ? [root] : []), `--user-data-dir=${profile}`], { cwd: dev ? root : undefined, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });

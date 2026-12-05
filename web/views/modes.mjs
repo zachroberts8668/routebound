@@ -97,16 +97,16 @@ function howOf(id, n, { partner = '', bossOk = true } = {}) {
         : t('modes.rouletteHow2', 'The chosen pair is marked on the board and in the play view. If either of the two dies, the run is over – lives don’t help.'),
       t('modes.rouletteHow3', 'Putting the chosen one in the box counts as its death once the next battle starts.')];
     case 'typeLottery': return [
-      t('modes.typeLotteryHow1', 'Draws once at the start, from the types you can catch early in your game. If souldew can’t tell which come early, every type in the game’s wild encounters is in the draw.'),
-      t('modes.typeLotteryHow2', 'A Pokémon of another type still uses up its area when you catch it – it just may not be in the team. souldew warns you and notes it in the log.'),
+      t('modes.typeLotteryHow1', 'Draws once at the start, from the types you can catch early in your game. If Routebound can’t tell which come early, every type in the game’s wild encounters is in the draw.'),
+      t('modes.typeLotteryHow2', 'A Pokémon of another type still uses up its area when you catch it – it just may not be in the team. Routebound warns you and notes it in the log.'),
       t('modes.typeLotteryHow3', 'The other rules stay as they are – the type rule too.')];
     case 'bossDeath': return [
       t('modes.bossDeathHow1', 'Only gym leaders, the Elite Four and the champion – wild Pokémon and other trainers follow the normal rules.'),
       solo ? t('modes.bossDeathHowSolo2', 'A Pokémon that faints in such a battle ends the run – lives don’t help.') : t('modes.bossDeathHow2', 'Any Pokémon of any of you that faints in such a battle ends the run for everyone – lives don’t help.'),
-      bossOk ? t('modes.bossDeathHow3', 'Offered where souldew reliably tells a boss battle: Red, Blue, Crystal, FireRed, LeafGreen and Emerald (English versions, randomized too – no ROM hacks).')
-        : t('modes.bossDeathNo', 'Not available for this game: souldew can only reliably tell a boss battle in Red, Blue, Crystal, FireRed, LeafGreen and Emerald (English versions, no ROM hacks).')];
+      bossOk ? t('modes.bossDeathHow3', 'Offered where Routebound reliably tells a boss battle: Red, Blue, Crystal, FireRed, LeafGreen and Emerald (English versions, randomized too – no ROM hacks).')
+        : t('modes.bossDeathNo', 'Not available for this game: Routebound can only reliably tell a boss battle in Red, Blue, Crystal, FireRed, LeafGreen and Emerald (English versions, no ROM hacks).')];
     case 'tightCaps': return [
-      t('modes.tightCapsHow1', 'A cap of 20 becomes {cap} – everywhere souldew shows one. Switching this on switches level caps on.', { cap: 20 - TIGHT_CAPS }),
+      t('modes.tightCapsHow1', 'A cap of 20 becomes {cap} – everywhere Routebound shows one. Switching this on switches level caps on.', { cap: 20 - TIGHT_CAPS }),
       t('modes.tightCapsHow2', 'With the hard cap on, the game itself holds your Pokémon at the lower cap (Ruby, Sapphire and Emerald in the fast player).')];
     case 'bomb': return [
       t('modes.bombHow1', 'After every battle it jumps to a random other Pokémon in the team – the board and the play view show who carries it.'),
@@ -173,7 +173,7 @@ const chev = (open) => html`<svg class=${`mm-chev ${open ? 'open' : ''}`} viewBo
  * The modes as rows – no hooks (the tests call it like the other rule editors). value: the rules; onChange(patch);
  * mode: the run's mode ('nuzlocke' | 'soullink'); players: how many play; disabled: read-only (not the host);
  * open: the ids whose drawer is open by hand, onOpen(id) toggles one; gameId / hack: the game (Boss sudden death is
- * only offered where souldew tells its boss battles); partner: the other player's name (a pair); unknown: names of
+ * only offered where Routebound tells its boss battles); partner: the other player's name (a pair); unknown: names of
  * players whose app doesn't know the modes yet (the board – no new mode switches on until they update); extras: per
  * mode, what the board shows in the drawer (lives left, the roulette's pick, …).
  */
@@ -225,7 +225,7 @@ export function ModeRows({ value: r, onChange, mode = 'soullink', players: n = 2
     </div>`;
   };
   return html`<div class="ml" role="group" aria-label=${t('modes.title', 'Challenge modes')}>${ids.map(row)}</div>
-    ${unknown.length > 0 && !disabled && html`<p class="warning info mm-old" role="note">${t('modes.updateFirst', '{names} still play an older souldew. New challenge modes switch on once everyone has souldew 3.1 or newer – ask them to update.', { names: unknown.join(', ') })}</p>`}`;
+    ${unknown.length > 0 && !disabled && html`<p class="warning info mm-old" role="note">${t('modes.updateFirst', '{names} still play an older Routebound. New challenge modes switch on once everyone has Routebound 3.1 or newer – ask them to update.', { names: unknown.join(', ') })}</p>`}`;
 }
 
 /** Up/down between the rows' switches (the radio groups and number fields keep their own arrows). */
@@ -263,7 +263,7 @@ export function ChallengeModes({ title, intro, ...props }) {
     </div>
     ${!solo && html`<div class="mm-blame">
       <span class="mm-ico is-on" style=${`--mi-on:${MODE_COLOR.blame}`}><${ModeIcon} id="blame" size=${24} /></span>
-      <p class="small"><b>${modeName('blame')}</b> <span class="muted">${t('modes.blameNote', 'Always on in a SoulLink: souldew counts whose Pokémon took the others down – the verdict comes at the end of the run.')}</span></p>
+      <p class="small"><b>${modeName('blame')}</b> <span class="muted">${t('modes.blameNote', 'Always on in a SoulLink: Routebound counts whose Pokémon took the others down – the verdict comes at the end of the run.')}</span></p>
     </div>`}
   </div>`;
 }
@@ -414,7 +414,7 @@ export function ModeStatus({ id }) {
 // ---- the shared spin ---------------------------------------------------------------------------------------------
 
 const SPIN_MS = 4600;
-const SEEN_KEY = 'souldew.modes.seen';
+const SEEN_KEY = 'routebound.modes.seen';
 
 function seenOf(runId) {
   try { return JSON.parse(localStorage.getItem(`${SEEN_KEY}.${runId}`) || '{}') || {}; } catch { return {}; }

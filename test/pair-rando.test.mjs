@@ -139,7 +139,7 @@ test('a randomized Ruby run joined with Sapphire: the joiner\'s own world, a par
     assert.deepEqual(odd.body.missing, [{ slot: 'p2', canBuild: true }]);
     assert.equal(odd.body.outdated, undefined, 'the host plays the run\'s own base: an older partner is fine');
 
-    // Ben plays his own world (Sapphire): a partner whose souldew announces no base would build his seat from Ruby
+    // Ben plays his own world (Sapphire): a partner whose Routebound announces no base would build his seat from Ruby
     assert.deepEqual(readManifest(joinId).hostBase, { game: 'pokemon-ruby', crc: RUBY_CRC });
     const old = await call('POST', '/api/link/resolve', { runId: joinId, seats: { p1: { sha1: host.outputs.p1.sha1 }, p2: { sha1: joined.outputs.p2.sha1, base: check.slots.p2.base } } });
     assert.deepEqual(old.body.outdated, ['p1'], 'Ana\'s app said nothing about her seat: she needs to update');

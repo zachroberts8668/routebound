@@ -2,7 +2,7 @@
 // without a partner (the new-run wizard's "Who plays", the Friends page with no friends yet). It opens Community › Find
 // players with "Open a lobby" already filled in from where it was opened – game, seats, mode, rules (web/lib/lfg.mjs
 // lobbyPrefill). The lobby form shows it all before anything is posted; a lobby of a player with a linked Discord account
-// is mirrored to the souldew Discord's partner channel by the bot (souldew-accounts docs/HUB.md §6). Signed out it offers
+// is mirrored to the Routebound Discord's partner channel by the bot (routebound-accounts docs/HUB.md §6). Signed out it offers
 // the sign-in instead.
 import { html } from '/vendor/htm-preact.mjs';
 import { t, currentLang } from '../lib/i18n.mjs';

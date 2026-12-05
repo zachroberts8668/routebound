@@ -69,7 +69,7 @@ export async function saveClock(target, { doc = null, manifest = null, me = null
 
 /**
  * Has the target's game a clock to move (shared/clock.mjs hasClock)? The catalog game – or a ROM hack's base game – tells
- * the GBA and Game Boy games apart; a game souldew doesn't know: only a DS game (they all have the clock).
+ * the GBA and Game Boy games apart; a game Routebound doesn't know: only a DS game (they all have the clock).
  */
 export function targetHasClock(target, manifest = null) {
   if (!target) return false;

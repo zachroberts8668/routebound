@@ -1,6 +1,6 @@
-// The Community Hub's parts of a souldew profile (views/profile.mjs; souldew-accounts docs/HUB.md §2, §3, §9): the run
+// The Community Hub's parts of a Routebound profile (views/profile.mjs; routebound-accounts docs/HUB.md §2, §3, §9): the run
 // chronicle (All / SoulLink / Nuzlocke) with the player's records, the comment wall, "Live · Watch" while a friend's run
-// is open, Share (your public souldew.app page) and the ⋯ menu – Report, Mute, Block – on someone else's profile. The
+// is open, Share (your public web page) and the ⋯ menu – Report, Mute, Block – on someone else's profile. The
 // run cards, comments and the report dialog are the Community's own (views/community/parts.mjs). Every part says why
 // it is empty – the chronicle is off, private, or the Community isn't set up yet – and where to change that.
 import { html, useState, useEffect, useRef } from '/vendor/htm-preact.mjs';
@@ -144,7 +144,7 @@ export function LiveWatch({ userId }) {
     <${Led} on />${t('hub.pf.watch', 'Live · Watch')}</button>`;
 }
 
-/** Share: copies your public souldew.app page – shown only when it exists (16+, "Public profile page" on). */
+/** Share: copies your public web page – shown only when it exists (16+, "Public profile page" on). */
 export function ShareProfile({ url }) {
   const { toast } = useApp();
   if (!url) return null;

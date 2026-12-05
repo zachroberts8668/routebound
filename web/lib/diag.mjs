@@ -21,7 +21,7 @@ export function diagEntries(kind) {
 
 /** Everything recorded so far, oldest first per kind, plus `extra` (app version, game …). */
 export function diagDump(extra = {}) {
-  return { format: 'souldew/diagnostics@1', startedAt: new Date(t0).toISOString(), savedAt: new Date().toISOString(), ...extra, logs: Object.fromEntries(logs) };
+  return { format: 'routebound/diagnostics@1', startedAt: new Date(t0).toISOString(), savedAt: new Date().toISOString(), ...extra, logs: Object.fromEntries(logs) };
 }
 
 /**
@@ -32,7 +32,7 @@ export function diagDump(extra = {}) {
 export function fastPlayerNotes(tools) {
   if (!tools) return [];
   if (tools.setting === false) return ['fast player: switched off (Settings › Play › Player › “Fast player for DS, GBA and Game Boy”) – DS, GBA and Game Boy games run in the slower browser player'];
-  if (tools.missing === 'host') return [`fast player: its program is missing from this install – DS, GBA and Game Boy games run in the slower browser player${tools.engine ? ' (the link host is there, so link sessions are fast)' : ''}; an antivirus may have removed it. Fix: reinstall souldew and allow it in the antivirus`];
+  if (tools.missing === 'host') return [`fast player: its program is missing from this install – DS, GBA and Game Boy games run in the slower browser player${tools.engine ? ' (the link host is there, so link sessions are fast)' : ''}; an antivirus may have removed it. Fix: reinstall Routebound and allow it in the antivirus`];
   const gone = Object.entries(tools.cores || {}).filter(([, ok]) => !ok).map(([sys]) => sys);
-  return gone.length ? [`fast player: the emulator for ${gone.join(', ')} is missing from this install – those games run in the slower browser player; an antivirus may have removed it. Fix: reinstall souldew and allow it in the antivirus`] : [];
+  return gone.length ? [`fast player: the emulator for ${gone.join(', ')} is missing from this install – those games run in the slower browser player; an antivirus may have removed it. Fix: reinstall Routebound and allow it in the antivirus`] : [];
 }

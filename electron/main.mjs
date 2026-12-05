@@ -1,4 +1,4 @@
-// souldew – desktop app shell (macOS, Windows and Linux).
+// Routebound – desktop app shell (macOS, Windows and Linux).
 // Starts the local server in-process on a free port and shows the UI in a native window.
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell, nativeTheme, session, powerSaveBlocker, screen, safeStorage } from 'electron';
 import { join, dirname, isAbsolute } from 'node:path';
@@ -114,7 +114,7 @@ if (primary && !MAINTENANCE) {
   if (applied) console.log('installer choices applied:', JSON.stringify(applied));
 }
 
-// Graphics backend (Settings › General, shared/gpu.mjs) plus the power-user flags from SOULDEW_CHROMIUM_FLAGS. Only
+// Graphics backend (Settings › General, shared/gpu.mjs) plus the power-user flags from ROUTEBOUND_CHROMIUM_FLAGS. Only
 // the first instance counts its start – a second one quits right away. A start that never shows the window with a
 // chosen backend is remembered (gpuStart); after a few of them the backend goes back to "Automatic".
 // A safe start (--safe-graphics, shared/gpu.mjs) draws without the graphics card and leaves the setting and its start
@@ -131,7 +131,7 @@ else if (primary) {
     gpu.backend = backend;
     gpu.pending = backend !== 'auto';
   }
-  gpu.switches = chromiumSwitches({ backend: gpu.backend, platform: process.platform, envFlags: process.env.SOULDEW_CHROMIUM_FLAGS || '', safe: gpu.safe });
+  gpu.switches = chromiumSwitches({ backend: gpu.backend, platform: process.platform, envFlags: process.env.ROUTEBOUND_CHROMIUM_FLAGS || '', safe: gpu.safe });
   for (const [name, value] of gpu.switches) {
     if (value == null) app.commandLine.appendSwitch(name);
     else app.commandLine.appendSwitch(name, value);
@@ -161,21 +161,21 @@ app.on('child-process-gone', (e, details) => {
 
 let win = null;
 let serverUrl = null;
-let goOffline = null; // the souldew account's "I'm offline now" (server/lib/accounts) – awaited once before quitting
+let goOffline = null; // the Routebound account's "I'm offline now" (server/lib/accounts) – awaited once before quitting
 
 async function boot() {
   const { startServer } = await import('../server/app.mjs');
   // A fixed port keeps the page origin stable, so localStorage and EmulatorJS' IndexedDB survive
   // restarts; only if it's taken fall back to a random one.
-  // the window's per-launch secret for the account and souldew+ routes (server/lib/guard.mjs rendererSecretError): an
+  // the window's per-launch secret for the account and Routebound+ routes (server/lib/guard.mjs rendererSecretError): an
   // HttpOnly, SameSite=Strict cookie in the window's own cookie jar – the server never serves it, so another program on
   // this computer that talks HTTP to 127.0.0.1 can't learn it
   const rendererSecret = randomBytes(32).toString('base64url');
   // deferAccount: the saved sign-in (and with it the keychain) only once the window is open – never on the way to it
   const accountHelpers = { secureStore, openExternal: openSignIn, focus: focusWindow, packaged: app.isPackaged, rendererSecret, deferAccount: true, discord: true };
-  // (development only: SOULDEW_PORT runs a second copy beside the installed app without taking its port – and with it
+  // (development only: ROUTEBOUND_PORT runs a second copy beside the installed app without taking its port – and with it
   // the origin its page storage belongs to)
-  const port = (!app.isPackaged && Number(process.env.SOULDEW_PORT)) || 47390;
+  const port = (!app.isPackaged && Number(process.env.ROUTEBOUND_PORT)) || 47390;
   const started = await startServer({ port, ...accountHelpers }).catch((e) => {
     if (e.code !== 'EADDRINUSE') throw e;
     return startServer({ port: 0, ...accountHelpers });
@@ -189,7 +189,7 @@ async function boot() {
 }
 
 /**
- * The souldew account's tokens are kept only where the OS encrypts them (server/lib/accounts/store.mjs): macOS Keychain,
+ * The Routebound account's tokens are kept only where the OS encrypts them (server/lib/accounts/store.mjs): macOS Keychain,
  * Windows DPAPI, the Secret Service / KWallet on Linux. Electron's "basic_text" fallback on a Linux desktop without a
  * keyring is plain text in disguise – that counts as no keychain (the session then lives in memory only).
  * The store asks only when there is a saved sign-in to read or a sign-in to keep – never at start for a player who
@@ -300,7 +300,7 @@ function createWindow() {
   ui.sent = '';
   win = new BrowserWindow({
     ...size,
-    title: 'souldew',
+    title: 'Routebound',
     backgroundColor: '#1b1a1f',
     ...windowChrome(ui.applied),
     // the window / taskbar icon when running from source (`npm run app`) – and always on Linux, where X11 window
@@ -415,7 +415,7 @@ function openOverview() {
     ...place,
     minWidth: OVERVIEW_SIZE.minWidth,
     minHeight: OVERVIEW_SIZE.minHeight,
-    title: 'souldew',
+    title: 'Routebound',
     backgroundColor: '#1b1a1f',
     // the system's own frame and title bar on every platform (Linux: the desktop's decorations), no menu bar
     ...(MAC ? {} : { autoHideMenuBar: true }),
@@ -578,7 +578,7 @@ function buildMenu(labels = {}) {
   const settings = { label: l('settings', t('menu.settings', 'Settings …')), accelerator: 'CmdOrCtrl+,', click: nav('settings') };
   const template = [
     ...(MAC ? [{
-      label: 'souldew',
+      label: 'Routebound',
       submenu: [
         { role: 'about' },
         { type: 'separator' },
@@ -654,7 +654,7 @@ handle('pick-files', async (e, opts) => {
   if (!opts || typeof opts !== 'object') opts = {};
   const t = mainTexts();
   const r = await dialog.showOpenDialog(win, {
-    title: typeof opts.title === 'string' && opts.title ? opts.title.slice(0, 200) : t('lib.addTitle', 'Add games to souldew'),
+    title: typeof opts.title === 'string' && opts.title ? opts.title.slice(0, 200) : t('lib.addTitle', 'Add games to Routebound'),
     properties: opts.folder ? ['openDirectory'] : ['openFile', 'multiSelections'],
     filters: opts.folder ? undefined : [
       { name: t('dialog.fileTypes', 'ROMs, patches & archives'), extensions: ['gb', 'gbc', 'sgb', 'gba', 'nds', '3ds', 'cci', 'cxi', 'cia', '3dsx', 'zcci', 'zcxi', 'z3dsx', 'zip', 'xdelta', 'vcdiff', 'bps', 'ups', 'ips', 'json'] },
@@ -707,7 +707,7 @@ handle('data-folder-pick', async (e, which) => {
   if (which !== 'default') {
     const t = mainTexts();
     const r = await dialog.showOpenDialog(win, {
-      title: t('set.dataPickTitle', 'Choose where souldew keeps its data'),
+      title: t('set.dataPickTitle', 'Choose where Routebound keeps its data'),
       buttonLabel: t('set.dataPickButton', 'Choose'),
       properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
     });
@@ -773,7 +773,7 @@ handle('gpu-info', async () => {
 });
 // "Restart now" (e.g. after changing the graphics backend): quit as usual – the unsaved-progress question may still
 // keep the game open – and start again once quitting is final. Linux: the AppImage file, as the updater does. After a
-// safe start the new one is a normal start (the same arguments without --safe-graphics; SOULDEW_SAFE_GRAPHICS isn't
+// safe start the new one is a normal start (the same arguments without --safe-graphics; ROUTEBOUND_SAFE_GRAPHICS isn't
 // passed on either).
 let relaunching = false;
 handle('relaunch', () => {
@@ -786,7 +786,7 @@ app.on('sls-quit-cancelled', () => {
 app.on('will-quit', () => {
   if (!relaunching) return;
   const appImage = app.isPackaged && LINUX ? appImageFromEnv() : null;
-  if (gpu.safe) delete process.env.SOULDEW_SAFE_GRAPHICS;
+  if (gpu.safe) delete process.env.ROUTEBOUND_SAFE_GRAPHICS;
   const argv = gpu.safe ? withoutSafeGraphics(process.argv) : process.argv;
   if (appImage) app.relaunch(appImageRelaunch(appImage, argv));
   else app.relaunch(gpu.safe ? { args: argv.slice(1) } : undefined);
@@ -821,7 +821,7 @@ app.on('second-instance', () => {
 app.on('window-all-closed', () => app.quit());
 
 // Quitting with a game running: the anonymous "playing now" count (server/lib/presence.mjs) hears "stopped" first –
-// at most 1.5 s, offline it gives up silently – and Discord stops showing "Playing souldew" (server/lib/discordactivity.mjs,
+// at most 1.5 s, offline it gives up silently – and Discord stops showing "Playing Routebound" (server/lib/discordactivity.mjs,
 // at most 0.8 s; Discord would clear it anyway when the socket closes). Called off ("keep playing"): the next quit tells it again.
 let presenceStopped = false;
 app.on('before-quit', (e) => {
@@ -869,7 +869,7 @@ app.whenReady().then(async () => {
       if (start.mode === 'move') await runMove({ appData: APP_DATA, defaultDir: DEFAULT_DATA, move: start.move, relaunch: relaunchNow });
       else await askMissing({ appData: APP_DATA, defaultDir: DEFAULT_DATA, dir: start.dir, relaunch: relaunchNow });
     } catch (e) {
-      dialog.showErrorBox(mainTexts()('app.startFailed', 'souldew couldn’t start'), String(e?.stack || e));
+      dialog.showErrorBox(mainTexts()('app.startFailed', 'Routebound couldn’t start'), String(e?.stack || e));
       app.exit(1);
     }
     return;
@@ -882,7 +882,7 @@ app.whenReady().then(async () => {
   } catch (e) {
     gpuStartOk(); // not the graphics backend's fault – it doesn't count as a failed start
     const t = mainTexts();
-    dialog.showErrorBox(t('app.startFailed', 'souldew couldn’t start'), String(e?.stack || e));
+    dialog.showErrorBox(t('app.startFailed', 'Routebound couldn’t start'), String(e?.stack || e));
     app.quit();
   }
 });

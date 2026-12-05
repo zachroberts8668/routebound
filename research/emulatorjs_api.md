@@ -19,7 +19,7 @@ The test page is `web/emu-test.html` (`?rom=<url>&core=<core>`, exposes `window.
   - **GBA/GB:** match the RAM copy inside a savestate against the heap.
 
   All 5 cores were verified byte-for-byte against the savestate RAM block.
-- **Recommended cores:** `melonds` for HeartGold, with `desmume2015` as the fallback for weak PCs. `mgba` for GBA. `gambatte` for GB/GBC (mGBA works for GB/GBC too). **Since souldew 3.0.2 GB/GBC run on `mgba`; the gambatte core is no longer shipped (GPL-2.0-only, can't be combined with the GPL-3.0 RetroArch linked into every core).**
+- **Recommended cores:** `melonds` for HeartGold, with `desmume2015` as the fallback for weak PCs. `mgba` for GBA. `gambatte` for GB/GBC (mGBA works for GB/GBC too). **Since Routebound 3.0.2 GB/GBC run on `mgba`; the gambatte core is no longer shipped (GPL-2.0-only, can't be combined with the GPL-3.0 RetroArch linked into every core).**
 
 ---
 
@@ -230,7 +230,7 @@ Measured in headless Chrome on this Mac (arm64) with the HG (USA) ROM, non-threa
   - #615: on Mac, mouse/stylus only moves while the button is held. That is mouse mode; use `melonds_touch_mode = Touch`.
 - Screen layout: set `melonds_screen_layout` (values above). `Hybrid Top` and `Left/Right` work for wide windows.
 
-**3D overworld, measured 11/2026** (souldew 2.2.1 in Electron on an M1, 75 Hz, HeartGold in Azalea Town – the same
+**3D overworld, measured 11/2026** (Routebound 2.2.1 in Electron on an M1, 75 Hz, HeartGold in Azalea Town – the same
 in-game save booted on each core; "ms" = core time per emulated frame while fast-forwarding at "Max"):
 
 | Core / setting | ms per frame | Max speed |

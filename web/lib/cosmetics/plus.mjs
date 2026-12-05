@@ -1,5 +1,5 @@
-// Where "Get souldew+" / "Keep … with souldew+" leads. The account client sets the real page (Settings › Account / the
-// souldew+ page) with setPlusHandler; until then it opens the Buy Me a Coffee membership page in the system browser,
+// Where "Get Routebound+" / "Keep … with Routebound+" leads. The account client sets the real page (Settings › Account / the
+// Routebound+ page) with setPlusHandler; until then it opens the Buy Me a Coffee membership page in the system browser,
 // where the membership lives.
 import { LINKS } from '../links.mjs';
 
@@ -14,5 +14,5 @@ export async function openPlus(info = {}) {
   if (handler) return handler(info);
   if (!LINKS.membership) return null; // no membership page (shared/links.mjs: none in Routebound)
   const { openExternal } = await import('../ui.mjs');
-  return openExternal(LINKS.membership); // where souldew+ is joined
+  return openExternal(LINKS.membership); // where Routebound+ is joined
 }

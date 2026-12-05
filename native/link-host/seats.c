@@ -59,7 +59,7 @@ bool seats_open(const struct link_backend *backend, int n, const struct seat_gam
   struct link_seat_config cfg[LINK_MAX_SEATS];
   for (int s = 0; s < n; s++) {
     games[s] = next[s];
-    // (the hard cap's bytes only in a link session: alone, the souldew engine doesn't hold one – the page says so)
+    // (the hard cap's bytes only in a link session: alone, the routebound engine doesn't hold one – the page says so)
     cfg[s] = (struct link_seat_config){games[s].rom, games[s].save, games[s].save_len, games[s].state, games[s].state_len, games[s].model[0] ? games[s].model : NULL,
                                        solo ? NULL : games[s].patch};
   }
@@ -70,7 +70,7 @@ bool seats_open(const struct link_backend *backend, int n, const struct seat_gam
     seats_close();
     return false;
   }
-  for (int s = 0; s < n; s++) { // what souldew has: the save given (or the one a state carried)
+  for (int s = 0; s < n; s++) { // what routebound has: the save given (or the one a state carried)
     void *p = NULL;
     const size_t len = B->sram(s, &p);
     sram_known(&sram_w[s], p, p ? len : 0);

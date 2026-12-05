@@ -34,16 +34,16 @@ function ctrArchive(key, low) {
 
 test('writeZip: a stored zip that the app\'s own zip reader (and any tool) reads back byte for byte', () => {
   const big = saveBytes(0x65600);
-  const zip = writeZip([{ path: 'souldew 2026-11-30 120000/main', bytes: big, mtime: Date.UTC(2026, 10, 30, 12) }, { path: 'Pokémon/ä.txt', bytes: new TextEncoder().encode('hi') }]);
+  const zip = writeZip([{ path: 'Routebound 2026-11-30 120000/main', bytes: big, mtime: Date.UTC(2026, 10, 30, 12) }, { path: 'Pokémon/ä.txt', bytes: new TextEncoder().encode('hi') }]);
   const f = join(DATA, 'w.zip');
   writeFileSync(f, zip);
   const list = listZip(f);
-  assert.deepEqual(list.map((e) => [e.name, e.method, e.uncompSize]), [['souldew 2026-11-30 120000/main', 0, 0x65600], ['Pokémon/ä.txt', 0, 2]]);
+  assert.deepEqual(list.map((e) => [e.name, e.method, e.uncompSize]), [['Routebound 2026-11-30 120000/main', 0, 0x65600], ['Pokémon/ä.txt', 0, 2]]);
   assert.equal(sha1(readZipEntry(f, list[0])), sha1(big));
   assert.equal(new TextDecoder().decode(readZipEntry(f, list[1])), 'hi');
 });
 
-test('#66 a 3DS save folder as a zip: one Checkpoint-style folder, `main` byte for byte, souldew\'s import takes it back', () => {
+test('#66 a 3DS save folder as a zip: one Checkpoint-style folder, `main` byte for byte, routebound\'s import takes it back', () => {
   const archive = ctrArchive('k-export', '00055d00');
   assert.equal(I.ctrSaveExport(null), null);
   assert.equal(I.ctrSaveExport(archive), null, 'a save folder without files: nothing to download');
@@ -59,7 +59,7 @@ test('#66 a 3DS save folder as a zip: one Checkpoint-style folder, `main` byte f
   const f = join(DATA, 'export.zip');
   writeFileSync(f, out.bytes);
   const list = listZip(f);
-  assert.deepEqual(list.map((e) => e.name), ['souldew 2026-11-30 140509/main', 'souldew 2026-11-30 140509/extra'], '`main` first, in one folder named after the save');
+  assert.deepEqual(list.map((e) => e.name), ['Routebound 2026-11-30 140509/main', 'Routebound 2026-11-30 140509/extra'], '`main` first, in one folder named after the save');
   assert.equal(sha1(readZipEntry(f, list[0])), sha1(main));
   const back = ctrImportFiles(list.map((e) => ({ path: e.name, bytes: readZipEntry(f, e) })));
   assert.deepEqual(back.files.map((x) => x.path), ['main', 'extra']);
@@ -103,7 +103,7 @@ test('#66 the download routes: a 3DS run\'s "Save my save file" and the library\
     assert.match(res.headers.get('content-disposition'), /Ana - X \(3DS save\)\.zip/);
     const files = await zipOf(res);
     assert.equal(files.length, 1);
-    assert.match(files[0].name, /^souldew \d{4}-\d\d-\d\d \d{6}\/main$/);
+    assert.match(files[0].name, /^Routebound \d{4}-\d\d-\d\d \d{6}\/main$/);
     assert.equal(sha1(files[0].bytes), sha1(main), 'the exported main is the game\'s, byte for byte');
     assert.equal((await get('/api/runs/c3d50002/download?what=save&slot=p1')).status, 404, 'not saved in the game yet: no file (the menu says so)');
     assert.equal((await get('/api/runs/c3d50001/download?what=save&slot=p2')).status, 404, 'a seat without a game');

@@ -2,7 +2,7 @@
 // code, the byte edits per generation, Gen 3's SHINY_ODDS picture arguments, the DS ARM9 compressed again into its
 // old space (shared/nds.mjs blzCompressTo), the setting through build → invite → the partner's build, and the live
 // reader counting shinies with the run's threshold. Synthetic THUMB code only – real ROMs when present:
-//   SOULDEW_TEST_ROMS=/folder/with/roms node --test test/shiny.test.mjs
+//   ROUTEBOUND_TEST_ROMS=/folder/with/roms node --test test/shiny.test.mjs
 // (retail Gen 3–5 dumps: each one is found, patched on a copy in a temp folder and checked; never commit ROMs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -327,7 +327,7 @@ test('build → invite → partner: every player’s game patched alike, a game 
   assert.deepEqual(pack.shiny, { rate: 512, trainers: true });
   assert.deepEqual(checkPack(pack).shiny, { rate: 512, trainers: true });
   assert.equal(checkPack({ ...pack, shiny: { rate: 1 } }).shiny, null, 'a pack with a rate a run can’t have: the games’ own odds');
-  assert.equal(pack.format, 'soullink-studio/run-pack@2', 'a preset: 2.8.0 can still join');
+  assert.equal(pack.format, 'routebound/run-pack@2', 'a preset: 2.8.0 can still join');
   // the partner's build (an imported run has the setting; the request doesn't repeat it)
   const again = await buildRun({ identity: { id: m.id, room: m.room, secret: m.secret }, romId: ROM, randomize: false, config: {}, players: pack.players, buildFor: ['p2'], expectedOutputs: pack.outputs });
   assert.equal(again.outputs.p2.matchesFriend, true);
@@ -340,7 +340,7 @@ test('build → invite → partner: every player’s game patched alike, a game 
   const custom = await buildRun({ romId: ROM, randomize: false, config: {}, shiny: { rate: 1000 }, players: { p1: { name: 'Lou' }, p2: { name: 'Kim' } } });
   assert.deepEqual(custom.shiny, { rate: 1000, trainers: false });
   const cp = runPack(custom);
-  assert.deepEqual([cp.format, cp.minVersion], ['soullink-studio/run-pack@3', '2.8.1']);
+  assert.deepEqual([cp.format, cp.minVersion], ['routebound/run-pack@3', '2.8.1']);
   assert.deepEqual(checkPack(cp).shiny, { rate: 1000, trainers: false });
   const cOut = new Uint8Array(readFileSync(join(DATA, 'runs', custom.id, custom.outputs.p1.rom)));
   const loc0 = locateShiny(new Uint8Array(readFileSync(ROM)).subarray(0x1000), FAMILY3(0));
@@ -708,8 +708,8 @@ test('liveness: overwritten before read on every path, into called functions, a 
 });
 
 // ---- real ROMs (optional) ------------------------------------------------------------------------------------------
-const ROMS = process.env.SOULDEW_TEST_ROMS;
-test('real Gen 3–5 ROMs: found, patched on a copy (1 in 512, 100 and 2), the code reads back patched, the check counts right', { skip: !ROMS && 'set SOULDEW_TEST_ROMS' }, () => {
+const ROMS = process.env.ROUTEBOUND_TEST_ROMS;
+test('real Gen 3–5 ROMs: found, patched on a copy (1 in 512, 100 and 2), the code reads back patched, the check counts right', { skip: !ROMS && 'set ROUTEBOUND_TEST_ROMS' }, () => {
   const dir = mkdtempSync(join(DATA, 'real-'));
   const files = readdirSync(ROMS).filter((f) => ['.gba', '.nds'].includes(extname(f).toLowerCase()));
   let checked = 0;

@@ -146,7 +146,7 @@ function ChallengePage() {
           <td>${resultText(r)}</td><td class="num">${r.badges ?? '–'}</td><td class="num">${r.deaths}</td></tr>`)}
           ${c.mine && !rows.some((r) => r.user?.id && r.user.id === c.mine.user_id) && html`<tr class="me"><td class="rank">–</td><td><span class="who">${t('hub.ch.you', 'You')}</span></td><td>${resultText(c.mine)}</td><td class="num">${c.mine.badges ?? '–'}</td><td class="num">${c.mine.deaths}</td></tr>`}</tbody></table></div>`
         : html`<p class="small muted">${who === 'friends' ? t('hub.ch.noFriends', 'None of your friends is in yet.') : t('hub.ch.noResults', 'No results yet – be the first.')}</p>`}
-      <p class="small muted">${t('hub.ch.ranked', 'Ranked by result, then deaths. Results come straight from the run – the same board as on the souldew Discord.')}</p></section>
+      <p class="small muted">${t('hub.ch.ranked', 'Ranked by result, then deaths. Results come straight from the run – the same board as on the Routebound Discord.')}</p></section>
   </div>`;
 }
 

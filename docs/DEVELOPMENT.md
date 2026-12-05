@@ -1,4 +1,4 @@
-# Developing souldew
+# Developing Routebound
 
 Building from source, releasing updates and how the code is organised. Back to the [README](../README.md).
 
@@ -34,9 +34,9 @@ session – the Electron main process registers those from the dialog's result, 
 | `PORT=… SLS_DATA_DIR=… NO_OPEN=1 node server/index.mjs` | A second instance with its own data folder – e.g. to test several players on one machine |
 | `npm run app -- --user-data-dir=/some/folder` | The Electron app with a separate profile and data folder (never point it at your real data while testing) |
 | `npm run dist` | Runs `scripts/fetch-jre.mjs` (Temurin JRE 17 for arm64 into `tools/jre/`) and electron-builder. `scripts/dmgbuild-wrapper.mjs` moves the DMG window's hidden files below the visible area; the background image is rendered with `node scripts/render-dmg-background.mjs` from `build/dmg-background.html`. |
-| `npm run dist:win` | On Windows: `scripts/fetch-jre.mjs x64` (Temurin JRE 17 for x64 into `tools/jre/win32-x64`) and electron-builder → `dist/souldew-<version>-win-x64-setup.exe` (NSIS, one click, per user, no admin rights) plus `dist/win-unpacked/`. Unsigned: there is no code-signing certificate (SmartScreen, see the README). |
-| `npm run dist:linux` | On Linux: `scripts/fetch-jre.mjs x64` (Temurin JRE 17 into `tools/jre/linux-x64`) and electron-builder → `dist/souldew-<version>-linux-x86_64.AppImage`, `dist/souldew-<version>-linux-amd64.deb` and `dist/linux-unpacked/`. The [Linux workflow](../.github/workflows/linux.yml) builds both on `ubuntu-latest`. |
-| `node scripts/smoke-app.mjs dist/win-unpacked/souldew.exe` | Starts a built app with a throwaway profile, checks that its server answers, the page loads and the bundled Java runs the randomizer, then quits it. Refuses to run while something already listens on port 47390 (your installed souldew). Also takes `dist/linux-unpacked/souldew`, an `.AppImage`, or `--dev` for `npm run app` from the checkout – on a Linux machine without a screen under `xvfb-run -a`. |
+| `npm run dist:win` | On Windows: `scripts/fetch-jre.mjs x64` (Temurin JRE 17 for x64 into `tools/jre/win32-x64`) and electron-builder → `dist/routebound-<version>-win-x64-setup.exe` (NSIS, one click, per user, no admin rights) plus `dist/win-unpacked/`. Unsigned: there is no code-signing certificate (SmartScreen, see the README). |
+| `npm run dist:linux` | On Linux: `scripts/fetch-jre.mjs x64` (Temurin JRE 17 into `tools/jre/linux-x64`) and electron-builder → `dist/routebound-<version>-linux-x86_64.AppImage`, `dist/routebound-<version>-linux-amd64.deb` and `dist/linux-unpacked/`. The [Linux workflow](../.github/workflows/linux.yml) builds both on `ubuntu-latest`. |
+| `node scripts/smoke-app.mjs dist/win-unpacked/routebound.exe` | Starts a built app with a throwaway profile, checks that its server answers, the page loads and the bundled Java runs the randomizer, then quits it. Refuses to run while something already listens on port 47390 (your installed Routebound). Also takes `dist/linux-unpacked/routebound`, an `.AppImage`, or `--dev` for `npm run app` from the checkout – on a Linux machine without a screen under `xvfb-run -a`. |
 | `node scripts/build-icon-ico.mjs` | Rebuilds `build/icon.ico` (16–256 px) from `build/icon.png` – macOS only (uses `sips`); commit the result. |
 | `npm run release` | Sign and package an update (see below) |
 
@@ -46,13 +46,13 @@ session – the Electron main process registers those from the dialog's result, 
 
 **Platform differences in the code:** the window frame and the menu (`electron/main.mjs`: traffic lights vs. Windows' title bar buttons over the page vs. the Linux desktop's own frame; no visible menu bar on Windows and Linux, the shortcuts stay), the updater (`electron/updater.mjs`: swap the .app vs. run the NSIS installer vs. replace the AppImage), "Search my Mac / PC" (`server/lib/library.mjs` → `discoverCandidates`; on Linux also EmuDeck, RetroDECK, RetroArch and SD cards), the emulator downloads (`server/lib/emulator.mjs`; on Windows/Linux unpacked in JavaScript by `server/lib/archive.mjs` / `sevenzip.mjs`), and texts and shortcuts in the UI (`web/lib/platform.mjs`: `IS_MAC` / `IS_WIN` / `IS_LINUX`, `shortcut('Mod+B')` → ⌘B / Ctrl+B; `styles.css` `.platform-win32` / `.platform-linux`). The tests run on Ubuntu and Windows in CI; `test/windows.test.mjs` and `test/linux.test.mjs` check each platform's path rules on any OS.
 
-**Graphics backend and Chromium switches:** Settings › General › "Graphics backend" (Windows and Linux) is stored as `gpuBackend` in `config.json` and read by `electron/main.mjs` before the app is ready (`shared/gpu.mjs`): Windows `--use-angle=d3d11|vulkan|gl`, Linux `--use-gl=angle --use-angle=gl|vulkan`, "Automatic" sets nothing. A start with a chosen backend that never shows the window is remembered (`gpuStart`); after two of them in a row – or three GPU process crashes in one session – the next start uses "Automatic" again and the page says so once (`gpuFallback`). For experiments, `SOULDEW_CHROMIUM_FLAGS` takes any Chromium switches, space-separated as `name` or `name=value` (leading dashes optional, `use_angle` is read as `use-angle`); a backend chosen in Settings replaces the variable's `use-angle` / `use-gl`, "Automatic" leaves them alone. "Save diagnostics" lists the switches in effect, Chromium's GPU feature status and the graphics cards with their drivers.
+**Graphics backend and Chromium switches:** Settings › General › "Graphics backend" (Windows and Linux) is stored as `gpuBackend` in `config.json` and read by `electron/main.mjs` before the app is ready (`shared/gpu.mjs`): Windows `--use-angle=d3d11|vulkan|gl`, Linux `--use-gl=angle --use-angle=gl|vulkan`, "Automatic" sets nothing. A start with a chosen backend that never shows the window is remembered (`gpuStart`); after two of them in a row – or three GPU process crashes in one session – the next start uses "Automatic" again and the page says so once (`gpuFallback`). For experiments, `ROUTEBOUND_CHROMIUM_FLAGS` takes any Chromium switches, space-separated as `name` or `name=value` (leading dashes optional, `use_angle` is read as `use-angle`); a backend chosen in Settings replaces the variable's `use-angle` / `use-gl`, "Automatic" leaves them alone. "Save diagnostics" lists the switches in effect, Chromium's GPU feature status and the graphics cards with their drivers.
 
 ```sh
-SOULDEW_CHROMIUM_FLAGS="use_angle=vulkan ignore-gpu-blocklist" npm run app -- --user-data-dir=/tmp/souldew-gfx
+ROUTEBOUND_CHROMIUM_FLAGS="use_angle=vulkan ignore-gpu-blocklist" npm run app -- --user-data-dir=/tmp/routebound-gfx
 ```
 
-(PowerShell: `$env:SOULDEW_CHROMIUM_FLAGS="use_angle=vulkan"; npm run app -- --user-data-dir="$env:TEMP\souldew-gfx"`.)
+(PowerShell: `$env:ROUTEBOUND_CHROMIUM_FLAGS="use_angle=vulkan"; npm run app -- --user-data-dir="$env:TEMP\routebound-gfx"`.)
 
 New visible text always goes through `t('area.key', 'English default', { vars })`; then translate it for de/fr/es/it – `node scripts/extract-i18n.mjs` must end with "0 missing, 0 stale" for every language. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
@@ -83,7 +83,7 @@ node scripts/native-e2e.mjs <roms>              # the app UI: native player take
 
 Sources are cloned at their tags into `_ref/native/` (not in the repository). Two small patches are applied to them:
 `native/melonds-patch/` (melonDS's software renderer keeps the depth of the 3D frame on screen while asked) and
-`native/melonds-ds-patch/` (melonDS DS exports it as `souldew_depth`) – Shared World hides DS partners behind the map
+`native/melonds-ds-patch/` (melonDS DS exports it as `routebound_depth`) – Shared World hides DS partners behind the map
 with it (docs/MULTIPLAYER.md › 9). The DS core is built against the link host's melonDS checkout (the same pinned commit
 of the fork's branch melonDS DS fetches), so both carry the patch. The cores are built without OpenGL (the
 page draws the picture), the DS core with its Wi-Fi switched off at run time. `npm run dist` checks the folder
@@ -92,7 +92,7 @@ emulator. Windows and Linux: `.github/workflows/native.yml` (Ubuntu 22.04 for Li
 checked for foreign DLLs) feeds `release.yml`, `windows.yml` and `linux.yml`. macOS: `npm run dist` signs ad hoc without
 the hardened runtime; the release build (`npm run dist:mac-signed`, see "Releasing updates") signs with the Developer ID
 and the hardened runtime – the JIT's executable memory (MAP_JIT) then needs `com.apple.security.cs.allow-jit`, which
-`build/entitlements.mac.inherit.plist` gives every program souldew starts (Java, the hosts). The compilers get
+`build/entitlements.mac.inherit.plist` gives every program Routebound starts (Java, the hosts). The compilers get
 `-ffile-prefix-map` from both build scripts (`scripts/buildpaths.mjs`), so no binary carries the build machine's paths
 (the home folder holds the account name); `--check` refuses a part that does.
 
@@ -101,7 +101,7 @@ and the hardened runtime – the JIT's executable memory (MAP_JIT) then needs `c
 The run rule "Hard cap: no EXP at the cap" (`shared/rules.mjs` `hardCap`, only with the level caps on, never in Play
 together) holds a Pokémon at the cap inside the game itself. Writing the EXP back after a frame can't be airtight – the
 game adds the EXP and levels up in the same frame (the "grew to" message, a new move, an evolution have already started),
-so souldew changes the game's own level-100 checks in the fast player's copy of the ROM (never the file, the save or a
+so Routebound changes the game's own level-100 checks in the fast player's copy of the ROM (never the file, the save or a
 save state; `shared/live/hardcap.mjs`):
 
 - `Cmd_getexp` state 2 – `level == 100` → no EXP and no "gained EXP" message for that Pokémon (EXP Share holders, the
@@ -129,9 +129,9 @@ game holds goes into the doc (`hardcap:<slot>`): the team cards show "At cap –
 the game can't hold it.
 
 Not held (the rule shows the reason in the run strip): Gen 1/2 and DS games ('system'), the 3DS player and the browser
-player ('browser'), the souldew engine (beta) playing alone ('souldewEngine'), ROM hacks and unknown dumps ('rom'),
+player ('browser'), the Routebound engine (beta) playing alone ('routeboundEngine'), ROM hacks and unknown dumps ('rom'),
 retail dumps not proven yet ('version'),
-German Ruby/Sapphire (souldew can't read their badges: 'noBadges'), a game without caps ('noCaps'). The Day Care is
+German Ruby/Sapphire (Routebound can't read their badges: 'noBadges'), a game without caps ('noCaps'). The Day Care is
 outside the rule: a Pokémon left there gains EXP per step and levels when it is taken back (no level check of these) –
 the level-cap warning (Strict: a rule break) still sees it. External emulators (Azahar, a player's own emulator) can't be
 patched.
@@ -141,7 +141,7 @@ here boots from its save held at level 1) and every peer's link host writes the 
 (`linkhost --patch list|-` per seat, `backend_mgba.c` apply_patch – a list that isn't formed fails the seat, so no two
 peers run different games). The cap stays as the session began until it ends. A seat with a cap only links when every
 seat's build says `hardcap1` (an older link host would let that game level past it – other consoles); else the link
-stops with "update souldew".
+stops with "update Routebound".
 
 ```sh
 node --test test/hardcap.test.mjs test/linkhost.test.mjs     # the finder, the bytes, args/commands, the rule, linkhost --patch
@@ -179,7 +179,7 @@ state (`--make-free`), the link e2e – then its CRC into `HARDCAP_PROVEN`.
 
 ## Nintendo 3DS
 
-3DS games play in souldew's own player through a small native host (`native/ctr-host/ctrhost.c`) that runs Azahar's
+3DS games play in Routebound's own player through a small native host (`native/ctr-host/ctrhost.c`) that runs Azahar's
 libretro core with Vulkan, and `web/player3ds.html` / `web/lib/ctrplayer.mjs`, which offer the play view the same
 `window.__emu` API as the EmulatorJS player. `server/lib/ctr.mjs` starts the host and passes its messages through
 (`/api/ctr/*`). The host's messages (pictures, sound, memory – ~25 MB/s) reach the page over a WebSocket on
@@ -190,40 +190,40 @@ while the page is more than 2 MB behind, as TCP did for the HTTP stream. The HTT
 
 ```sh
 brew install cmake ninja spirv-tools vulkan-headers   # as Azahar's own CI
-npm run ctr                                           # host + Azahar 2126.2 core with the souldew patch + MoltenVK
+npm run ctr                                           # host + Azahar 2126.2 core with the routebound patch + MoltenVK
 node scripts/build-ctr.mjs --host-only                # only the host (after changing ctrhost.c)
 node scripts/build-ctr.mjs --src ../azahar            # reuse an Azahar checkout (with submodules)
 ```
 
 The core build takes a while (Azahar from source, `--target citra_libretro`). The patches in `native/azahar-patch/` are
-applied in name order. `native/azahar-patch/souldew-romfs.patch` logs every RomFS read the game makes (offset, length,
-which RomFS – a lock-free ring in `IVFCFile::Read`) and adds `souldew_romfs_reads`, `souldew_romfs_read` and
-`souldew_romfs_size`: ctrhost sends the reads to the page (message 9) and reads RomFS bytes for it (ROMREAD/ROMDATA), so
+applied in name order. `native/azahar-patch/routebound-romfs.patch` logs every RomFS read the game makes (offset, length,
+which RomFS – a lock-free ring in `IVFCFile::Read`) and adds `routebound_romfs_reads`, `routebound_romfs_read` and
+`routebound_romfs_size`: ctrhost sends the reads to the page (message 9) and reads RomFS bytes for it (ROMREAD/ROMDATA), so
 "music from the ROM" (`shared/ctr/rommusic.mjs`, `web/lib/rommusic.mjs`, `web/lib/romvoice.mjs`) knows which stream the
-game plays and where. `native/azahar-patch/souldew-sfx.patch` (`src/common/souldew_music.h`) recognises the DSP voices
+game plays and where. `native/azahar-patch/routebound-sfx.patch` (`src/common/routebound_music.h`) recognises the DSP voices
 that play the game's streamed music – the page names the stream files (MUSIC), the core fingerprints the game's reads
 of them and matches the bytes a voice starts playing (DSP-ADPCM; X/Y's AAC through the DSP's AAC decoder's output) – and,
 while the page asks (SFX) and the game fast-forwards, leaves them out of the frames it hands to the audio callback (the
-game's own DSP state and final mix stay as they are). `souldew_audio_frame_flags` says per DSP frame whether a new sound
+game's own DSP state and final mix stay as they are). `routebound_audio_frame_flags` says per DSP frame whether a new sound
 began (key-on) and whether the music was left out; ctrhost sends that sound as message 11 and the turbo mixer plays each
 sound at 1× over the ROM track (`web/lib/sfxplayer.mjs`). An unknown voice streaming queued buffers for half a second
-makes the core leave everything in (the page then plays no sound effects). `native/azahar-patch/souldew-state.patch`
-adds `souldew_state_begin`, `souldew_state_poll` and `souldew_state_take`: a save state stops the game only while its
+makes the core leave everything in (the page then plays no sound effects). `native/azahar-patch/routebound-state.patch`
+adds `routebound_state_begin`, `routebound_state_poll` and `routebound_state_take`: a save state stops the game only while its
 memory (~300 MB) is copied into one buffer, zstd and the header run on a thread, and ctrhost answers SAVE a few frames
 later (Azahar's own `retro_serialize_size` packs it between two frames: 0.4 s without sound on a Windows PC – every
 2 minutes, when the play view took its resume state). The play view also takes that state at a quiet moment of the
-game's sound (`quietMoment` in `web/lib/ctrplayer.mjs`). `native/azahar-patch/souldew-memory.patch`
-adds `souldew_read_memory`, `souldew_write_memory` and `souldew_title_id` to the core: the libretro memory map only has
+game's sound (`quietMoment` in `web/lib/ctrplayer.mjs`). `native/azahar-patch/routebound-memory.patch`
+adds `routebound_read_memory`, `routebound_write_memory` and `routebound_title_id` to the core: the libretro memory map only has
 what exists when the game loads, not the heaps where the Pokémon games keep their party, so without the patch the game
-runs but has no live data (the status says `liveMemory: false`). `souldew_write_memory` is the Rare Candy cheat's
+runs but has no live data (the status says `liveMemory: false`). `routebound_write_memory` is the Rare Candy cheat's
 write – through the core's own page table, only into the game's heaps (a core without it falls back to ctrhost's page
-scan). `native/azahar-patch/souldew-without-keys.patch` builds the core without keys: Azahar 2126.2 compiles an
+scan). `native/azahar-patch/routebound-without-keys.patch` builds the core without keys: Azahar 2126.2 compiles an
 obfuscated blob of the console's AES keys in by default (`ENABLE_BUILTIN_KEYBLOB`); the patch turns that off and adds
-`SOULDEW_NO_KEYS` (on), which also stops the core reading an `aes_keys.txt` – every key slot stays empty, souldew plays
+`ROUTEBOUND_NO_KEYS` (on), which also stops the core reading an `aes_keys.txt` – every key slot stays empty, Routebound plays
 decrypted games only and decrypts nothing. `build-ctr.mjs` and `ctr.yml` pass `-DENABLE_BUILTIN_KEYBLOB=OFF
--DSOULDEW_NO_KEYS=ON` as well, and `build-ctr.mjs --check` fails on a core that still holds the blob
+-DROUTEBOUND_NO_KEYS=ON` as well, and `build-ctr.mjs --check` fails on a core that still holds the blob
 (`scripts/ctrkeys.mjs` – it knows the blob only by a hash of its first bytes). MoltenVK comes from Azahar's macOS release. `npm run dist` checks the
-folder (`build-ctr.mjs --check`) and stops when it's incomplete, its core holds Azahar's key blob or its core is out of date (`SOULDEW_CORE` names and
+folder (`build-ctr.mjs --check`) and stops when it's incomplete, its core holds Azahar's key blob or its core is out of date (`ROUTEBOUND_CORE` names and
 hashes the patches it was built with – a patch added or changed since means `npm run ctr` again); `SLS_NO_3DS=1 npm run dist` builds without it – 3DS
 games then open in the Azahar app.
 
@@ -243,7 +243,7 @@ UPR loads but can't randomize (a ROM hack or release whose data isn't where UPR 
 `reason: 'randoCrash'` and the wizard turns the randomizer off with that reason; a build that fails anyway answers
 `randoFailed` with only the Java exception's class name (`randomizerError`), the bridge's output stays in the server log.
 
-**TM compatibility follows the TM moves** (`@tmsFollowMoves`, #81 – souldew's own option, not UPR's): UPR keeps a random
+**TM compatibility follows the TM moves** (`@tmsFollowMoves`, #81 – Routebound's own option, not UPR's): UPR keeps a random
 TM's compatibility tied to its slot. With the option on, `SoulLinkBridge` loads the game through its handler subclass
 (Gen 1–3 and 6–7 `FollowGenN`, Gen 4/5 the `SafeGen4/5RomHandler`; without it the load is unchanged), `TmFollow.snapshot`
 reads every Pokémon's original TM/HM, tutor and level-up moves (with those of its pre-evolutions) before UPR runs, and
@@ -258,10 +258,10 @@ writes their compatibility to the personal-data file of their number, not their 
 **Randomizing 3DS games** uses the same bundled UPR ZX 4.6.1 jar and `SoulLinkBridge` as Gen 1–5 – UPR's own
 Gen6/Gen7RomHandler (`server/lib/ctrrando.mjs`, the 3DS branch of `server/lib/build.mjs`). Input: a decrypted `.3ds`/
 `.cci`/`.cxi`/`.cia` (UPR reads the game's NCCH; an encrypted one ends with `@@CODE "encrypted"` → `ctrEncrypted` –
-souldew has no keys and decrypts nothing). Output: one rebuilt, self-contained `.cxi` per world in the run folder (no
+Routebound has no keys and decrypts nothing). Output: one rebuilt, self-contained `.cxi` per world in the run folder (no
 LayeredFS mod folder), hashed with a stream and compared on a join like any ROM; a shared seed builds once and hard-links
 the others. The bridge runs with `-Xmx4608m` (UPR ZX's launcher value; Sun runs out below ~2 GB) and
-`-Dsouldew.upr.root=<cache>/upr-3ds/<id>`: the patched `SysConstants` ahead of the jar moves UPR's `tmp_<game>` folder
+`-Droutebound.upr.root=<cache>/upr-3ds/<id>`: the patched `SysConstants` ahead of the jar moves UPR's `tmp_<game>` folder
 out of the app (Gen 1–5 runs get `<cache>/upr-work/<id>` the same way – two runs on one game, the wizard's check during a
 build, no longer take each other's unpacked files). UPR writes the `.cxi` with
 `RandomAccessFile("rw")`, which doesn't truncate, so the build always deletes the target first (it may be a hard link
@@ -274,32 +274,32 @@ randomized game never gets its update in the player either (Azahar runs an insta
 the randomization).
 
 **3DS game updates** (title ID 0004000E + the game's low half, usually a `.cia`; a bare NCCH `.cxi`/`.3ds` works too):
-the library lists them in `ctrUpdates`, never as games, and puts the newest one souldew can install on its game
+the library lists them in `ctrUpdates`, never as games, and puts the newest one Routebound can install on its game
 (`rom.update`; `shared/ctr/update.mjs` `pickUpdate`) – an update added before its game waits for it. "Remove" in the
-game's details deletes souldew's copy in the library folder or marks a file in an included folder
+game's details deletes Routebound's copy in the library folder or marks a file in an included folder
 (`config.ctrUpdatesDetached`). The core finds an installed update on the emulated SD card of the save folder ctrhost
 points it at (`<save>/Azahar/sdmc/Nintendo 3DS/<id0>/<id1>/title/0004000e/<low>/content/` – the smallest `.tmd` there and
 the `.app` its first content record names), so `POST /api/ctr/start` installs it there before the host starts
 (`server/lib/ctrupdate.mjs`): the update file is unpacked once into `<data>/ctr/updates/<stamp>/` (the CIA's TMD and
-each content as it is – what Azahar's own "Install CIA" writes for a decrypted CIA; a bare NCCH gets a TMD souldew
-writes) and hard-linked (copied where links fail) into the save folder, with `souldew-update.json` saying which update
-it is; a save folder whose game has no update in the library any more loses the one souldew put there. Encrypted
-updates (title-key content or NCCH crypto) are refused – souldew has no keys. The start's answer carries `update`
+each content as it is – what Azahar's own "Install CIA" writes for a decrypted CIA; a bare NCCH gets a TMD Routebound
+writes) and hard-linked (copied where links fail) into the save folder, with `routebound-update.json` saying which update
+it is; a save folder whose game has no update in the library any more loses the one Routebound put there. Encrypted
+updates (title-key content or NCCH crypto) are refused – Routebound has no keys. The start's answer carries `update`
 (`versionText`, `gameVersion`, `tracking` – `older` for an update before the latest, whose addresses the live data
 doesn't know) for the play view. The external Azahar app is unchanged: there the player installs the update with
 File › Install CIA.
 
 Notes: New 3DS mode is on (the core's default; a savestate from Old 3DS mode would crash the core, so the play view
 stores states as core `azahar-n3ds` and refuses others). The host exits with `_exit` – the core's unload crashes.
-`CTRHOST_DEBUG=1` logs the input it reads; `ctrhost --bench N --dump` runs a game without souldew;
+`CTRHOST_DEBUG=1` logs the input it reads; `ctrhost --bench N --dump` runs a game without Routebound;
 `--renderer vulkan|compat|software` (or `CTRHOST_RENDERER`) picks how the core draws – Settings › Emulators › "3DS
 renderer", "Automatic" steps down by itself (server/lib/ctrrenderer.mjs). Windows and Linux
 are built by CI only (see above). Research notes: [research/azahar.md](../research/azahar.md).
 
 ## Live runs ("Share to Discord")
 
-A player links souldew to their Discord account once (Settings › Discord › "Live runs", with the code from `/live connect`)
-and can then post a card of a death or a wipe to `#live-runs` on the souldew Discord – a won run becomes its own post in
+A player links Routebound to their Discord account once (Settings › Discord › "Live runs", with the code from `/live connect`)
+and can then post a card of a death or a wipe to `#live-runs` on the Routebound Discord – a won run becomes its own post in
 the public `#hall-of-fame` forum ("Post to the Hall of Fame" in the run-won notice and the board; the bot picks the
 channel by `kind: 'victory'`, titles the post from the meta and tags it from `mode` and the optional `gen`, `hack`,
 `randomized`). The bot is a separate
@@ -314,33 +314,33 @@ Cloudflare Worker; its contract (v1) is: `POST /live/link` (code → token), `GE
 | `web/lib/livecard.mjs` | Paints the card on a canvas: the app's fonts, colours, app mark and sprites |
 | `web/views/liveshare.mjs` | The "Share to Discord" button (death notice, graveyard, a wipe's notice), "Post to the Hall of Fame" with the card's preview (run-won notice, board banner) and the Settings block |
 
-**No secrets in the app.** souldew is open source: it ships no key, token, password or signing secret – only the bot's
-public address (`LIVE_RUNS_URL`, `https://api.souldew.app`; when that gives no answer at all – some DNS filters don't
-know it, others block `*.workers.dev` – the same request goes to the bot's workers.dev address,
-`LIVE_RUNS_FALLBACK_URL`). Each player's token comes from linking and is kept in `live-runs.json` in the data folder
+**No secrets in the app.** Routebound is open source: it ships no key, token, password or signing secret – only the bot's
+public address (`live` in `server/lib/hosted.mjs` – empty in Routebound, so Live runs stay off; when that gives no
+answer at all – some DNS filters don't know it, others block `*.workers.dev` – the same request goes to the bot's
+second address, `liveFallback`). Each player's token comes from linking and is kept in `live-runs.json` in the data folder
 (file mode 0600; in development `runs/live-runs.json`), never in `config.json`, a run folder, a run pack, diagnostics, a
 log line or anything the page can read. Requests to the bot never follow redirects. `test/secrets.test.mjs` scans the
 app, the scripts and the tests for anything that looks like a credential.
 
 | Command | Purpose |
 |---|---|
-| `ROUTEBOUND_LIVE_URL=http://127.0.0.1:8787 npm run app -- --user-data-dir=/tmp/souldew-live` | Against a local bot (`wrangler dev`) or a mock – https anywhere, plain http only on this computer |
+| `ROUTEBOUND_LIVE_URL=http://127.0.0.1:8787 npm run app -- --user-data-dir=/tmp/routebound-live` | Against a local bot (`wrangler dev`) or a mock – https anywhere, plain http only on this computer |
 | `npx electron scripts/render-live-cards.mjs <out folder> [--lang de]` | Paints the cards of `test/fixtures/livecards.mjs` (SoulLink of 2, 3 and 4, solo Nuzlocke; death, wipe, victory) with a throwaway data folder |
 
 ## Releasing updates
 
-The app checks `https://github.com/souldewapp/souldew/releases/latest/download/latest.json` at start and every four hours (also via **Settings › About › Check for updates**). One feed serves every platform: the macOS DMG at the top level (all that souldew ≤ 2.0 reads), the Windows installer under `assets["win32-x64"]` and the Linux AppImage under `assets["linux-x64"]` (each `{ name, url, sha256, size }`). Older apps ignore `assets` (2.0) or the keys they don't know (2.1 drops `linux-x64`), and the signature covers every field, so they accept the new feed unchanged (proven in `test/update.test.mjs` and `test/linux.test.mjs` with the released code in `test/fixtures/update-2.0.0/` and `update-2.1.0/`). The .deb is uploaded to the release but isn't in the feed. The Intel Mac DMG (since 3.0.1) is `assets["darwin-x64"]`: an Intel app updates only from that entry – a release without it is no update for Intel Macs, never the top-level arm64 DMG – while Apple Silicon apps (3.0.1 included, `test/fixtures/update-3.0.1/`) keep reading the top level. `npm run release` picks up `dist/souldew-<version>-x64.dmg` (or `--dmg-x64 path`; `--no-mac-x64` silences the warning when there is none).
+The app checks `https://github.com/zachroberts8668/routebound/releases/latest/download/latest.json` at start and every four hours (also via **Settings › About › Check for updates**). One feed serves every platform: the macOS DMG at the top level (all that Routebound ≤ 2.0 reads), the Windows installer under `assets["win32-x64"]` and the Linux AppImage under `assets["linux-x64"]` (each `{ name, url, sha256, size }`). Older apps ignore `assets` (2.0) or the keys they don't know (2.1 drops `linux-x64`), and the signature covers every field, so they accept the new feed unchanged (proven in `test/update.test.mjs` and `test/linux.test.mjs` with the released code in `test/fixtures/update-2.0.0/` and `update-2.1.0/`). The .deb is uploaded to the release but isn't in the feed. The Intel Mac DMG (since 3.0.1) is `assets["darwin-x64"]`: an Intel app updates only from that entry – a release without it is no update for Intel Macs, never the top-level arm64 DMG – while Apple Silicon apps (3.0.1 included, `test/fixtures/update-3.0.1/`) keep reading the top level. `npm run release` picks up `dist/routebound-<version>-x64.dmg` (or `--dmg-x64 path`; `--no-mac-x64` silences the warning when there is none).
 
 - **macOS:** downloads the DMG, verifies the feed's signature, size and SHA-256, puts the new app next to the old one and swaps them on restart.
-- **Linux (AppImage):** downloads `souldew-<version>-linux-x86_64.AppImage` into the folder of the running AppImage (`$APPIMAGE`, trusted only while the app runs from inside its mount `$APPDIR`) as a hidden `.<name>.update`, verifies signature, size and SHA-256 (again before "Restart now"), makes it executable and on restart – or when the app quits after "Later" – renames it over the old file and starts it. The file keeps its name and path, even when that name carries the old version number, so desktop entries and Steam shortcuts keep working. `minVersion` doesn't apply. A folder the user can't write to gets the verified AppImage in Downloads instead (shown in the file manager); a .deb install, an unpacked build and `npm run app` get the download page.
-- **Windows:** downloads `souldew-<version>-win-x64-setup.exe`, verifies signature, size and SHA-256 (again right before running it) and runs it silently once the app is really quitting (`will-quit` – after the unsaved-progress question can no longer keep the game open): on "Restart now" with `/S --updated --force-run` (it waits for souldew to close, replaces it and starts the new version), after "Later" on the next quit without `--force-run`. `minVersion` doesn't apply on Windows – the installer updates any version. A copy that wasn't installed with the installer (e.g. `win-unpacked`) gets the verified installer shown in Explorer instead.
+- **Linux (AppImage):** downloads `routebound-<version>-linux-x86_64.AppImage` into the folder of the running AppImage (`$APPIMAGE`, trusted only while the app runs from inside its mount `$APPDIR`) as a hidden `.<name>.update`, verifies signature, size and SHA-256 (again before "Restart now"), makes it executable and on restart – or when the app quits after "Later" – renames it over the old file and starts it. The file keeps its name and path, even when that name carries the old version number, so desktop entries and Steam shortcuts keep working. `minVersion` doesn't apply. A folder the user can't write to gets the verified AppImage in Downloads instead (shown in the file manager); a .deb install, an unpacked build and `npm run app` get the download page.
+- **Windows:** downloads `routebound-<version>-win-x64-setup.exe`, verifies signature, size and SHA-256 (again right before running it) and runs it silently once the app is really quitting (`will-quit` – after the unsaved-progress question can no longer keep the game open): on "Restart now" with `/S --updated --force-run` (it waits for Routebound to close, replaces it and starts the new version), after "Later" on the next quit without `--force-run`. `minVersion` doesn't apply on Windows – the installer updates any version. A copy that wasn't installed with the installer (e.g. `win-unpacked`) gets the verified installer shown in Explorer instead.
 
 Your data stays untouched on both.
 
 **One-time setup** (already done for this repository: `updates.repo` and `updates.publicKey` are in `package.json`):
 
 1. The repository must be **public** – release files have to be downloadable without login.
-2. The signing key was created with `npm run release -- --init-key`: the private key lives in `~/.config/soullink-studio/release-key.pem`, its public half is `updates.publicKey`. **Back the key up and never commit or share it** – without it you can't publish updates the apps accept.
+2. The signing key was created with `npm run release -- --init-key`: the private key lives in `~/.config/routebound/release-key.pem`, its public half is `updates.publicKey`. **Back the key up and never commit or share it** – without it you can't publish updates the apps accept.
 3. Add the key's contents as the repository secret `SLS_RELEASE_KEY` (Settings › Secrets and variables › Actions) so GitHub Actions can sign releases.
 
 **Publishing a version** – with GitHub Actions ([`.github/workflows/release.yml`](../.github/workflows/release.yml)):
@@ -355,7 +355,7 @@ Your data stays untouched on both.
      npm run dist:mac-signed                                             # the DMG: Developer ID, notarized, stapled
      gh release download v2.1.0 --pattern '*-win-x64-setup.exe' --pattern '*-linux-*' --dir dist   # what the workflow built
      npm run release                                                     # signs one latest.json for all three
-     gh release upload v2.1.0 dist/release-2.1.0/souldew-2.1.0-arm64.dmg dist/release-2.1.0/latest.json
+     gh release upload v2.1.0 dist/release-2.1.0/routebound-2.1.0-arm64.dmg dist/release-2.1.0/latest.json
      gh release edit v2.1.0 --draft=false --latest
      ```
 
@@ -364,18 +364,18 @@ like `npm run dist`, but signs the app and every program and library in it (the 
 host, the 3DS player, their cores) with the Developer ID Application certificate and the hardened runtime
 (`build/entitlements.mac.plist`, `build/entitlements.mac.inherit.plist`), has Apple notarize the app (staple it), puts it
 into the DMG and signs, notarizes and staples that too. Then it checks everything: `codesign --verify --deep --strict`,
-every Mach-O file with the Team ID, the hardened runtime and a timestamp, the entitlements of the programs souldew
+every Mach-O file with the Team ID, the hardened runtime and a timestamp, the entitlements of the programs Routebound
 starts, `spctl`, `stapler validate`, `java -version` from inside the bundle, and the app started hidden with a scratch
 profile (its server, the Java check; with `--roms <folder with a GBA and a DS game>` the randomizer on the GBA game and
-both games in the fast player). It needs, outside the repository: `~/.souldew-keys/developer-id.p12` and its
-`.p12.pass` (or `SLS_DEVID_P12` / `SLS_DEVID_PASS_FILE`) and a notarytool keychain profile `souldew` for team
-VWQM7SSK3D (`xcrun notarytool store-credentials souldew --apple-id … --team-id VWQM7SSK3D`, or `SLS_NOTARY_PROFILE`).
+both games in the fast player). It needs, outside the repository: `~/.routebound-keys/developer-id.p12` and its
+`.p12.pass` (or `SLS_DEVID_P12` / `SLS_DEVID_PASS_FILE`) and a notarytool keychain profile `routebound` for team
+VWQM7SSK3D (`xcrun notarytool store-credentials routebound --apple-id … --team-id VWQM7SSK3D`, or `SLS_NOTARY_PROFILE`).
 The certificate is imported into a keychain of its own for the build (random password, its key open to codesign, put in
 front of the keychain search list for the build and deleted afterwards – the list is restored), so no keychain dialog
 comes up; the certificate's name never appears in the output. `--out <dir>` builds
-elsewhere (a dry run), `--no-notarize` only signs, `--verify <souldew.app> [--dmg file] [--roms dir]` only checks. If
+elsewhere (a dry run), `--no-notarize` only signs, `--verify <Routebound.app> [--dmg file] [--roms dir]` only checks. If
 `native/` changed since the parts in `tools/` were built, rebuild them first (`npm run native`, `npm run ctr`).
-**Intel Macs** (`--arch x64` → `dist/souldew-<version>-x64.dmg`): the same build from the parts in `tools/*/darwin-x64`,
+**Intel Macs** (`--arch x64` → `dist/routebound-<version>-x64.dmg`): the same build from the parts in `tools/*/darwin-x64`,
 cross-built on the Apple Silicon Mac – `node scripts/fetch-jre.mjs x64`, `node scripts/build-native.mjs --platform
 darwin-x64`, `node scripts/build-ctr.mjs --platform darwin-x64` (Azahar's core like its own CI; MoltenVK thinned to
 x86_64). The checks run the app under Rosetta and refuse any Mach-O file with arm64 code in it; `npm run dist:x64` is the
@@ -404,9 +404,9 @@ The Electron shell (`electron/`) starts the local server (`server/`) in the same
 | `shared/streamapi.mjs`, `server/lib/streamapi.mjs` | The open stream API `/api/v1` ([docs/STREAM_API.md](STREAM_API.md)): state, events, sprites, access rules |
 | `shared/coffee.mjs`, `shared/legendaries.mjs`, `shared/qr.mjs` | The coffee pop-up on legendary encounters: rules, jokes (5 languages), legendary list, QR code |
 | `server/lib/build.mjs` | Building runs (patch, randomizer, one ROM per player) |
-| `tools/upr/`, `tools/upr-bridge/` | Universal Pokémon Randomizer ZX and souldew's Java helper for it |
+| `tools/upr/`, `tools/upr-bridge/` | Universal Pokémon Randomizer ZX and Routebound's Java helper for it |
 | `research/` | Notes and data gathered while building the trackers |
 | `build/` | App icon (`icon.icns` macOS, `icon.ico` Windows), DMG background and the README graphics (`build/readme/art.html` → `node scripts/render-readme-art.mjs` → `docs/media/`) |
 | `test/` | `node --test` suites |
 
-**Compatibility note:** the app was called "SoulLink Studio" before. Protocol identifiers keep that name on purpose so different versions can still play together: the sync app ID `soullink-studio-v1`, the invite-code salt `soullink-studio/invite-code@1`, the run-pack format `soullink-studio/run-pack@1`, the data folder `~/Library/Application Support/SoulLink Studio` (Windows: `%APPDATA%\SoulLink Studio`, Linux: `~/.config/SoulLink Studio`) and the release-key path `~/.config/soullink-studio/` (on Windows the same path under your user folder). Don't rename them.
+**Compatibility note:** these protocol identifiers let different Routebound versions play together and find their data: the sync app ID `routebound-v1`, the invite-code salt `routebound/invite-code@1`, the run-pack format `routebound/run-pack@1`, the data folder `~/Library/Application Support/Routebound` (Windows: `%APPDATA%\Routebound`, Linux: `~/.config/Routebound`) and the release-key path `~/.config/routebound/` (on Windows the same path under your user folder). Don't rename them. They differ from the forked app's own, so Routebound doesn't join its rooms or read its invites and run packs.

@@ -56,7 +56,7 @@ test('the RomFS of a .3ds, a .cxi and a .cia: every file with its place from lev
   const cia = ciaAround(ncch);
   assert.ok(ncchOffset(reader(cia)) > 0);
   assert.deepEqual(romfsOfFile(reader(cia)).files, a.files);
-  // encrypted contents: no RomFS (souldew decrypts nothing)
+  // encrypted contents: no RomFS (Routebound decrypts nothing)
   const enc = cci.slice();
   enc[0x4000 + 0x18f] = 0;
   assert.equal(romfsOfFile(reader(enc)), null);
@@ -631,7 +631,7 @@ test('the page reads tables, headers and the track through the core and hands th
 });
 
 // ---- the core's read log (C++, from the Azahar patch) ---------------------------------------------------------------
-const patch = readFileSync(new URL('../native/azahar-patch/souldew-romfs.patch', import.meta.url), 'utf8');
+const patch = readFileSync(new URL('../native/azahar-patch/routebound-romfs.patch', import.meta.url), 'utf8');
 /** A file the patch adds, as it will be in the Azahar tree. */
 function addedFile(name) {
   const at = patch.indexOf(`+++ b/${name}`);
@@ -649,7 +649,7 @@ const cxx = ['c++', 'g++', 'clang++'].find((c) => spawnSync(c, ['--version']).st
 test('the core\'s RomFS read log: many writers, one reader, nothing torn, overflow drops the oldest', { skip: !cxx && 'no C++ compiler' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'sls-ring-'));
   try {
-    writeFileSync(join(dir, 'souldew_romfs_ring.h'), addedFile('src/core/file_sys/souldew_romfs_ring.h'));
+    writeFileSync(join(dir, 'routebound_romfs_ring.h'), addedFile('src/core/file_sys/routebound_romfs_ring.h'));
     writeFileSync(join(dir, 'ring_test.cpp'), `
 #include <atomic>
 #include <chrono>
@@ -673,14 +673,14 @@ static bool reached(int step) {
   }
   return true;
 }
-#define SOULDEW_ROMFS_RING_PAUSE(step) pauseAt(step)
-#include "souldew_romfs_ring.h"
-using SouldewRomfs::Read;
+#define ROUTEBOUND_ROMFS_RING_PAUSE(step) pauseAt(step)
+#include "routebound_romfs_ring.h"
+using RouteboundRomfs::Read;
 int main() {
   {
     // serial 0 is held up after its offset; serials 1–4 are written meanwhile, and 4 lands in 0's slot; serial 0 then
     // writes its length and tag – the reader must never hand out a read made of two writers' halves
-    static SouldewRomfs::Ring<4> r;
+    static RouteboundRomfs::Ring<4> r;
     std::thread slow([] { held = true; r.Push(0xA0, 0xA1, 1); });
     if (!reached(1)) { slow.join(); printf("no pause point in Push\\n"); return 1; }
     for (uint64_t i = 1; i <= 4; i++) r.Push(0xB0 + i, 0xB0 + (uint32_t)i, 2);
@@ -698,7 +698,7 @@ int main() {
     if (r.Drain(out, 8) != 1 || out[0].serial != 5) { printf("after the held-up write\\n"); return 1; }
   }
   {
-    SouldewRomfs::Ring<256> r;
+    RouteboundRomfs::Ring<256> r;
     for (uint64_t i = 0; i < 1000; i++) r.Push(i * 7, (uint32_t)i, 3);
     Read out[300];
     uint32_t n = r.Drain(out, 300);
@@ -709,7 +709,7 @@ int main() {
     if (r.Drain(out, 1) != 1 || out[0].serial != 1000) return 1;
   }
   {
-    static SouldewRomfs::Ring<256> r;
+    static RouteboundRomfs::Ring<256> r;
     const int P = 4;
     const uint64_t M = 200000;
     std::atomic<int> done{0};
@@ -764,12 +764,12 @@ int main() {
 });
 
 test('the patch: IVFCFile::Read notes every game read, the core exports the calls (Windows: RETRO_API, macOS: .def)', () => {
-  assert.match(patch, /^\+ {4}Souldew::Note\(romfs_file, offset, length\); \/\/ \(souldew\)$/m);
-  for (const s of ['souldew_romfs_reads(uint64_t* out, uint32_t max)', 'souldew_romfs_read(uint32_t tag, uint64_t offset, void* out, uint32_t size)', 'souldew_romfs_size(uint32_t tag)']) assert.ok(new RegExp(`^\\+RETRO_API uint\\d+_t ${s.replace(/[()*]/g, '\\$&')}`, 'm').test(patch), s);
-  for (const s of ['_souldew_romfs_read', '_souldew_romfs_reads', '_souldew_romfs_size']) assert.match(patch, new RegExp(`^\\+${s}$`, 'm'));
+  assert.match(patch, /^\+ {4}Routebound::Note\(romfs_file, offset, length\); \/\/ \(routebound\)$/m);
+  for (const s of ['routebound_romfs_reads(uint64_t* out, uint32_t max)', 'routebound_romfs_read(uint32_t tag, uint64_t offset, void* out, uint32_t size)', 'routebound_romfs_size(uint32_t tag)']) assert.ok(new RegExp(`^\\+RETRO_API uint\\d+_t ${s.replace(/[()*]/g, '\\$&')}`, 'm').test(patch), s);
+  for (const s of ['_routebound_romfs_read', '_routebound_romfs_reads', '_routebound_romfs_size']) assert.match(patch, new RegExp(`^\\+${s}$`, 'm'));
   assert.match(patch, /thread_local bool own_read/); // (its own reads aren't the game's)
   const host = readFileSync(new URL('../native/ctr-host/ctrhost.c', import.meta.url), 'utf8');
-  for (const s of ['souldew_romfs_reads', 'souldew_romfs_read', 'souldew_romfs_size']) assert.match(host, new RegExp(`${s} = dlsym\\(lib, "${s}"\\)`));
+  for (const s of ['routebound_romfs_reads', 'routebound_romfs_read', 'routebound_romfs_size']) assert.match(host, new RegExp(`${s} = dlsym\\(lib, "${s}"\\)`));
   assert.match(host, /send_msg\(9, romfs_buf, 16 \+ romfs_n \* 32\)/);
   assert.match(host, /case 10: \/\/ ROMREAD/);
   // sent before the frame's sound (the page lines the music up with it)
@@ -777,7 +777,7 @@ test('the patch: IVFCFile::Read notes every game read, the core exports the call
   // the CI builds the Windows and Linux core with every patch and checks the exports
   const ci = readFileSync(new URL('../.github/workflows/ctr.yml', import.meta.url), 'utf8');
   assert.match(ci, /for p in native\/azahar-patch\/\*\.patch/);
-  assert.match(ci, /souldew_romfs_reads souldew_romfs_read souldew_romfs_size/);
+  assert.match(ci, /routebound_romfs_reads routebound_romfs_read routebound_romfs_size/);
 });
 
 test('the server takes ROMREAD only with its exact size and a sane length', async () => {

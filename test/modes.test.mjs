@@ -97,7 +97,7 @@ test('older apps: a run with a mode travels as run pack @6 ("update to 3.1.0"), 
   assert.deepEqual(packFormatOf({ mode: 'nuzlocke', rules: { tightCaps: true } }), { format: PACK_FORMAT_MODES, minVersion: '3.1.0' });
   assert.deepEqual(packFormatOf({ mode: 'soullink', rules: { lives: 4 } }), { format: PACK_FORMAT }, 'lives alone: as before');
   assert.deepEqual(packFormatOf({ mode: 'soullink', rules: { startAtBalls: true } }).format, PACK_FORMAT_TMS, 'as before');
-  assert.equal(packFormatOf({ mode: 'together', rules: { roulette: true } }).format, 'soullink-studio/run-pack@5', 'Play together: no modes');
+  assert.equal(packFormatOf({ mode: 'together', rules: { roulette: true } }).format, 'routebound/run-pack@5', 'Play together: no modes');
   assert.ok(PACK_FORMATS.includes(PACK_FORMAT_MODES));
   assert.deepEqual(CODE_FORMATS, PACK_FORMATS, 'the code invite reads the same formats');
   // a 3.0 app (formats @1–@5) calls an @6 pack newer – it says to update instead of building another game

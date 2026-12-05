@@ -40,7 +40,7 @@ export function cleanText(v, max = MAX_TEXT) {
 }
 
 /** A stand-in for the run in Discord's party (never the run's id itself): a short hash. */
-export const partyId = (run) => `souldew-${createHash('sha256').update(`souldew-party:${run}`).digest('hex').slice(0, 16)}`;
+export const partyId = (run) => `routebound-${createHash('sha256').update(`routebound-party:${run}`).digest('hex').slice(0, 16)}`;
 
 /**
  * The page's report → the Discord activity, or null (nothing to show / not a report).
@@ -58,7 +58,7 @@ export function activityFromReport(report, { now = Date.now(), art = ART_BASE, w
   if (Number.isFinite(start) && start <= now + 60_000 && start >= now - 7 * 86_400_000) a.timestamps = { start: Math.floor(start) };
   // the pictures and the button only from this server's own addresses – never from the page
   if (art) {
-    a.assets = { large_image: `${art}${LARGE_ART}`, large_text: 'souldew' };
+    a.assets = { large_image: `${art}${LARGE_ART}`, large_text: 'Routebound' };
     const small = typeof report.small === 'string' && Object.hasOwn(SMALL_ART, report.small) ? report.small
       : typeof report.system === 'string' && Object.hasOwn(SMALL_ART, report.system) ? report.system : null;
     if (small) {
@@ -72,7 +72,7 @@ export function activityFromReport(report, { now = Date.now(), art = ART_BASE, w
   if (run && Number.isInteger(size) && Number.isInteger(max) && max >= 2 && max <= 4 && size >= 1 && size <= max) {
     a.party = { id: partyId(run), size: [size, max] };
   }
-  if (web) a.buttons = [{ label: cleanText(report.button, MAX_BUTTON) || 'Get souldew', url: web }];
+  if (web) a.buttons = [{ label: cleanText(report.button, MAX_BUTTON) || 'Get Routebound', url: web }];
   a.instance = false;
   return a;
 }
@@ -83,9 +83,9 @@ export function activityFromReport(report, { now = Date.now(), art = ART_BASE, w
  * `clientId`: the Discord application ('' → off). `ipc` / `timers` / `now` / `art` / `web` are for the tests.
  */
 export function createDiscordActivity({ enabled = () => true, allowed = true, clientId = DISCORD_CLIENT_ID, ipc = null, env = process.env, timers = globalThis, now = Date.now, art = ART_BASE, web = WEB_URL } = {}) {
-  // no Discord application, not `allowed` (a server started by a test or a script) or SOULDEW_NO_DISCORD=1: the
+  // no Discord application, not `allowed` (a server started by a test or a script) or ROUTEBOUND_NO_DISCORD=1: the
   // Discord app is never touched, and nothing is shown
-  const off = !clientId || !allowed || env.SOULDEW_NO_DISCORD === '1';
+  const off = !clientId || !allowed || env.ROUTEBOUND_NO_DISCORD === '1';
   let client = off ? null : ipc;
   let quiet = null;
   const getClient = () => {

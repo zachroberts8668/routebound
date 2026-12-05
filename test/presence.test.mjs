@@ -11,7 +11,7 @@ import { presenceLoop, presenceSystem, presenceBody } from '../web/lib/presence.
 import { createPresence, presenceOf } from '../server/lib/presence.mjs';
 import { CONFIG_PATH } from '../server/lib/paths.mjs';
 
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-presence-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-presence-'));
 process.env.SLS_DATA_DIR = DATA;
 const USAGE_FILE = join(dirname(CONFIG_PATH), 'usage.json');
 
@@ -64,7 +64,7 @@ test('page: another game or mode restarts the beat; unknown systems are not coun
   loop.set({ system: 'gba', mode: 'soullink' });
   loop.set({ system: 'nds', mode: 'solo' });
   assert.deepEqual(sent, [{ system: 'gba', mode: 'soullink' }, { system: 'nds', mode: 'solo' }]);
-  loop.set({ system: 'n64', mode: 'solo' }); // not a souldew system → treated as nothing running
+  loop.set({ system: 'n64', mode: 'solo' }); // not a Routebound system → treated as nothing running
   assert.deepEqual(sent.at(-1), null);
   assert.equal(presenceSystem('3ds'), '3ds');
   assert.equal(presenceSystem('psx'), null);

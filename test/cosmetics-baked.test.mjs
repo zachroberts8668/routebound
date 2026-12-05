@@ -1,6 +1,6 @@
 // Baked avatar frames (web/lib/cosmetics/frames/bake.mjs): a recipe's code layers evaluated offline into plain data, so a
 // client that runs no downloaded code (the iPhone app) draws the very same pixels. Proves pixel equality for every layer
-// kind that carries code, the free frames and – when the design sources are next to the checkout – every souldew+ frame,
+// kind that carries code, the free frames and – when the design sources are next to the checkout – every Routebound+ frame,
 // at every size class, every frame of the loop, the still and the intro; and that a client keeps only plain, well-formed
 // data.
 import { test } from 'node:test';
@@ -136,11 +136,11 @@ test('a client keeps only plain, well-formed baked data', () => {
   assert.deepEqual(cleanBaked('[]'), []);
 });
 
-// the souldew+ frames themselves – premium content, not in this repository: from the design sources next to the checkout
+// the Routebound+ frames themselves – premium content, not in this repository: from the design sources next to the checkout
 const DESIGN = process.env.SLS_PLUS_DESIGN || join(ROOT, '..', 'design-plus', 'design', 'plus');
 const haveDesign = existsSync(join(DESIGN, 'frames', 'recipes', 'index.mjs'));
-test('every souldew+ frame: the pack\'s baked files draw exactly what frames.mjs draws', { skip: haveDesign ? false : 'no design sources (set SLS_PLUS_DESIGN)', timeout: 600000 }, async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'souldew-baked-test-'));
+test('every Routebound+ frame: the pack\'s baked files draw exactly what frames.mjs draws', { skip: haveDesign ? false : 'no design sources (set SLS_PLUS_DESIGN)', timeout: 600000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'routebound-baked-test-'));
   try {
     const src = join(dir, 'source');
     const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'plus-dev-pack.mjs'), '--design', DESIGN, '--source', src], { encoding: 'utf8' });

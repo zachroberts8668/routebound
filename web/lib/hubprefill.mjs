@@ -1,6 +1,6 @@
 // The new-run wizard, opened from the Community Hub with something to start from: a lobby just joined (its game, seats
 // and the host's exact rules), a rule template ("Use this template") or the weekly challenge ("Start this challenge":
-// its game, and the twists souldew has rules for – the rest is listed as honour rules). The wizard (web/views/
+// its game, and the twists Routebound has rules for – the rest is listed as honour rules). The wizard (web/views/
 // soullink.mjs NewRun) picks the prefill up by its key from the address (`prefill=`), applies the rules with
 // shared/ruletemplates.mjs applyTemplate and says what it skipped. Kept in memory only: a reload starts a plain wizard.
 import { MODE_RE, KEY_RE } from '/shared/ruletemplates.mjs';
@@ -10,7 +10,7 @@ const GAME_ID_RE = /^[a-z0-9-]{1,48}$/;
 const text = (v, max) => cleanText(v, max);
 
 /**
- * The weekly challenge's twists souldew has a rule for (the Discord bot's twist ids, src/features/challenge.js):
+ * The weekly challenge's twists Routebound has a rule for (the Discord bot's twist ids, src/features/challenge.js):
  * mode → the rule values. A twist missing here (or for the run's mode) is an honour rule.
  */
 export const CHALLENGE_TWISTS = {

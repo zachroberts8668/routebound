@@ -1,7 +1,7 @@
 // Rule templates (shared/ruletemplates.mjs) and the wizard's prefill from the hub (web/lib/hubprefill.mjs): a template
 // carries the rule values only; applying one never half-applies (unknown rules, modes or a newer app → update), skips
 // what the game or the run's mode can't do and says so; "changed from template"; the weekly challenge's twists become
-// rules where souldew has them, honour rules elsewhere.
+// rules where Routebound has them, honour rules elsewhere.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';

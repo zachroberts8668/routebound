@@ -1,4 +1,4 @@
-# Contributing to souldew
+# Contributing to Routebound
 
 Thanks for helping! This guide covers the setup, the conventions the code follows and what a pull request needs.
 
@@ -8,8 +8,8 @@ Thanks for helping! This guide covers the setup, the conventions the code follow
   usual extensions (`*.nds`, `*.gb*`, `*.zip`, `*.sav`, `*.state`, …) – don't force-add them. Test data is generated in
   the tests themselves (fake cartridge headers, synthetic RAM and save fixtures).
 - Never commit keys or personal data (the release signing key lives outside the repo, see the README).
-- Keep protocol identifiers unchanged (`soullink-studio-v1`, `soullink-studio/invite-code@1`,
-  `soullink-studio/run-pack@1`): other installs depend on them.
+- Keep protocol identifiers unchanged (`routebound-v1`, `routebound/invite-code@1`,
+  `routebound/run-pack@1`): other installs depend on them.
 
 ## Setup
 
@@ -26,14 +26,14 @@ npm start        # server only, UI in the browser – data goes to runs/ and lib
 To test with several players on one machine, start extra instances with their own data folder:
 
 ```sh
-PORT=47400 SLS_DATA_DIR=/tmp/souldew-p2 NO_OPEN=1 node server/index.mjs
-npm run app -- --user-data-dir=/tmp/souldew-p3
+PORT=47400 SLS_DATA_DIR=/tmp/routebound-p2 NO_OPEN=1 node server/index.mjs
+npm run app -- --user-data-dir=/tmp/routebound-p3
 ```
 
-(PowerShell: `$env:PORT=47400; $env:SLS_DATA_DIR="$env:TEMP\souldew-p2"; $env:NO_OPEN=1; node server/index.mjs`.)
+(PowerShell: `$env:PORT=47400; $env:SLS_DATA_DIR="$env:TEMP\routebound-p2"; $env:NO_OPEN=1; node server/index.mjs`.)
 
 Use separate folders for testing – never point a test instance at your real data in
-`~/Library/Application Support/SoulLink Studio` (Windows: `%APPDATA%\SoulLink Studio`, Linux: `~/.config/SoulLink Studio`).
+`~/Library/Application Support/Routebound` (Windows: `%APPDATA%\Routebound`, Linux: `~/.config/Routebound`).
 
 ## Checks
 
@@ -60,10 +60,10 @@ npm run matrix -- <folder with ROMs and patches> [more folders or files]
 ```
 
 It finds every ROM (also in `.zip`), applies every patch to the base it belongs to, and plays each game that has an
-input plan (`scripts/rom-matrix/plans/`) in souldew's own emulator page – hidden, muted, with a throwaway data folder,
+input plan (`scripts/rom-matrix/plans/`) in Routebound's own emulator page – hidden, muted, with a throwaway data folder,
 never your own. The result is a table (`<out>/matrix.md`, `matrix.json`, screenshots) with one column per live feature:
 team, held items, place, battle, catch, types (a retail ROM's types and type chart must equal the app's data) and
-level cap ("hidden" where souldew can't read it for that game and shows nothing). Every ✅ of the last release must
+level cap ("hidden" where Routebound can't read it for that game and shows nothing). Every ✅ of the last release must
 still be there. Useful options: `--only <text>` (one game), `--out <dir>`, `--saves <dir>` (saves for plans that start
 from one, e.g. `unbound.sav`), `--plan <file>` (play another plan, e.g. a probe), `--attempts <n>`, `--show`.
 Plain Node and Electron from `node_modules` – it runs the same on Windows. GB games take a minute, GBA a few, DS 10–25
@@ -87,7 +87,7 @@ minutes each. Never commit ROMs, saves, patched ROMs or the screenshots.
   `httpError(status, 'English text', 'code', vars)` with the code's text in `web/lib/errors.mjs`, build log lines
   through `logLine`. The desktop shell's own texts are `t()` calls from the page's dictionaries (`electron/texts.mjs`).
   `test/i18n-leaks.test.mjs` fails on German in those messages and on codes without a text.
-- German UI text uses the informal "du" and no gender stars. "souldew" is always written in lowercase.
+- German UI text uses the informal "du" and no gender stars. "Routebound" is always written in lowercase.
 
 ## Pull requests
 

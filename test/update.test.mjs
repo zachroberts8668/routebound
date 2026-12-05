@@ -205,25 +205,25 @@ test('redirects are followed by hand and every hop must be https', async () => {
 
 // ---- the installed bundle --------------------------------------------------------------
 test('bundle paths', () => {
-  assert.equal(bundleFromExe('/Applications/souldew.app/Contents/MacOS/souldew'), '/Applications/souldew.app');
+  assert.equal(bundleFromExe('/Applications/Routebound.app/Contents/MacOS/routebound'), '/Applications/Routebound.app');
   assert.equal(bundleFromExe('/Users/x/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron'), '/Users/x/node_modules/electron/dist/Electron.app');
   assert.equal(bundleFromExe('/usr/local/bin/node'), null);
-  assert.ok(isTranslocated('/private/var/folders/ab/T/AppTranslocation/1234/d/souldew.app'));
+  assert.ok(isTranslocated('/private/var/folders/ab/T/AppTranslocation/1234/d/Routebound.app'));
   // next to the bundle, in the platform's path syntax (this mac-only code is still exercised on Windows CI)
-  assert.equal(stagingDirFor('/Applications/souldew.app'), join('/Applications', '.souldew.update'));
+  assert.equal(stagingDirFor('/Applications/Routebound.app'), join('/Applications', '.Routebound.update'));
   assert.equal(canReplace(null).reason, 'not-bundle');
   assert.equal(canReplace('/private/var/folders/x/AppTranslocation/y/A.app').reason, 'translocated');
-  assert.equal(canReplace('/Volumes/souldew/souldew.app').reason, 'dmg');
+  assert.equal(canReplace('/Volumes/routebound/Routebound.app').reason, 'dmg');
   assert.equal(canReplace(join(TMP, 'missing.app')).reason, 'read-only');
 });
 
 test('swapBundle replaces the app with two renames and rolls back on failure', () => {
   const apps = join(TMP, 'Applications');
-  const target = join(apps, 'souldew.app');
+  const target = join(apps, 'Routebound.app');
   mkdirSync(join(target, 'Contents'), { recursive: true });
   writeFileSync(join(target, 'Contents', 'v'), '2.0.0');
   assert.deepEqual(canReplace(target), { ok: true });
-  const staged = join(stagingDirFor(target), 'souldew.app');
+  const staged = join(stagingDirFor(target), 'Routebound.app');
   mkdirSync(join(staged, 'Contents'), { recursive: true });
   writeFileSync(join(staged, 'Contents', 'v'), '2.1.0');
 
@@ -236,7 +236,7 @@ test('swapBundle replaces the app with two renames and rolls back on failure', (
   assert.equal(readFileSync(join(target, 'Contents', 'v'), 'utf8'), '2.1.0');
   // Next start cleans up the old bundle.
   cleanupStaging(target);
-  assert.deepEqual(readdirSync(apps), ['souldew.app']);
+  assert.deepEqual(readdirSync(apps), ['Routebound.app']);
 });
 
 test('release notes come from the matching CHANGELOG section', () => {
@@ -372,7 +372,7 @@ test('assets: the Windows installer entry is validated, unknown platforms are dr
   assert.deepEqual(validateFeed(feed({ assets: null })).assets, {});
   const bad = [
     'x', [], { 'win32-x64': null }, { 'win32-x64': [] },
-    { 'win32-x64': winAsset({ name: 'souldew.dmg' }) }, { 'win32-x64': winAsset({ name: '../evil.exe' }) }, { 'win32-x64': winAsset({ name: 'a b.exe' }) },
+    { 'win32-x64': winAsset({ name: 'routebound.dmg' }) }, { 'win32-x64': winAsset({ name: '../evil.exe' }) }, { 'win32-x64': winAsset({ name: 'a b.exe' }) },
     { 'win32-x64': winAsset({ url: WIN_URL.replace('https:', 'http:') }) }, { 'win32-x64': winAsset({ url: 'https://github.com/o/r/other.exe' }) },
     { 'win32-x64': winAsset({ sha256: 'abc' }) }, { 'win32-x64': winAsset({ size: 0 }) }, { 'win32-x64': winAsset({ size: '98765' }) },
     { 'win32-x64': winAsset({ size: 3 * 1024 ** 3 }) },
@@ -421,7 +421,7 @@ test('release: one feed carries the DMG (top level) and the Windows installer (a
   assert.equal(mac.minVersion, '2.0.0');
 });
 
-test('backward compatible: souldew 2.0.0 accepts and verifies a signed feed with the Windows entry', async () => {
+test('backward compatible: Routebound 2.0.0 accepts and verifies a signed feed with the Windows entry', async () => {
   // test/fixtures/update-2.0.0 is the feed code of the released 2.0.0 app, byte for byte (commit bba9071).
   const old = await import('./fixtures/update-2.0.0/shared/update.mjs');
   const oldCore = await import('./fixtures/update-2.0.0/electron/update-core.mjs');
@@ -430,7 +430,7 @@ test('backward compatible: souldew 2.0.0 accepts and verifies a signed feed with
   const { privateKey } = generateKeyPairSync('ed25519');
   const pub = publicKeyBase64(privateKey);
   // Exactly what scripts/release.mjs writes to latest.json today: built, signed, serialized with 2-space indent.
-  const built = buildFeed({ version: '2.1.0', notes: 'Windows support\n- “quotes”, ümlauts', repo: 'souldewapp/souldew', dmg: { sha256: 'a'.repeat(64), size: 123456789 }, win: { sha256: 'B'.repeat(64), size: 98765432 } });
+  const built = buildFeed({ version: '2.1.0', notes: 'Windows support\n- “quotes”, ümlauts', repo: 'zachroberts8668/routebound', dmg: { sha256: 'a'.repeat(64), size: 123456789 }, win: { sha256: 'B'.repeat(64), size: 98765432 } });
   const text = JSON.stringify(signFeed(built, privateKey), null, 2) + '\n';
   const published = JSON.parse(text);
   assert.ok(published.assets['win32-x64']);
@@ -440,7 +440,7 @@ test('backward compatible: souldew 2.0.0 accepts and verifies a signed feed with
   assert.ok(oldCore.verifyFeedSignature(published, pub));
   // … the validation ignores the unknown `assets` and keeps the DMG …
   const seen = old.validateFeed(published);
-  assert.equal(seen.url, 'https://github.com/souldewapp/souldew/releases/download/v2.1.0/routebound-2.1.0-arm64.dmg');
+  assert.equal(seen.url, 'https://github.com/zachroberts8668/routebound/releases/download/v2.1.0/routebound-2.1.0-arm64.dmg');
   assert.equal(seen.size, 123456789);
   assert.equal('assets' in seen, false);
   assert.equal(old.updateAction(seen, '2.0.0'), 'install');
@@ -451,7 +451,7 @@ test('backward compatible: souldew 2.0.0 accepts and verifies a signed feed with
     assert.equal(f.sha256, 'a'.repeat(64));
     // the new app reads the same file and finds its installer
     const g = await fetchFeed(`${b}/latest.json`, { allowLocal: true, publicKey: pub });
-    assert.deepEqual(assetFor(g, 'win32', 'x64'), { name: 'routebound-2.1.0-win-x64-setup.exe', url: 'https://github.com/souldewapp/souldew/releases/download/v2.1.0/routebound-2.1.0-win-x64-setup.exe', sha256: 'b'.repeat(64), size: 98765432 });
+    assert.deepEqual(assetFor(g, 'win32', 'x64'), { name: 'routebound-2.1.0-win-x64-setup.exe', url: 'https://github.com/zachroberts8668/routebound/releases/download/v2.1.0/routebound-2.1.0-win-x64-setup.exe', sha256: 'b'.repeat(64), size: 98765432 });
     assert.equal(assetFor(g, 'darwin', 'arm64').url, f.url);
   });
   // The signature protects the Windows entry for old and new apps alike: a changed installer hash is refused.
@@ -466,11 +466,11 @@ test('backward compatible: souldew 2.0.0 accepts and verifies a signed feed with
 });
 
 test('Windows install: only an app installed by the NSIS installer updates itself', () => {
-  const files = new Set(['C:\\Users\\Ana\\AppData\\Local\\Programs\\souldew\\Uninstall souldew.exe']);
+  const files = new Set(['C:\\Users\\Ana\\AppData\\Local\\Programs\\routebound\\Uninstall Routebound.exe']);
   const exists = (p) => files.has(p);
-  assert.equal(nsisInstallDir('C:\\Users\\Ana\\AppData\\Local\\Programs\\souldew\\souldew.exe', { exists }), 'C:\\Users\\Ana\\AppData\\Local\\Programs\\souldew');
-  assert.equal(nsisInstallDir('D:\\build\\win-unpacked\\souldew.exe', { exists }), null); // unpacked / portable
-  assert.equal(nsisInstallDir('/Applications/souldew.app/Contents/MacOS/souldew', { exists: () => true }), null);
+  assert.equal(nsisInstallDir('C:\\Users\\Ana\\AppData\\Local\\Programs\\routebound\\routebound.exe', { exists }), 'C:\\Users\\Ana\\AppData\\Local\\Programs\\routebound');
+  assert.equal(nsisInstallDir('D:\\build\\win-unpacked\\routebound.exe', { exists }), null); // unpacked / portable
+  assert.equal(nsisInstallDir('/Applications/Routebound.app/Contents/MacOS/routebound', { exists: () => true }), null);
   assert.equal(nsisInstallDir(null), null);
   assert.deepEqual(installerArgs(), ['/S', '--updated', '--force-run']);
   assert.deepEqual(installerArgs({ relaunch: false }), ['/S', '--updated']);
@@ -500,7 +500,7 @@ test('launchInstaller starts the installer detached and reports a failed start',
 });
 
 test('Windows: the installer only starts once quitting is certain – never while "keep playing" is still possible', () => {
-  const exe = 'C:\\Temp\\souldew Update\\routebound-2.1.0-win-x64-setup.exe';
+  const exe = 'C:\\Temp\\routebound Update\\routebound-2.1.0-win-x64-setup.exe';
   // "Restart now", the unsaved-progress question answers "keep playing": nothing starts, the card goes back to ready
   let plan = windowsInstallPlan();
   plan.restart();
@@ -588,14 +588,14 @@ test('release: the Intel DMG goes into the feed as assets[\'darwin-x64\'], the a
   assert.equal('assets' in buildFeed({ version: '3.0.1', notes: 'x', repo: 'o/r', dmg }), false);
 });
 
-test('backward compatible: an installed arm64 souldew 3.0.1 reads a signed feed with the Intel entry as before', async () => {
+test('backward compatible: an installed arm64 Routebound 3.0.1 reads a signed feed with the Intel entry as before', async () => {
   // test/fixtures/update-3.0.1 is shared/update.mjs of the released 3.0.1 (tag v3.0.1), byte for byte.
   const v301 = await import('./fixtures/update-3.0.1/shared/update.mjs');
   const { generateKeyPairSync } = await import('node:crypto');
   const { signFeed, publicKeyBase64, verifyFeedSignature } = await import('../electron/update-core.mjs');
   const { privateKey } = generateKeyPairSync('ed25519');
   const pub = publicKeyBase64(privateKey);
-  const built = buildFeed({ version: '3.0.2', notes: 'x', repo: 'souldewapp/souldew', dmg: { sha256: 'a'.repeat(64), size: 123 }, macX64: { sha256: 'd'.repeat(64), size: 456 },
+  const built = buildFeed({ version: '3.0.2', notes: 'x', repo: 'zachroberts8668/routebound', dmg: { sha256: 'a'.repeat(64), size: 123 }, macX64: { sha256: 'd'.repeat(64), size: 456 },
     win: { sha256: 'b'.repeat(64), size: 789 } });
   const published = JSON.parse(JSON.stringify(signFeed(built, privateKey), null, 2));
   // the signature covers the new entry for the old code's canonical form too …
@@ -604,13 +604,13 @@ test('backward compatible: an installed arm64 souldew 3.0.1 reads a signed feed 
   // … 3.0.1 drops the key it doesn't know and keeps offering the arm64 DMG to Apple Silicon Macs
   const seen = v301.validateFeed(published);
   assert.equal('darwin-x64' in seen.assets, false);
-  assert.equal(v301.assetFor(seen, 'darwin', 'arm64').url, 'https://github.com/souldewapp/souldew/releases/download/v3.0.2/routebound-3.0.2-arm64.dmg');
+  assert.equal(v301.assetFor(seen, 'darwin', 'arm64').url, 'https://github.com/zachroberts8668/routebound/releases/download/v3.0.2/routebound-3.0.2-arm64.dmg');
   assert.equal(v301.actionFor(seen, '3.0.1', { platform: 'darwin', arch: 'arm64' }), 'install');
   assert.equal(v301.assetFor(seen, 'win32', 'x64').name, 'routebound-3.0.2-win-x64-setup.exe');
   // the new code: arm64 the same, Intel its own DMG
   const now = validateFeed(published);
   assert.deepEqual(assetFor(now, 'darwin', 'arm64'), v301.assetFor(seen, 'darwin', 'arm64'));
-  assert.equal(assetFor(now, 'darwin', 'x64').url, 'https://github.com/souldewapp/souldew/releases/download/v3.0.2/routebound-3.0.2-x64.dmg');
+  assert.equal(assetFor(now, 'darwin', 'x64').url, 'https://github.com/zachroberts8668/routebound/releases/download/v3.0.2/routebound-3.0.2-x64.dmg');
   // a changed Intel hash breaks the signature
   const tampered = { ...published, assets: { ...published.assets, 'darwin-x64': { ...published.assets['darwin-x64'], sha256: 'f'.repeat(64) } } };
   assert.throws(() => verifyFeedSignature(tampered, pub), (e) => e.code === 'BAD_SIGNATURE');

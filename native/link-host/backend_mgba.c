@@ -186,7 +186,7 @@ static bool m_open(const struct link_open *o) {
     if (!mCoreLoadFile(st->core, cfg->rom)) { host_log("seat %d: the game didn't load", s); return false; }
     if (cfg->patch && (platform != mPLATFORM_GBA || !apply_patch(st->core, cfg->patch, s))) { host_log("seat %d: the hard level cap's bytes can't be written", s); return false; }
     st->core->setAudioBufferSize(st->core, 4096);
-    // the battery save in memory only – souldew gets it back through SRAM / SEATSRAM, nothing is written here
+    // the battery save in memory only – routebound gets it back through SRAM / SEATSRAM, nothing is written here
     st->core->loadSave(st->core, VFileMemChunk(cfg->save, cfg->save_len));
     set_clock(st->core, o->rtc_ms);
     st->core->reset(st->core);

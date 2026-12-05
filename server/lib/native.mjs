@@ -1,4 +1,4 @@
-// The DS, GBA and Game Boy in souldew's fast player: the native host (native/retro-host) runs a libretro core – melonDS
+// The DS, GBA and Game Boy in Routebound's fast player: the native host (native/retro-host) runs a libretro core – melonDS
 // DS with its JIT, mGBA, SameBoy – as a native program and speaks the 3DS host's protocol (server/lib/ctr.mjs) with a
 // few more messages (see the header of native/retro-host/retrohost.c). Sessions, the page's stream and the command
 // checks are the 3DS ones (CtrSessions); this module knows the cores, their memory and their settings.
@@ -8,11 +8,11 @@
 //   melondsds_libretro.dylib | .dll | .so             DS
 //   mgba_libretro.*                                   GBA
 //   sameboy_libretro.*                                Game Boy / Game Boy Color
-//   linkhost[.exe]                                    the souldew engine (native/link-host): link sessions – and, with
-//                                                     Settings › "souldew engine (beta)", the fast player itself
+//   linkhost[.exe]                                    the Routebound engine (native/link-host): link sessions – and, with
+//                                                     Settings › "Routebound engine (beta)", the fast player itself
 // When the host or a core is missing, the play view uses the built-in browser emulator (player.html) as before.
 //
-// The souldew engine (config.nativeEngine): ONE native player for these systems – the link host alone (`--solo`) runs
+// The Routebound engine (config.nativeEngine): ONE native player for these systems – the link host alone (`--solo`) runs
 // the game on the emulators' own APIs, speaks retrohost's protocol (the same page, the same save-state format), and a
 // trade or battle links the running game in place: the server hands the session to the same process (CMD_LINK, every
 // seat from the agreed states), and back (CMD_SOLO) when it ends. retrohost stays the fallback while the engine is beta.
@@ -55,7 +55,7 @@ export const MAX_STATE = 64 * 1024 * 1024; // a save state (a DS console with it
 
 /**
  * Per system: the core, the memory the live reader reads (bus address, length – what player.html's read() maps:
- * DS main RAM, GBA EWRAM + IWRAM, Game Boy WRAM banks 0 and 1) and the core options souldew sets. `id` names the
+ * DS main RAM, GBA EWRAM + IWRAM, Game Boy WRAM banks 0 and 1) and the core options Routebound sets. `id` names the
  * core for save states (a state of the browser emulator's core can't be loaded here, and the other way round).
  */
 export const NATIVE_CORES = {
@@ -83,7 +83,7 @@ export const NATIVE_CORES = {
       // the clock, so "where you left off" put it back to when the state was taken – White 2 said 8 PM in the morning,
       // time-based evolutions and events came at the wrong hour. (A link session's consoles get their shared clock from
       // the link host – `--rtc`, native/link-host – not from this.) The game clock setting adds melonDS DS's "Relative"
-      // offset to it (clockOptions – souldew's patch makes the synchronized clock honour it, native/melonds-ds-patch).
+      // offset to it (clockOptions – Routebound's patch makes the synchronized clock honour it, native/melonds-ds-patch).
       melonds_start_time_mode: 'sync',
     },
   },
@@ -109,10 +109,10 @@ NATIVE_CORES.gbc = NATIVE_CORES.gb;
 /**
  * The game clock setting (shared/clock.mjs: minutes on top of the computer's time) as core options of the fast player –
  * none at 0, so a game on the computer's time starts exactly as before. Every core keeps the clock at "now + offset"
- * the whole time, a loaded save state included (souldew's patches, scripts/build-native.mjs):
+ * the whole time, a loaded save state included (Routebound's patches, scripts/build-native.mjs):
  *   DS   melonDS DS: its synchronized clock (melonds_start_time_mode 'sync') plus its "Relative" offset options
- *   GBA  mGBA: mgba_souldew_clock (seconds) – the cartridge clock at the computer's time plus that, put back after a state
- *   GB   SameBoy: sameboy_souldew_clock (seconds) – the cartridge clock follows the computer's plus that (a clock found
+ *   GBA  mGBA: mgba_routebound_clock (seconds) – the cartridge clock at the computer's time plus that, put back after a state
+ *   GB   SameBoy: sameboy_routebound_clock (seconds) – the cartridge clock follows the computer's plus that (a clock found
  *        ahead, after the setting went back, is turned back by the difference)
  */
 /** The offset for the session's log: "+2 days 3 h", "-1 h". */
@@ -130,8 +130,8 @@ export function clockOptions(system, minutes) {
     const { days, hours, minutes: min } = clockParts(m);
     return { melonds_start_time_relative_day_offset: String(days), melonds_start_time_relative_hour_offset: String(hours), melonds_start_time_relative_minute_offset: String(min) };
   }
-  if (system === 'gba') return { mgba_souldew_clock: String(m * 60) };
-  if (system === 'gb' || system === 'gbc') return { sameboy_souldew_clock: String(m * 60) };
+  if (system === 'gba') return { mgba_routebound_clock: String(m * 60) };
+  if (system === 'gb' || system === 'gbc') return { sameboy_routebound_clock: String(m * 60) };
   return {};
 }
 
@@ -153,7 +153,7 @@ const SAMEBOY_MODEL = { dmg: 'Game Boy', cgb: 'Game Boy Color' };
 
 /**
  * This computer's DS wireless address (MAC): the firmware address the fast player (melonDS DS's
- * melonds_mac_address_mode) and the souldew engine (--mac) give every DS game they start – a game reads it once, when it
+ * melonds_mac_address_mode) and the Routebound engine (--mac) give every DS game they start – a game reads it once, when it
  * starts, and keeps it. One per installation (made once, kept in the native folder), so two players' running games
  * never share one: before 3.0.2 every fast player had melonDS's default 00:09:BF:11:22:33, and two running games linked
  * as they were saw each other's chat messages in the Union Room but not each other (ticket #76; two consoles with one
@@ -196,7 +196,7 @@ export function nativeTools({ dirs = nativeDirs(), exists = existsSync } = {}) {
   return { ok: Object.values(cores).some(Boolean), dir, host: join(dir, EXE), cores };
 }
 
-/** The core folder of a game / run slot (cores keep a few files there; the battery save itself goes through souldew). */
+/** The core folder of a game / run slot (cores keep a few files there; the battery save itself goes through Routebound). */
 export function nativeSaveDir(key) {
   // (stableKey: a library game's key holds its path – the same folder after the data folder moved)
   const h = createHash('sha1').update(String(stableKey(key))).digest('hex').slice(0, 16);
@@ -267,14 +267,14 @@ export function checkLinkCommands(body) {
 
 /** Server → engine only (never accepted from a page, see check()): partners join the running game / it goes on alone. */
 export const ENGINE_CMD = { LINK: 27, SOLO: 28 };
-/** Systems the souldew engine plays alone (the link host's: its backends are the fast player's emulators). */
+/** Systems the Routebound engine plays alone (the link host's: its backends are the fast player's emulators). */
 export const ENGINE_SYSTEMS = LINK_SYSTEMS;
 
 /** Arguments as the engine reads them in CMD_LINK / CMD_SOLO: the command line's words, NUL-separated. */
 export const engineWords = (args) => Buffer.from(args.map((a) => `${a}\0`).join(''), 'utf8');
 
 /**
- * The souldew engine alone (`linkhost --solo`): the game, its battery save, a state to go on from, the Game Boy model,
+ * The Routebound engine alone (`linkhost --solo`): the game, its battery save, a state to go on from, the Game Boy model,
  * and the RAM the live reader needs – the fast player's settings are the engine's own (native/link-host).
  */
 export function engineArgs({ system, rom, sram = null, state = null, model = null, mac = null, clock = 0 }) {
@@ -434,8 +434,8 @@ export class NativeSessions extends CtrSessions {
   }
 
   /**
-   * Start `rom` (a path) on `system` with the core folder of `key`; `save` = the battery save souldew has for it
-   * (bytes) or null. Ends a session that still runs. `engine`: the souldew engine's link host plays it (else retrohost
+   * Start `rom` (a path) on `system` with the core folder of `key`; `save` = the battery save Routebound has for it
+   * (bytes) or null. Ends a session that still runs. `engine`: the Routebound engine's link host plays it (else retrohost
    * with the system's libretro core). Coming back from a link session the engine already runs (`state` given, the same
    * game): the game goes on alone in that process (CMD_SOLO) – no new player; then a promise of the id.
    */
@@ -463,13 +463,13 @@ export class NativeSessions extends CtrSessions {
     }
     const id = this.launch(engine || tools.host, args, saveDir);
     Object.assign(this.current, { saveFile, rom, engine: !!engine, system, model, key, clock: min, hardcap });
-    if (min) this.current.log.push(`[souldew] game clock: computer time ${clockText(min)}\n`); // (diagnostics: the session's log)
+    if (min) this.current.log.push(`[Routebound] game clock: computer time ${clockText(min)}\n`); // (diagnostics: the session's log)
     return id;
   }
 
   /** Can this game hold a hard cap: { sites } – or { why } ('engine', 'system', 'engine' for another battle engine …). */
   hardCapOf({ rom, system, engine }) {
-    if (engine) return { why: 'souldewEngine' };
+    if (engine) return { why: 'routeboundEngine' };
     if (system !== 'gba') return { why: 'system' };
     const r = hardCapFor(rom);
     return r.sites ? { sites: r.sites } : { why: r.why };

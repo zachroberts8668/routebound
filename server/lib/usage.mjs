@@ -1,4 +1,4 @@
-// The anonymous daily usage ping (docs/PRIVACY.md › "Daily usage count"): how many people use souldew, which versions
+// The anonymous daily usage ping (docs/PRIVACY.md › "Daily usage count"): how many people use Routebound, which versions
 // and systems, and whether they come back – for the team's stats page – without any id for the install.
 //
 // Once a day (the first time the app runs that day, then nothing more that day) and only while Settings › Online ›
@@ -8,13 +8,13 @@
 //   POST <the bot>/usage { day_id, v, os, arch, first_week, active7, active28, new }
 //   day_id      16 random bytes, made for this day only, kept in memory only (a retry the same day isn't counted twice)
 //   v           the app version · os mac | win | linux · arch x64 | arm64
-//   first_week  the ISO week souldew was first used on this computer ("2026-W47")
-//   active7     on how many of the last 7 days souldew was used here (today included), 1–7; active28 the same for 28
+//   first_week  the ISO week Routebound was first used on this computer ("2026-W47")
+//   active7     on how many of the last 7 days Routebound was used here (today included), 1–7; active28 the same for 28
 //   new         true on the day of the first use
-//   cohort      true when this install was new when souldew started counting it (set up with this ping in place) – only
+//   cohort      true when this install was new when Routebound started counting it (set up with this ping in place) – only
 //               those make the retention table; an older install's first week is a guess (from its config file)
 // What it needs to know for that stays on this computer, in usage.json next to config.json: the first-use date and the
-// dates (no times) souldew was used in the last 28 days. Nothing is recorded while the switch is off, and switching it
+// dates (no times) Routebound was used in the last 28 days. Nothing is recorded while the switch is off, and switching it
 // off (or never switching it on) deletes the file (`forgetUsage`). Offline, or when
 // the bot can't be reached: nothing happens (the next hour tries again; no queue, no log line).
 // Only a packaged app sends (a development or test server never reaches the real bot; ROUTEBOUND_LIVE_URL points a test at
@@ -22,7 +22,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync, statSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { liveBases, souldewVersion } from './liveruns.mjs';
+import { liveBases, routeboundVersion } from './liveruns.mjs';
 import { writeFileAtomic } from './fsutil.mjs';
 
 export const CHECK_MS = 60 * 60_000; // looks once an hour whether today's ping is still due
@@ -59,7 +59,7 @@ function readState(file) {
 }
 
 /**
- * When souldew was first used here, for an install that was already set up when this server started (its config.json
+ * When Routebound was first used here, for an install that was already set up when this server started (its config.json
  * onboarded): the day that file was made when that is a real date before today, else today. Null = a new install.
  * Only a guess: the file is rewritten (written anew and renamed) on every settings change, so its date is often recent –
  * which is why such an install never joins the retention table (`cohort`).
@@ -78,7 +78,7 @@ export function firstUseOf(configPath, today, onboardedAtStart = isOnboarded(con
   return today;
 }
 
-/** Whether this computer's souldew was set up (config.json says onboarded). */
+/** Whether this computer's Routebound was set up (config.json says onboarded). */
 export function isOnboarded(configPath) {
   try {
     return JSON.parse(readFileSync(configPath, 'utf8'))?.onboarded === true;
@@ -122,7 +122,7 @@ export function forgetUsage(file) {
 }
 
 /** One per local server. `allowed`: a packaged app (or a test pointing ROUTEBOUND_LIVE_URL at a mock). */
-export function createUsage({ enabled = () => true, allowed = false, file, configPath, fetchImpl = fetch, env = process.env, version = souldewVersion, now = () => new Date(), platform = process.platform, arch = process.arch, timers = globalThis } = {}) {
+export function createUsage({ enabled = () => true, allowed = false, file, configPath, fetchImpl = fetch, env = process.env, version = routeboundVersion, now = () => new Date(), platform = process.platform, arch = process.arch, timers = globalThis } = {}) {
   let dayId = null; // { day, id } – memory only
   const onboardedAtStart = isOnboarded(configPath); // (see firstUseOf)
   let timer = null;

@@ -16,7 +16,7 @@ name: Release
 #   draft and publish it.
 #
 # One-time setup for the automatic route: Settings › Secrets and variables › Actions › New repository secret
-#   SLS_RELEASE_KEY = the full contents of ~/.config/soullink-studio/release-key.pem
+#   SLS_RELEASE_KEY = the full contents of ~/.config/routebound/release-key.pem
 # (the private half of package.json → updates.publicKey; the apps only accept a feed signed with it).
 
 on:
@@ -84,11 +84,11 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false' # unsigned (no certificate) – README explains SmartScreen
         run: npx electron-builder --win nsis --x64 --publish never
       - name: Smoke test
-        run: node scripts/smoke-app.mjs dist/win-unpacked/souldew.exe
+        run: node scripts/smoke-app.mjs dist/win-unpacked/routebound.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
-          path: dist/souldew-${{ steps.version.outputs.version }}-win-x64-setup.exe
+          path: dist/routebound-${{ steps.version.outputs.version }}-win-x64-setup.exe
           if-no-files-found: error
 
   linux:
@@ -125,13 +125,13 @@ jobs:
       - name: Build the AppImage and the .deb
         run: npx electron-builder --linux AppImage deb --x64 --publish never
       - name: Smoke test
-        run: xvfb-run -a node scripts/smoke-app.mjs dist/linux-unpacked/souldew
+        run: xvfb-run -a node scripts/smoke-app.mjs dist/linux-unpacked/routebound
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux
           path: |
-            dist/souldew-*-linux-x86_64.AppImage
-            dist/souldew-*-linux-amd64.deb
+            dist/routebound-*-linux-x86_64.AppImage
+            dist/routebound-*-linux-amd64.deb
           if-no-files-found: error
 
   macos:
@@ -149,7 +149,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: The 3DS part (host, Azahar core with the souldew patch, MoltenVK – npm run dist checks it)
+      - name: The 3DS part (host, Azahar core with the routebound patch, MoltenVK – npm run dist checks it)
         run: |
           brew install cmake ninja spirv-tools vulkan-headers git-lfs rgbds # (rgbds: SameBoy's boot ROMs – fast player and link host)
           node scripts/build-ctr.mjs
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos
-          path: dist/souldew-*-arm64.dmg
+          path: dist/routebound-*-arm64.dmg
           if-no-files-found: error
 
   publish:
@@ -191,10 +191,10 @@ jobs:
           RELEASE_KEY: ${{ secrets.SLS_RELEASE_KEY }}
         run: |
           ls -la dist
-          dmg="dist/souldew-$VERSION-arm64.dmg"
-          exe="dist/souldew-$VERSION-win-x64-setup.exe"
-          appimage="dist/souldew-$VERSION-linux-x86_64.AppImage"
-          deb="dist/souldew-$VERSION-linux-amd64.deb"
+          dmg="dist/routebound-$VERSION-arm64.dmg"
+          exe="dist/routebound-$VERSION-win-x64-setup.exe"
+          appimage="dist/routebound-$VERSION-linux-x86_64.AppImage"
+          deb="dist/routebound-$VERSION-linux-amd64.deb"
           if [ -f "$dmg" ] && [ -n "$RELEASE_KEY" ]; then
             key="$RUNNER_TEMP/release-key.pem"
             (umask 077 && printf '%s\n' "$RELEASE_KEY" > "$key")
@@ -202,9 +202,9 @@ jobs:
             rm -f "$key"
             out="dist/release-$VERSION"
             # not a draft or pre-release: the apps read releases/latest/download/latest.json
-            gh release create "v$VERSION" "$out/souldew-$VERSION-arm64.dmg" "$out/souldew-$VERSION-win-x64-setup.exe" \
-              "$out/souldew-$VERSION-linux-x86_64.AppImage" "$out/souldew-$VERSION-linux-amd64.deb" "$out/latest.json" \
-              --repo "$GITHUB_REPOSITORY" --title "souldew $VERSION" --notes-file "$out/notes.md" --verify-tag
+            gh release create "v$VERSION" "$out/routebound-$VERSION-arm64.dmg" "$out/routebound-$VERSION-win-x64-setup.exe" \
+              "$out/routebound-$VERSION-linux-x86_64.AppImage" "$out/routebound-$VERSION-linux-amd64.deb" "$out/latest.json" \
+              --repo "$GITHUB_REPOSITORY" --title "routebound $VERSION" --notes-file "$out/notes.md" --verify-tag
             echo "Published v$VERSION with macOS + Windows + Linux and a signed latest.json." >> "$GITHUB_STEP_SUMMARY"
           else
             [ -f "$dmg" ] && echo "::warning::SLS_RELEASE_KEY is not set – the feed can't be signed, creating a draft instead"
@@ -214,7 +214,7 @@ jobs:
               const notes = changelogSection(readFileSync('CHANGELOG.md', 'utf8'), process.env.VERSION);
               if (notes == null) { console.error('CHANGELOG.md has no ## ' + process.env.VERSION + ' section'); process.exit(1); }
               writeFileSync('notes.md', notes + '\n');"
-            gh release create "v$VERSION" "$exe" "$appimage" "$deb" --draft --repo "$GITHUB_REPOSITORY" --title "souldew $VERSION" --notes-file notes.md --verify-tag
+            gh release create "v$VERSION" "$exe" "$appimage" "$deb" --draft --repo "$GITHUB_REPOSITORY" --title "routebound $VERSION" --notes-file notes.md --verify-tag
             {
               echo "### Draft release v$VERSION created (Windows installer + Linux packages)"
               echo "Installed apps don't see it yet. Finish it on a Mac (docs/DEVELOPMENT.md › Releasing):"
@@ -222,7 +222,7 @@ jobs:
               echo "npm run dist"
               echo "gh release download v$VERSION --pattern '*-win-x64-setup.exe' --pattern '*-linux-*' --dir dist"
               echo "npm run release"
-              echo "gh release upload v$VERSION dist/release-$VERSION/souldew-$VERSION-arm64.dmg dist/release-$VERSION/latest.json"
+              echo "gh release upload v$VERSION dist/release-$VERSION/routebound-$VERSION-arm64.dmg dist/release-$VERSION/latest.json"
               echo "gh release edit v$VERSION --draft=false --latest"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"

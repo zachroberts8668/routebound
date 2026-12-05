@@ -1,4 +1,4 @@
-// Community › Channels: the souldew Discord's core channels (general, help – a forum –, showcase, lfg), the same
+// Community › Channels: the Routebound Discord's core channels (general, help – a forum –, showcase, lfg), the same
 // messages both ways (docs/HUB.md §5). New messages come every 5 s while the page is visible, never while it's hidden.
 // Your message waiting for a moderator shows only to you ("Only you can see this for now", Edit / Delete); removed ones
 // leave a tombstone; Discord people carry "via Discord". Hover or focus a message for Reply, a reaction and the menu
@@ -199,7 +199,7 @@ function Room({ channel, thread = null, threadTitle = '', bridge, posting, me, o
   };
   const blockLine = {
     discord: html`<span>${t('hub.chn.needDiscord', 'Posting here needs your Discord account linked – reading doesn’t.')}</span><button type="button" class="btn small" onClick=${() => navigate('settings', settingsLink('account'))}><${Icon} name="discord" size=${12} />${t('hub.chn.linkDiscord', 'Link Discord')}</button>`,
-    banned: html`<span>${t('hub.chn.banned', 'Your Discord account is banned from the souldew Discord server, so you can’t post until the ban is lifted. Reading still works.')}</span>`,
+    banned: html`<span>${t('hub.chn.banned', 'Your Discord account is banned from the Routebound Discord server, so you can’t post until the ban is lifted. Reading still works.')}</span>`,
     muted: html`<span>${posting?.until ? t('hub.chn.mutedUntil', 'A moderator paused your writing until {when}. Reading still works.', { when: new Date(posting.until).toLocaleString() }) : t('hub.chn.muted', 'A moderator paused your writing for a while. Reading still works.')}</span>`,
     bridge: html`<span>${t('hub.chn.bridgeRo', 'Read-only while the link to Discord is down.')}</span>`,
     setup: html`<span>${t('hub.err.setup', 'Set up the community first – it takes a few seconds.')}</span>`,
@@ -212,7 +212,7 @@ function Room({ channel, thread = null, threadTitle = '', bridge, posting, me, o
       onScroll=${(e) => { const el = e.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
       ${(hasMore ?? res.data?.has_more) && html`<button type="button" class="btn ghost small hb-older" onClick=${loadOlder}>${t('hub.chn.older', 'Older messages')}</button>`}
       ${res.loading && !res.data ? html`<${HubState} />` : res.error && !res.data ? html`<${HubState} kind="error" error=${res.error} onRetry=${res.reload} />`
-        : !rows.length ? html`<${Empty} icon="chat" title=${t('hub.chn.quiet', 'Nothing here yet')} text=${t('hub.chn.quietText', 'Say hi – it shows up on the souldew Discord too.')} />`
+        : !rows.length ? html`<${Empty} icon="chat" title=${t('hub.chn.quiet', 'Nothing here yet')} text=${t('hub.chn.quietText', 'Say hi – it shows up on the Routebound Discord too.')} />`
           : rows.map((r) => (r.day ? html`<div class="hb-day" key=${r.key}>${r.day}</div>` : html`<${Message} key=${r.key} row=${r} onAction=${act} editing=${editing === r.msg.id} onEditDone=${(text) => saveEdit(r.msg, text)} />`))}
     </div>
     <div class="hb-composer">
@@ -225,7 +225,7 @@ function Room({ channel, thread = null, threadTitle = '', bridge, posting, me, o
             onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }}></textarea>
           <button type="submit" class="btn small primary" disabled=${!body.trim()} aria-label=${t('hub.chn.send', 'Send')} title=${t('hub.chn.send', 'Send')}><${HubIcon} name="send" size=${14} /></button></form>`}
       ${err && html`<p class="warning small" role="alert">${err}</p>`}
-      <div class="hb-compose-foot"><${Icon} name="discord" size=${11} /><span>${t('hub.chn.showsAs', 'Shows on the souldew Discord as {name}', { name: acct.me?.name || t('hub.chn.you', 'you') })}</span>
+      <div class="hb-compose-foot"><${Icon} name="discord" size=${11} /><span>${t('hub.chn.showsAs', 'Shows on the Routebound Discord as {name}', { name: acct.me?.name || t('hub.chn.you', 'you') })}</span>
         ${newUntil && html`<span class="hb-dot">·</span><span>${t('hub.chn.linksUnlock', 'Links and pictures unlock after your first 7 days')}</span>`}
         <span class="spacer"></span><button type="button" class="hb-more" onClick=${() => openExternal(rulesUrl())}>${t('hub.chn.rules', 'Channel rules')}</button></div>
     </div>
@@ -273,9 +273,9 @@ function Forum({ channel, bridge, posting, me, thread, go }) {
         <label class="field"><span>${t('hub.chn.postBody', 'Your question')}</span><textarea rows="3" maxlength="1000" value=${body} onInput=${(e) => setBody(e.target.value)}></textarea></label>
         <div class="row"><span class="spacer"></span><button type="button" class="btn ghost" onClick=${() => setNewPost(false)}>${t('common.cancel', 'Cancel')}</button>
           <button type="submit" class="btn primary" disabled=${!title.trim() || !body.trim() || busy}>${t('hub.chn.postIt', 'Post')}</button></div></form>`}
-      ${block && html`<div class="hb-blocked small">${block === 'discord' ? t('hub.chn.needDiscord', 'Posting here needs your Discord account linked – reading doesn’t.') : block === 'bridge' ? t('hub.chn.bridgeRo', 'Read-only while the link to Discord is down.') : block === 'banned' ? t('hub.chn.banned', 'Your Discord account is banned from the souldew Discord server, so you can’t post until the ban is lifted. Reading still works.') : t('hub.chn.muted', 'A moderator paused your writing for a while. Reading still works.')}</div>`}
+      ${block && html`<div class="hb-blocked small">${block === 'discord' ? t('hub.chn.needDiscord', 'Posting here needs your Discord account linked – reading doesn’t.') : block === 'bridge' ? t('hub.chn.bridgeRo', 'Read-only while the link to Discord is down.') : block === 'banned' ? t('hub.chn.banned', 'Your Discord account is banned from the Routebound Discord server, so you can’t post until the ban is lifted. Reading still works.') : t('hub.chn.muted', 'A moderator paused your writing for a while. Reading still works.')}</div>`}
       ${res.loading && !res.data ? html`<${HubState} />` : res.error && !res.data ? html`<${HubState} kind="error" error=${res.error} onRetry=${res.reload} />`
-        : !(res.data?.threads || []).length ? html`<${Empty} icon="help" title=${t('hub.chn.noPosts', 'No posts yet')} text=${t('hub.chn.noPostsText', 'Questions asked here reach the helpers on the souldew Discord too.')} />`
+        : !(res.data?.threads || []).length ? html`<${Empty} icon="help" title=${t('hub.chn.noPosts', 'No posts yet')} text=${t('hub.chn.noPostsText', 'Questions asked here reach the helpers on the Routebound Discord too.')} />`
           : html`<div class="hb-thread-list">${res.data.threads.map((th) => html`<button type="button" class="hb-thread" key=${th.id} onClick=${() => go('channels', { ch: channel.key, thread: th.id })}>
             <b>${th.title}</b><span class="small muted">${[th.author_name, t('hub.chn.repliesN', '{count} reply|{count} replies', { count: th.replies || 0 }), ago(Date.parse(th.last_at || th.at))].filter(Boolean).join(' · ')}</span></button>`)}</div>`}
     </div>
@@ -289,16 +289,16 @@ export function ChannelsTab({ params = {}, me, channels, go }) {
   const posting = channels?.data?.posting ?? me?.posting ?? null;
   if (channels?.loading && !channels.data) return html`<${HubState} />`;
   if (channels?.error && !channels.data) return html`<${HubState} kind="error" error=${channels.error} onRetry=${channels.reload} />`;
-  if (!active) return html`<${Empty} icon="chat" title=${t('hub.chn.none', 'No channels right now')} text=${t('hub.chn.noneText', 'The channels come from the souldew Discord – try again in a moment.')} />`;
+  if (!active) return html`<${Empty} icon="chat" title=${t('hub.chn.none', 'No channels right now')} text=${t('hub.chn.noneText', 'The channels come from the Routebound Discord – try again in a moment.')} />`;
   return html`<div class="stack">
-    ${bridge === 'down' && html`<p class="warning info small hb-bridge" role="status"><${Icon} name="discord" size=${14} />${t('hub.chn.bridgeDown', 'The link to the souldew Discord is down right now. You can read; posting is paused until it’s back.')}</p>`}
+    ${bridge === 'down' && html`<p class="warning info small hb-bridge" role="status"><${Icon} name="discord" size=${14} />${t('hub.chn.bridgeDown', 'The link to the Routebound Discord is down right now. You can read; posting is paused until it’s back.')}</p>`}
     <div class="hb-chat">
       <nav class="hb-chans" aria-label=${t('hub.tab.channels', 'Channels')}>
-        <div class="hb-side-group"><h3>${t('hub.chn.discord', 'souldew Discord')}</h3>
+        <div class="hb-side-group"><h3>${t('hub.chn.discord', 'Routebound Discord')}</h3>
           ${list.map((c) => html`<button type="button" key=${c.key} class=${`hb-chan ${c.key === active.key ? 'on' : ''} ${c.unread > 0 && c.kind !== 'lfg' ? 'unread' : ''}`} aria-current=${c.key === active.key ? 'page' : undefined}
             onClick=${() => go('channels', { ch: c.key })}><span class="hb-hash" aria-hidden="true">#</span><span class="grow">${c.name}</span>
             ${c.unread > 0 && c.kind !== 'lfg' && html`<span class="hb-unread" aria-label=${t('hub.ch.unreadN', '{count} new|{count} new', { count: c.unread })}>${c.unread > 99 ? '99+' : c.unread}</span>`}</button>`)}</div>
-        <p class="small faint hb-chans-note">${t('hub.chn.mirrored', 'Every channel is shared with the souldew Discord – the same messages, the same mod team.')}</p>
+        <p class="small faint hb-chans-note">${t('hub.chn.mirrored', 'Every channel is shared with the Routebound Discord – the same messages, the same mod team.')}</p>
       </nav>
       ${active.kind === 'lfg' ? html`<section class="hb-room hb-lfg"><div class="hb-room-head"><span class="hb-hash px" aria-hidden="true">#</span><div class="grow"><h2>${active.name}</h2><span class="small muted">${active.topic || ''}</span></div></div>
           <div class="hb-lfg-body"><${Empty} icon="search" title=${t('hub.chn.lfgTitle', 'Lobbies live under Find players')} text=${t('hub.chn.lfgText', 'Posts in #lfg show up there as lobbies – with seats, rules and a Join button. Lobbies opened here are posted to #lfg.')}>

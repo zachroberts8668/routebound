@@ -95,7 +95,7 @@ export function sortChannels(list = []) {
 export const unreadChannels = (list = []) => list.filter((c) => c.kind !== 'lfg' && Number(c.unread) > 0).length;
 
 /**
- * May I write in a channel? → null (yes) or the reason: 'setup' | 'discord' | 'banned' (banned on the souldew Discord
+ * May I write in a channel? → null (yes) or the reason: 'setup' | 'discord' | 'banned' (banned on the Routebound Discord
  * server) | 'muted' | 'bridge' (the Discord link is down: read-only) | 'lfg' (no chat here).
  */
 export function writeBlock({ channel, bridge, posting } = {}) {
@@ -211,7 +211,7 @@ export function lockUnder13(storage = store(), now = Date.now()) {
 // ---- lobbies and 13–15 (S10) -------------------------------------------------------------------------------------
 
 /**
- * Whether a lobby is posted to the souldew Discord: true / false as the service says (`discord_mirror` – lobbies of
+ * Whether a lobby is posted to the Routebound Discord: true / false as the service says (`discord_mirror` – lobbies of
  * hosts under 16 aren't), null when the service doesn't say (an older service): then nothing is claimed either way.
  */
 export const lobbyOnDiscord = (l) => (l?.discord_mirror === true || l?.discord_mirror === false ? l.discord_mirror : null);
@@ -227,7 +227,7 @@ export function youngJoinNote(ageBand, l) {
   return { discord: l.source === 'discord', notOnDiscord: l.source !== 'discord' && lobbyOnDiscord(l) === false };
 }
 
-/** Help outside souldew (Germany; § 24a(2) no. 4 JuSchG as good practice) – shown in the report dialog. */
+/** Help outside Routebound (Germany; § 24a(2) no. 4 JuSchG as good practice) – shown in the report dialog. */
 export const HELP_LINKS = [
   { id: 'nummergegenkummer', name: 'Nummer gegen Kummer 116 111', url: 'https://www.nummergegenkummer.de/' },
   { id: 'juuuport', name: 'JUUUPORT', url: 'https://www.juuuport.de/' },
@@ -235,20 +235,16 @@ export const HELP_LINKS = [
   { id: 'beschwerdestelle', name: 'Internet-Beschwerdestelle', url: 'https://www.internet-beschwerdestelle.de/' },
 ];
 
-/** The hub rules page in the player's language (the German one for German, English otherwise). */
-export const rulesUrl = (lang = currentLang()) => (lang === 'de' ? 'https://souldew.app/de/hub-rules.html' : 'https://souldew.app/hub-rules.html');
-/** The hub terms of use (Z3) in the player's language. */
-export const termsUrl = (lang = currentLang()) => (lang === 'de' ? 'https://souldew.app/de/nutzungsbedingungen.html' : 'https://souldew.app/terms.html');
+// Routebound has no website yet (server/lib/hosted.mjs `web` is empty), so the hub's pages have no address: '' each.
+// The hub itself stays hidden without an accounts service; these come back with Routebound's own pages.
+/** The hub rules page in the player's language ('' = none yet). */
+export const rulesUrl = (lang = currentLang()) => '';
+/** The hub terms of use (Z3) in the player's language ('' = none yet). */
+export const termsUrl = (lang = currentLang()) => '';
 /** The pages the hub must link (§ 5 DDG, DSA Art. 11, 12, 16 – Z12): imprint, privacy, terms, rules, report content. */
 export function legalLinks(lang = currentLang()) {
-  const de = lang === 'de';
-  return {
-    imprint: 'https://souldew.app/impressum.html',
-    privacy: de ? 'https://souldew.app/datenschutz.html#hub' : 'https://souldew.app/privacy.html#hub',
-    terms: termsUrl(lang),
-    rules: rulesUrl(lang),
-    notice: `${rulesUrl(lang)}#notice`,
-  };
+  const rules = rulesUrl(lang);
+  return { imprint: '', privacy: '', terms: termsUrl(lang), rules, notice: rules && `${rules}#notice` };
 }
 
 /** The tabs of the Community section, in order. */

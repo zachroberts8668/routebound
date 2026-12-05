@@ -23,7 +23,7 @@
 //   - "Clock" is a console's session clock: its emulated time since the session began (SysTimestamp minus what it was
 //     at the start). Consoles that join from the players' running games have been on for very different times
 //     (minutes apart, more with fast-forward) – on their own clocks the one on longest would stand still until the
-//     others caught up with it, and its player would see nothing but black (souldew 3.0.0, Union Room trades).
+//     others caught up with it, and its player would see nothing but black (routebound 3.0.0, Union Room trades).
 // run_frame() runs the schedule until every console finished the session frame – or still waits for a packet past
 // another console's frame end (then it simply carries on in the next run_frame; consoles stay within a frame of each
 // other).
@@ -32,7 +32,7 @@
 // two consoles with one MAC can't talk) – the games' wireless code lives in the cartridge's ARM7 binary. A console that
 // joins from a running game keeps the address its game read when it started (each computer's own since 3.0.2; d_open).
 //
-// Alone (the souldew engine's solo seat, link_open.solo) the console is set up as the fast player's melonDS DS: the JIT
+// Alone (the routebound engine's solo seat, link_open.solo) the console is set up as the fast player's melonDS DS: the JIT
 // on, the 3D picture drawn on its own thread, melonDS DS's firmware (its default MAC, the nickname "melonDS DS") and the
 // computer's local time, kept every frame (localClock – a loaded state doesn't put it back). Nothing there has to match
 // another computer; a link session re-forms the consoles from their states with the interpreter and the per-seat
@@ -298,14 +298,14 @@ std::string macText(const u8 *m) {
 }
 
 /** A seat's firmware with `mac`: in a link session the seat's nickname; alone, what melonDS DS (the fast player) generates
- *  with souldew's settings – the nickname "melonDS DS" (and this computer's MAC). */
+ *  with routebound's settings – the nickname "melonDS DS" (and this computer's MAC). */
 Firmware makeFirmware(int seat, const MacAddress &mac) {
   Firmware fw(0);
   auto &h = fw.GetHeader();
   h.MacAddr = mac;
   auto &u = fw.GetEffectiveUserData();
   char name[11];
-  snprintf(name, sizeof name, solo ? "melonDS DS" : "souldew%d", seat + 1);
+  snprintf(name, sizeof name, solo ? "melonDS DS" : "Routebnd%d", seat + 1); // (a DS nickname has at most 10 characters)
   memset(u.Nickname, 0, sizeof u.Nickname);
   const size_t n = strlen(name);
   for (size_t i = 0; i < n; i++) u.Nickname[i] = static_cast<char16_t>(name[i]);
@@ -436,7 +436,7 @@ bool d_open(const struct link_open *o) {
     // Wireless addresses (ticket #76). A running game keeps the address it read from its firmware when it started (in
     // the chip, in the frames it builds, in its own memory – it never reads the firmware again, and rewriting it hangs
     // Black/White's wireless). Two consoles with one address see each other's chat messages in the Union Room but not
-    // each other – up to souldew 3.0.1 every fast player started its games with melonDS's default. So: the running
+    // each other – up to routebound 3.0.1 every fast player started its games with melonDS's default. So: the running
     // games first, each keeping its address; one whose address an earlier seat already has starts from its battery
     // save instead. Every console that boots gets a per-seat address no running game has. Every peer decides the same
     // from the same states.
@@ -499,7 +499,7 @@ void d_set_input(int seat, link_input in) {
  * One session frame: every console finishes one more frame. A console that waits mid-frame for a packet times out only
  * once every other console passed its horizon – and the one that holds it back may already be at its frame end. That
  * one then starts its next frame right away (with its next buttons if they are queued, else the ones it holds), so the
- * waiting one can go on. (souldew 3.0.0 ended the session frame there instead: in a wireless exchange – the whole Union
+ * waiting one can go on. (routebound 3.0.0 ended the session frame there instead: in a wireless exchange – the whole Union
  * Room – the consoles took turns finishing their frames, the games ran at half speed and the input queue overflowed.)
  * The order of everything the consoles do is the same either way; only the frames are counted out fairly.
  */
@@ -628,7 +628,7 @@ size_t d_state_size(int seat) {
   const u8 *b = static_cast<const u8 *>(ss.Buffer());
   me.stateCache.assign(b, b + ss.Length());
   using namespace mpstate;
-  put(me.stateCache, "LMP2", 4); // (LMP1, souldew 3.0.0: no session clock – the consoles' own clocks were compared)
+  put(me.stateCache, "LMP2", 4); // (LMP1, routebound 3.0.0: no session clock – the consoles' own clocks were compared)
   put<u8>(me.stateCache, me.connected ? 1 : 0);
   put<u32>(me.stateCache, me.cur);
   put<s32>(me.stateCache, lastHost);
@@ -722,15 +722,15 @@ size_t d_audio(int seat, int16_t *out, size_t max) {
   return n > 0 ? static_cast<size_t>(spu.ReadOutput(out, n)) : 0;
 }
 
-// Shared World: the 3D depth of the seat's frame on screen (souldew's patch to melonDS, native/melonds-patch – the
+// Shared World: the 3D depth of the seat's frame on screen (routebound's patch to melonDS, native/melonds-patch – the
 // software renderer keeps it once its rendering is done, before the next frame's starts)
 static int d_depth(int seat, int on, int x, int y, int w, int h, uint32_t *out) {
   if (seat < 0 || seat >= LINK_MAX_SEATS || !seats[seat].nds) return -1;
-  auto *soft = dynamic_cast<melonDS::SoftRenderer3D *>(seats[seat].nds->GPU.GetRenderer().Souldew3D());
+  auto *soft = dynamic_cast<melonDS::SoftRenderer3D *>(seats[seat].nds->GPU.GetRenderer().Routebound3D());
   if (!soft) return -1;
-  soft->SouldewKeepDepth(on != 0);
+  soft->RouteboundKeepDepth(on != 0);
   if (!on || !out) return 0;
-  return soft->SouldewDepth(x, y, w, h, out);
+  return soft->RouteboundDepth(x, y, w, h, out);
 }
 
 static uint32_t d_frames(int seat) {

@@ -2,7 +2,7 @@
 // as its highest level. Holding the EXP value from outside (a memory write after the frame) can't be airtight: the game
 // adds the EXP and levels up inside one frame (Gen 3: Task_GiveExpWithExpBar sets the EXP and calls
 // CalculateMonStats in the same step), so the level-up – its message, a new move, an evolution – would already have
-// happened. Instead souldew changes the game's own level-100 checks while it runs, in the copy of the ROM the fast
+// happened. Instead Routebound changes the game's own level-100 checks while it runs, in the copy of the ROM the fast
 // player holds (never the file, never the save, nothing in the save state):
 //
 //   Cmd_getexp, state 2: `level == MAX_LEVEL` → no EXP, no "gained EXP" message for that Pokémon (as at level 100)
@@ -30,7 +30,7 @@ const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 
 
 /** The vanilla games' highest level (the compare's original immediate). */
 export const MAX_LEVEL = 100;
-/** The cap while souldew doesn't know it yet (a game that just started): nobody gains EXP – never more than allowed. */
+/** The cap while Routebound doesn't know it yet (a game that just started): nobody gains EXP – never more than allowed. */
 export const HARDCAP_FREEZE = 1;
 /** Bus address of the GBA cartridge (ROM file offset 0). */
 export const GBA_ROM_BASE = 0x08000000;
@@ -149,7 +149,7 @@ export function capAt(bytes, site) {
   return bytes[3] === want && validCap(bytes[0]) ? bytes[0] : null;
 }
 
-// The retail Gen 3 dumps souldew knows (shared/data/catalog.json crc32 – Ruby, Sapphire, FireRed, LeafGreen, Emerald, US
+// The retail Gen 3 dumps Routebound knows (shared/data/catalog.json crc32 – Ruby, Sapphire, FireRed, LeafGreen, Emerald, US
 // and German): a run's game must be built from one of them, with no patch or hack on top. A ROM hack can find the same
 // two checks (a decomp hack compiles Cmd_getexp the same way) and still level a Pokémon some other way – EXP Candies,
 // its own level-cap code – so the rule only holds where every way a level comes in is known. (The randomizer and the
@@ -167,7 +167,7 @@ export const HARDCAP_PROVEN = new Map([
   ['F0815EE7', 'Ruby (USA)'],
   ['554DEDC4', 'Sapphire (USA)'],
 ]);
-/** Why a run's game (its manifest) can't hold the hard cap: null – a proven Gen 3 original (HARDCAP_PROVEN); 'version' – a retail dump not proven yet; 'rom' – a hack or a ROM souldew doesn't know; 'system' – not Gen 3 GBA. */
+/** Why a run's game (its manifest) can't hold the hard cap: null – a proven Gen 3 original (HARDCAP_PROVEN); 'version' – a retail dump not proven yet; 'rom' – a hack or a ROM Routebound doesn't know; 'system' – not Gen 3 GBA. */
 export function hardCapRomWhy(manifest) {
   if (manifest?.game?.system && manifest.game.system !== 'gba') return 'system';
   if (manifest?.patch || manifest?.game?.hackId || manifest?.game?.hackName) return 'rom';
@@ -176,7 +176,7 @@ export function hardCapRomWhy(manifest) {
   return HARDCAP_PROVEN.has(crc) ? null : 'version';
 }
 
-/** Gen 3 games whose badges souldew can't read (parse.mjs gen3Badges): no cap to hold there. */
+/** Gen 3 games whose badges Routebound can't read (parse.mjs gen3Badges): no cap to hold there. */
 const NO_BADGES = /^(ruby|sapphire)_(?!us)/;
 
 /**

@@ -16,8 +16,8 @@ test.after(() => rmSync(ROOT, { recursive: true, force: true }));
 
 // The server part of this file runs on a data folder that was moved here from OLD (its history says so) – paths.mjs reads
 // that at import, like the app does at start.
-const OLD = join(ROOT, 'old place', 'SoulLink Studio');
-const MOVED = join(ROOT, 'E-drive', 'souldew');
+const OLD = join(ROOT, 'old place', 'Routebound');
+const MOVED = join(ROOT, 'E-drive', 'Routebound');
 mkdirSync(join(MOVED, 'Library'), { recursive: true });
 mkdirSync(join(MOVED, 'runs'), { recursive: true });
 writeFileSync(join(MOVED, 'config.json'), '{}');
@@ -91,23 +91,23 @@ const filesOf = (dir) => {
 test('stableKey: a library game\'s key is the same before and after any move; currentPath reads an old path as the file now', () => {
   // (real absolute paths of this system: a Windows data folder always has its drive – C:\Users\… –, as the app's do)
   const P = (s) => (process.platform === 'win32' ? `C:${s.replaceAll('/', '\\')}` : s);
-  const h = { origin: P('/Users/a/Library/Application Support/SoulLink Studio'), previous: [P('/Users/a/Library/Application Support/SoulLink Studio'), P('/Volumes/USB/souldew')] };
-  const now = P('/Volumes/SSD/souldew');
-  const old = P('/Users/a/Library/Application Support/SoulLink Studio/Library/Emerald.gba');
-  assert.equal(stableKey(P('/Volumes/SSD/souldew/Library/Emerald.gba'), h, now), old);
-  assert.equal(stableKey(`${P('/Volumes/USB/souldew/Library/Emerald.gba')}|patch1`, h, now), `${old}|patch1`);
+  const h = { origin: P('/Users/a/Library/Application Support/Routebound'), previous: [P('/Users/a/Library/Application Support/Routebound'), P('/Volumes/USB/routebound')] };
+  const now = P('/Volumes/SSD/routebound');
+  const old = P('/Users/a/Library/Application Support/Routebound/Library/Emerald.gba');
+  assert.equal(stableKey(P('/Volumes/SSD/routebound/Library/Emerald.gba'), h, now), old);
+  assert.equal(stableKey(`${P('/Volumes/USB/routebound/Library/Emerald.gba')}|patch1`, h, now), `${old}|patch1`);
   assert.equal(stableKey(old, h, now), old);
   assert.equal(stableKey('run-abcd0001-p1', h, now), 'run-abcd0001-p1');
   assert.equal(stableKey(P('/Users/a/ROMs/Emerald.gba'), h, now), P('/Users/a/ROMs/Emerald.gba'), 'a game outside the data folder keeps its key');
-  assert.equal(stableKey(P('/Volumes/SSD/souldew/Library/x.gba'), { origin: null, previous: [] }, now), P('/Volumes/SSD/souldew/Library/x.gba'), 'a folder that never moved: unchanged');
+  assert.equal(stableKey(P('/Volumes/SSD/routebound/Library/x.gba'), { origin: null, previous: [] }, now), P('/Volumes/SSD/routebound/Library/x.gba'), 'a folder that never moved: unchanged');
   // (a folder whose name only starts the same is another folder)
-  assert.equal(stableKey(P('/Volumes/USB/souldew2/Library/x.gba'), h, now), P('/Volumes/USB/souldew2/Library/x.gba'));
-  assert.equal(currentPath(`${old}::inner.gba`, h, now), `${P('/Volumes/SSD/souldew/Library/Emerald.gba')}::inner.gba`);
-  assert.equal(currentPath(P('/Volumes/USB/souldew/Library/a.nds'), h, now), P('/Volumes/SSD/souldew/Library/a.nds'));
+  assert.equal(stableKey(P('/Volumes/USB/routebound2/Library/x.gba'), h, now), P('/Volumes/USB/routebound2/Library/x.gba'));
+  assert.equal(currentPath(`${old}::inner.gba`, h, now), `${P('/Volumes/SSD/routebound/Library/Emerald.gba')}::inner.gba`);
+  assert.equal(currentPath(P('/Volumes/USB/routebound/Library/a.nds'), h, now), P('/Volumes/SSD/routebound/Library/a.nds'));
   assert.equal(currentPath(P('/Users/a/ROMs/a.nds'), h, now), P('/Users/a/ROMs/a.nds'));
   if (process.platform === 'win32') {
     // Windows names ignore case and take either slash: the same folder however the page wrote it
-    assert.equal(stableKey('c:/volumes/ssd/SOULDEW/Library/Emerald.gba', h, now), `${P('/Users/a/Library/Application Support/SoulLink Studio')}\\Library/Emerald.gba`);
+    assert.equal(stableKey('c:/volumes/ssd/ROUTEBOUND/Library/Emerald.gba', h, now), `${P('/Users/a/Library/Application Support/Routebound')}\\Library/Emerald.gba`);
   }
 });
 
@@ -147,7 +147,7 @@ test('the server on a moved folder: saves, save states and the 3DS save folder o
 
 test('startMode: no pointer = the standard folder; a chosen folder; a move first; a missing folder is asked about, never started empty', () => {
   const appData = fresh('appdata');
-  const def = join(appData, 'SoulLink Studio');
+  const def = join(appData, 'Routebound');
   assert.deepEqual(D.startMode({ appData, defaultDir: def }).dir, def);
   // a pointer that can't be read (cut off by a power cut, edited by hand): asked about – never a quiet start from the
   // standard folder while the data may be elsewhere
@@ -163,7 +163,7 @@ test('startMode: no pointer = the standard folder; a chosen folder; a move first
   D.writePointer(appData, { dir: ext });
   assert.deepEqual([D.startMode({ appData, defaultDir: def }).mode, D.startMode({ appData, defaultDir: def }).dir], ['normal', ext]);
   // the drive isn't plugged in
-  D.writePointer(appData, { dir: join(ROOT, 'unplugged', 'souldew') });
+  D.writePointer(appData, { dir: join(ROOT, 'unplugged', 'Routebound') });
   assert.equal(D.startMode({ appData, defaultDir: def }).mode, 'missing');
   // an empty folder there (the drive is back, the folder was emptied by hand) is no data folder either
   const empty = fresh('emptied');
@@ -175,7 +175,7 @@ test('startMode: no pointer = the standard folder; a chosen folder; a move first
 
 // ---- where the data goes --------------------------------------------------------------------------------------------
 
-test('targetFor: an empty or new folder takes the data itself, one with files gets a "souldew" folder; no nesting, no network, souldew data is offered', () => {
+test('targetFor: an empty or new folder takes the data itself, one with files gets a "Routebound" folder; no nesting, no network, Routebound data is offered', () => {
   const from = fakeData(fresh('data'));
   const empty = fresh('empty');
   writeFileSync(join(empty, '.DS_Store'), 'x'); // (the system's own bits don't count)
@@ -183,20 +183,20 @@ test('targetFor: an empty or new folder takes the data itself, one with files ge
   assert.equal(D.targetFor({ from, picked: join(empty, 'new folder') }).to, join(empty, 'new folder'));
   const busy = fresh('games');
   writeFileSync(join(busy, 'notes.txt'), 'mine');
-  assert.deepEqual(D.targetFor({ from, picked: busy }), { ok: true, to: join(busy, 'souldew'), reason: null });
-  mkdirSync(join(busy, 'souldew'));
-  writeFileSync(join(busy, 'souldew', 'other.txt'), 'x');
+  assert.deepEqual(D.targetFor({ from, picked: busy }), { ok: true, to: join(busy, 'Routebound'), reason: null });
+  mkdirSync(join(busy, 'Routebound'));
+  writeFileSync(join(busy, 'Routebound', 'other.txt'), 'x');
   assert.equal(D.targetFor({ from, picked: busy }).reason, 'notEmpty');
   assert.equal(D.targetFor({ from, picked: from }).reason, 'same');
   assert.equal(D.targetFor({ from, picked: join(from, 'Library') }).reason, 'inside');
   assert.equal(D.targetFor({ from, picked: join(from, 'newsub') }).reason, 'inside');
-  assert.equal(D.targetFor({ from, picked: join(from, '..') }).reason, null, 'its parent with files: a souldew folder next to it');
+  assert.equal(D.targetFor({ from, picked: join(from, '..') }).reason, null, 'its parent with files: a Routebound folder next to it');
   const other = fresh('otherdata');
   writeFileSync(join(other, 'config.json'), '{}');
   assert.equal(D.targetFor({ from, picked: other }).reason, 'hasData');
   writeFileSync(join(other, D.MOVED_AWAY_FILE), JSON.stringify({ to: from, at: 1 }));
   assert.equal(D.targetFor({ from, picked: other }).reason, 'oldCopy');
-  assert.equal(D.targetFor({ from, picked: '\\\\server\\share\\souldew', platform: 'win32' }).reason, 'network');
+  assert.equal(D.targetFor({ from, picked: '\\\\server\\share\\routebound', platform: 'win32' }).reason, 'network');
   assert.equal(D.targetFor({ from, picked: 'relative' }).reason, 'notWritable');
   assert.equal(D.isFsRoot('/'), true);
   assert.equal(D.isFsRoot(from), false);
@@ -206,9 +206,9 @@ test('targetFor: an empty or new folder takes the data itself, one with files ge
 
 test('the move: every file copied and checked, the browser\'s caches left out, links kept, then the pointer switches – the old folder untouched', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
+  const from = fakeData(join(appData, 'Routebound'));
   const before = Object.fromEntries(filesOf(from).map((f) => [f, sha(join(from, f))]));
-  const to = join(fresh('drive'), 'souldew');
+  const to = join(fresh('drive'), 'Routebound');
   D.writePointer(appData, { move: { from, to, at: 1 } });
   const phases = new Set();
   const r = await D.performMove({ appData, defaultDir: from, from, to, onProgress: (p) => phases.add(p.phase) });
@@ -242,7 +242,7 @@ test('the move: every file copied and checked, the browser\'s caches left out, l
   for (const [f, h] of Object.entries(before)) assert.equal(sha(join(from, f)), h, `old ${f}`);
   assert.ok(!existsSync(join(to, D.MOVE_MARK)));
   // a second move's history keeps the first place as the origin
-  const third = join(fresh('drive3'), 'souldew');
+  const third = join(fresh('drive3'), 'Routebound');
   await D.performMove({ appData, defaultDir: from, from: to, to: third });
   const h3 = JSON.parse(readFileSync(join(third, D.HISTORY_FILE), 'utf8'));
   assert.equal(h3.origin, from);
@@ -252,8 +252,8 @@ test('the move: every file copied and checked, the browser\'s caches left out, l
 
 test('a move cut off halfway goes on where it was; a copy that went wrong is found by the check and copied again', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
-  const to = join(fresh('drive'), 'souldew');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'Routebound');
   D.writePointer(appData, { move: { from, to, at: 1 } });
   // the app (or the computer) stops after a few files
   const ac = new AbortController();
@@ -281,18 +281,18 @@ test('a move cut off halfway goes on where it was; a copy that went wrong is fou
 
 test('no space: nothing is copied and the old folder stays in use; calling a move off removes only what it copied', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
-  const to = join(fresh('drive'), 'souldew');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'Routebound');
   D.writePointer(appData, { move: { from, to, at: 1 } });
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to, free: () => 1000 }), (e) => e.code === 'space' && e.need > 300000 && e.free === 1000);
   assert.ok(!existsSync(to));
   // half copied, then called off ("Keep the old folder")
   const ac = new AbortController();
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to, signal: ac.signal, onProgress: (p) => p.phase === 'copy' && ac.abort() }), { code: 'cancelled' });
-  writeFileSync(join(to, 'my own file.txt'), 'not souldew\'s'); // (something the player put there meanwhile)
+  writeFileSync(join(to, 'my own file.txt'), 'not routebound\'s'); // (something the player put there meanwhile)
   await D.cancelMove({ appData, from, to });
   assert.deepEqual(D.readPointer(appData), { dir: null, previous: null, move: null, broken: false });
-  assert.deepEqual(filesOf(to), ['my own file.txt'], 'only souldew\'s files went');
+  assert.deepEqual(filesOf(to), ['my own file.txt'], 'only routebound\'s files went');
   assert.equal(D.startMode({ appData, defaultDir: from }).dir, from);
   // a folder without this move's mark is never touched
   assert.equal(await D.discardCopy({ from, to: fresh('unmarked') }), false);
@@ -300,8 +300,8 @@ test('no space: nothing is copied and the old folder stays in use; calling a mov
 
 test('removing the old copy: only the files the move copied, only unchanged ones; the folder goes when nothing else is in it', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
-  const to = join(fresh('drive'), 'souldew');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'Routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   const info = D.oldCopyInfo(to);
   assert.equal(info.from, from);
@@ -320,8 +320,8 @@ test('removing the old copy: only the files the move copied, only unchanged ones
   assert.equal(sha(join(to, 'Saves', '0123456789abcdef.sav')), createHash('sha1').update(Buffer.alloc(8192, 9)).digest('hex'));
   // a clean old folder goes completely – caches and all
   const appData2 = fresh('appdata');
-  const from2 = fakeData(join(appData2, 'SoulLink Studio'));
-  const to2 = join(fresh('drive'), 'souldew');
+  const from2 = fakeData(join(appData2, 'Routebound'));
+  const to2 = join(fresh('drive'), 'Routebound');
   await D.performMove({ appData: appData2, defaultDir: from2, from: from2, to: to2 });
   const r2 = await D.removeOldCopy({ dataDir: to2, appData: appData2 });
   assert.equal(r2.kept, 0);
@@ -396,16 +396,16 @@ test('/api/storage: the parts and the free space; cleaning up takes only the cac
 
 test('removing the old copy keeps a file that changed after the move (same size), and one the new folder no longer has', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
+  const from = fakeData(join(appData, 'Routebound'));
   mkdirSync(join(from, 'runs', 'abcd0003'), { recursive: true });
   writeFileSync(join(from, 'runs', 'abcd0003', 'Ana - Red.sav'), Buffer.alloc(32768, 1));
-  const to = join(fresh('drive'), 'souldew');
+  const to = join(fresh('drive'), 'Routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   const moved = JSON.parse(readFileSync(join(to, D.MOVED_FILE), 'utf8'));
   const entry = moved.files.find(([rel]) => rel === 'Saves/0123456789abcdef.sav');
   assert.equal(typeof entry[2], 'number', 'its time');
   assert.match(entry[3], /^[0-9a-f]{40}$/, 'its SHA-1 (a small file)');
-  // the old folder's battery save played on afterwards (an older souldew, "Use the standard folder"): same size, new time
+  // the old folder's battery save played on afterwards (an older Routebound, "Use the standard folder"): same size, new time
   const sav = join(from, 'Saves', '0123456789abcdef.sav');
   writeFileSync(sav, Buffer.alloc(8192, 0x42));
   // the same size AND its old time, other bytes: the SHA-1 catches it
@@ -426,7 +426,7 @@ test('removing the old copy keeps a file that changed after the move (same size)
 
 test('links inside the data folder: a folder link stays a folder link, one into the old folder leads into the new one', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
+  const from = fakeData(join(appData, 'Routebound'));
   const elsewhere = fresh('roms-on-another-drive');
   writeFileSync(join(elsewhere, 'Pokemon Gold.gbc'), Buffer.alloc(2048, 6));
   try {
@@ -436,7 +436,7 @@ test('links inside the data folder: a folder link stays a folder link, one into 
   } catch {
     return; // no links without extra rights here (Windows without developer mode)
   }
-  const to = join(fresh('drive'), 'souldew');
+  const to = join(fresh('drive'), 'Routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   assert.ok(lstatSync(join(to, 'More games')).isSymbolicLink());
   assert.ok(statSync(join(to, 'More games')).isDirectory(), 'still a folder behind it');
@@ -472,8 +472,8 @@ test('a target that is the data folder through a link is refused – by where th
 
 test('a copy that went wrong in a file with two names: the check copies the whole group again, both names one good file', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
-  const to = join(fresh('drive'), 'souldew');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'Routebound');
   const ac = new AbortController();
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to, signal: ac.signal, onProgress: (p) => p.phase === 'verify' && ac.abort() }), { code: 'cancelled' });
   // the library's 3DS game (first name) went wrong but kept its size and time – its run copy is a second name of it
@@ -492,9 +492,9 @@ test('a copy that went wrong in a file with two names: the check copies the whol
 
 test('A → B → C: the old copies of both earlier places are offered and removed', async () => {
   const appData = fresh('appdata');
-  const a = fakeData(join(appData, 'SoulLink Studio'));
-  const b = join(fresh('driveB'), 'souldew');
-  const c = join(fresh('driveC'), 'souldew');
+  const a = fakeData(join(appData, 'Routebound'));
+  const b = join(fresh('driveB'), 'Routebound');
+  const c = join(fresh('driveC'), 'Routebound');
   await D.performMove({ appData, defaultDir: a, from: a, to: b });
   await D.performMove({ appData, defaultDir: a, from: b, to: c });
   const info = D.oldCopyInfo(c);
@@ -508,18 +508,18 @@ test('A → B → C: the old copies of both earlier places are offered and remov
   assert.equal(sha(join(c, 'Saves', '0123456789abcdef.sav')), createHash('sha1').update(Buffer.alloc(8192, 9)).digest('hex'));
 });
 
-test('removing the old copy: the browser\'s Cache_Data goes in every spelling of its folder (Linux: "Cache" next to souldew\'s "cache") – a player\'s file there stays, a linked cache folder is never followed', async () => {
+test('removing the old copy: the browser\'s Cache_Data goes in every spelling of its folder (Linux: "Cache" next to routebound\'s "cache") – a player\'s file there stays, a linked cache folder is never followed', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
+  const from = fakeData(join(appData, 'Routebound'));
   // (on a disk that tells case apart – Linux – these are folders of their own next to "cache"; elsewhere the same one)
   mkdirSync(join(from, 'CACHE', 'upr-work'), { recursive: true });
   writeFileSync(join(from, 'CACHE', 'upr-work', 'half.bin'), Buffer.alloc(10));
   mkdirSync(join(from, 'Cache', 'tmp'), { recursive: true });
   writeFileSync(join(from, 'Cache', 'tmp', 'part.bin'), Buffer.alloc(10));
-  const to = join(fresh('drive'), 'souldew');
+  const to = join(fresh('drive'), 'Routebound');
   await D.performMove({ appData, defaultDir: from, from, to });
   assert.deepEqual(filesOf(to).filter((f) => /cache_data|upr-work|^cache\/tmp\//i.test(f)), [], 'never copied');
-  assert.ok(existsSync(join(to, 'cache', 'romloc', 'abc.json')), 'souldew\'s own cache is copied');
+  assert.ok(existsSync(join(to, 'cache', 'romloc', 'abc.json')), 'routebound\'s own cache is copied');
   writeFileSync(join(from, 'Cache', 'mine.txt'), 'mine'); // (put there after the move: never copied, so never removed)
   const r = await D.removeOldCopy({ dataDir: to, appData });
   assert.equal(r.folderGone, false);
@@ -543,9 +543,9 @@ test('removing the old copy: the browser\'s Cache_Data goes in every spelling of
 
 test('a move whose drive is gone (unplugged, an unmounted mount point) makes nothing; a FAT32 drive is said before copying', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
+  const from = fakeData(join(appData, 'Routebound'));
   const drive = fresh('usb');
-  const to = join(drive, 'souldew');
+  const to = join(drive, 'Routebound');
   const entry = D.moveEntry(from, to);
   assert.equal(entry.anchor, drive);
   assert.ok(entry.dev);
@@ -560,7 +560,7 @@ test('a move whose drive is gone (unplugged, an unmounted mount point) makes not
   const big = join(from, 'Library', 'Pokemon Ultra Moon.3ds');
   writeFileSync(big, '');
   truncateSync(big, D.FAT_MAX + 1); // (sparse: nothing is written)
-  const to2 = join(fresh('fat'), 'souldew');
+  const to2 = join(fresh('fat'), 'Routebound');
   await assert.rejects(D.performMove({ appData, defaultDir: from, from, to: to2, fat: () => true, free: () => 1e15 }), (e) => e.code === 'tooBig');
   assert.ok(!existsSync(to2));
   rmSync(big);
@@ -568,16 +568,16 @@ test('a move whose drive is gone (unplugged, an unmounted mount point) makes not
   const mount = { stdout: '/dev/disk3s5 on /System/Volumes/Data (apfs, local)\n/dev/disk4s1 on /Volumes/USB STICK (msdos, local, nodev)\n' };
   assert.equal(D.onFatDrive('/Volumes/USB STICK/games', { platform: 'darwin', run: () => mount }), true);
   assert.equal(D.onFatDrive('/System/Volumes/Data/x', { platform: 'darwin', run: () => mount }), false);
-  assert.equal(D.onFatDrive('E:\\souldew', { platform: 'win32', run: () => ({ stdout: 'Volume Name : USB\nFile System Name : FAT32\n' }) }), true);
-  assert.equal(D.onFatDrive('E:\\souldew', { platform: 'win32', run: () => ({ stdout: 'File System Name : NTFS\n' }) }), false);
+  assert.equal(D.onFatDrive('E:\\routebound', { platform: 'win32', run: () => ({ stdout: 'Volume Name : USB\nFile System Name : FAT32\n' }) }), true);
+  assert.equal(D.onFatDrive('E:\\routebound', { platform: 'win32', run: () => ({ stdout: 'File System Name : NTFS\n' }) }), false);
   assert.equal(D.onFatDrive('/media/usb', { platform: 'linux', statfs: () => ({ type: 0x4d44 }) }), true);
   assert.equal(D.onFatDrive('/media/usb', { platform: 'linux', statfs: () => ({ type: 0xef53 }) }), false);
 });
 
 test('every copied file is flushed to the disk before the switch; the pointer is written whole', async () => {
   const appData = fresh('appdata');
-  const from = fakeData(join(appData, 'SoulLink Studio'));
-  const to = join(fresh('drive'), 'souldew');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'Routebound');
   const synced = [];
   let pointerAtSync = null;
   await D.performMove({ appData, defaultDir: from, from, to, sync: async (p) => {
@@ -590,5 +590,5 @@ test('every copied file is flushed to the disk before the switch; the pointer is
   assert.equal(D.readPointer(appData).dir, to);
   D.writeFileDurable(join(appData, 'x.json'), '{"a":1}');
   assert.equal(readFileSync(join(appData, 'x.json'), 'utf8'), '{"a":1}');
-  assert.deepEqual(readdirSync(appData).sort(), [D.POINTER_FILE, 'SoulLink Studio', 'x.json'].sort());
+  assert.deepEqual(readdirSync(appData).sort(), [D.POINTER_FILE, 'Routebound', 'x.json'].sort());
 });

@@ -50,8 +50,8 @@ test('feed: the Linux AppImage entry is validated like the Windows installer', (
   const bad = [
     { 'linux-x64': null },
     { 'linux-x64': linuxAsset({ name: 'routebound-2.2.0-linux-amd64.deb', url: APPIMAGE_URL.replace(/[^/]+$/, 'routebound-2.2.0-linux-amd64.deb') }) }, // a .deb can't update itself
-    { 'linux-x64': linuxAsset({ name: 'souldew.exe' }) },
-    { 'linux-x64': linuxAsset({ name: '../souldew.AppImage' }) },
+    { 'linux-x64': linuxAsset({ name: 'routebound.exe' }) },
+    { 'linux-x64': linuxAsset({ name: '../routebound.AppImage' }) },
     { 'linux-x64': linuxAsset({ url: APPIMAGE_URL.replace('https:', 'http:') }) },
     { 'linux-x64': linuxAsset({ url: 'https://github.com/o/r/releases/download/v2.2.0/other.AppImage' }) },
     { 'linux-x64': linuxAsset({ sha256: 'xyz' }) },
@@ -111,13 +111,13 @@ test('release: one feed carries the DMG, the Windows installer and the AppImage 
   assert.equal('assets' in macOnly, false); // exactly the 2.0 format
 });
 
-test('backward compatible: souldew 2.0.0 and 2.1.0 accept a signed feed with the Linux entry', async () => {
+test('backward compatible: Routebound 2.0.0 and 2.1.0 accept a signed feed with the Linux entry', async () => {
   // Verbatim copies of the released feed code (test/fixtures/update-2.0.0 and update-2.1.0).
   const v200 = { feed: await import('./fixtures/update-2.0.0/shared/update.mjs'), core: await import('./fixtures/update-2.0.0/electron/update-core.mjs') };
   const v210 = { feed: await import('./fixtures/update-2.1.0/shared/update.mjs'), core: await import('./fixtures/update-2.1.0/electron/update-core.mjs') };
   const { privateKey } = generateKeyPairSync('ed25519');
   const pub = publicKeyBase64(privateKey);
-  const built = buildFeed({ version: '2.2.0', notes: 'Linux support – “AppImage”, ümlauts', repo: 'souldewapp/souldew', dmg: { sha256: 'a'.repeat(64), size: 123456789 },
+  const built = buildFeed({ version: '2.2.0', notes: 'Linux support – “AppImage”, ümlauts', repo: 'zachroberts8668/routebound', dmg: { sha256: 'a'.repeat(64), size: 123456789 },
     win: { sha256: 'b'.repeat(64), size: 98765432 }, linux: { sha256: 'C'.repeat(64), size: 134217728 } });
   const text = JSON.stringify(signFeed(built, privateKey), null, 2) + '\n';
   const published = JSON.parse(text);
@@ -126,7 +126,7 @@ test('backward compatible: souldew 2.0.0 and 2.1.0 accept a signed feed with the
   for (const [label, old] of [['2.0.0', v200], ['2.1.0', v210]]) {
     assert.ok(old.core.verifyFeedSignature(published, pub), `${label}: signature`);
     const seen = old.feed.validateFeed(published);
-    assert.equal(seen.url, 'https://github.com/souldewapp/souldew/releases/download/v2.2.0/routebound-2.2.0-arm64.dmg', label);
+    assert.equal(seen.url, 'https://github.com/zachroberts8668/routebound/releases/download/v2.2.0/routebound-2.2.0-arm64.dmg', label);
     assert.equal(old.feed.updateAction(seen, '2.0.0'), 'install', label);
   }
   // 2.1.0 knows `assets`: it keeps the Windows installer, drops the unknown Linux key, and its Windows app updates
@@ -140,7 +140,7 @@ test('backward compatible: souldew 2.0.0 and 2.1.0 accept a signed feed with the
   await withServer((req, res) => (req.url === '/latest.json' ? res.end(text) : res.writeHead(404).end()), async (b) => {
     for (const old of [v200, v210]) assert.equal((await old.core.fetchFeed(`${b}/latest.json`, { allowLocal: true, publicKey: pub })).version, '2.2.0');
     const now = await fetchFeed(`${b}/latest.json`, { allowLocal: true, publicKey: pub });
-    assert.deepEqual(assetFor(now, 'linux', 'x64'), { name: 'routebound-2.2.0-linux-x86_64.AppImage', url: 'https://github.com/souldewapp/souldew/releases/download/v2.2.0/routebound-2.2.0-linux-x86_64.AppImage', sha256: 'c'.repeat(64), size: 134217728 });
+    assert.deepEqual(assetFor(now, 'linux', 'x64'), { name: 'routebound-2.2.0-linux-x86_64.AppImage', url: 'https://github.com/zachroberts8668/routebound/releases/download/v2.2.0/routebound-2.2.0-linux-x86_64.AppImage', sha256: 'c'.repeat(64), size: 134217728 });
   });
   // The signature protects the Linux entry for every version: a changed AppImage hash is refused.
   const tampered = { ...published, assets: { ...published.assets, 'linux-x64': { ...published.assets['linux-x64'], sha256: 'f'.repeat(64) } } };
@@ -151,21 +151,21 @@ test('backward compatible: souldew 2.0.0 and 2.1.0 accept a signed feed with the
 
 // ---- the AppImage updates itself ---------------------------------------------------------------
 test('AppImage: only an app running from inside its own AppImage updates itself', () => {
-  const env = { APPIMAGE: '/home/deck/Applications/souldew.AppImage', APPDIR: '/tmp/.mount_souldeAbC123' };
-  const execPath = '/tmp/.mount_souldeAbC123/souldew';
-  const exists = (p) => p === '/home/deck/Applications/souldew.AppImage';
-  assert.equal(appImageFromEnv({ env, execPath, exists }), '/home/deck/Applications/souldew.AppImage');
-  assert.equal(appImageFromEnv({ env: { ...env, APPDIR: '/tmp/.mount_souldeAbC123/' }, execPath, exists }), '/home/deck/Applications/souldew.AppImage');
+  const env = { APPIMAGE: '/home/deck/Applications/routebound.AppImage', APPDIR: '/tmp/.mount_souldeAbC123' };
+  const execPath = '/tmp/.mount_souldeAbC123/routebound';
+  const exists = (p) => p === '/home/deck/Applications/routebound.AppImage';
+  assert.equal(appImageFromEnv({ env, execPath, exists }), '/home/deck/Applications/routebound.AppImage');
+  assert.equal(appImageFromEnv({ env: { ...env, APPDIR: '/tmp/.mount_souldeAbC123/' }, execPath, exists }), '/home/deck/Applications/routebound.AppImage');
   assert.equal(appImageFromEnv({ env: { ...env, APPIMAGE: '/home/deck/Applications/routebound-2.2.0-linux-x86_64.appimage' }, execPath, exists: () => true }),
     '/home/deck/Applications/routebound-2.2.0-linux-x86_64.appimage');
   const none = [
     { env: {}, execPath, exists }, // .deb install, unpacked build, development
     { env: { APPDIR: env.APPDIR }, execPath, exists },
     { env: { APPIMAGE: env.APPIMAGE }, execPath, exists },
-    { env, execPath: '/opt/souldew/souldew', exists }, // a stray APPIMAGE inherited from another AppImage
-    { env, execPath: '/tmp/.mount_souldeAbC1234/souldew', exists }, // a mount whose name merely starts the same
-    { env: { ...env, APPIMAGE: 'souldew.AppImage' }, execPath, exists: () => true }, // relative
-    { env: { ...env, APPIMAGE: '/home/deck/Applications/souldew' }, execPath, exists: () => true }, // not an AppImage
+    { env, execPath: '/opt/routebound/routebound', exists }, // a stray APPIMAGE inherited from another AppImage
+    { env, execPath: '/tmp/.mount_souldeAbC1234/routebound', exists }, // a mount whose name merely starts the same
+    { env: { ...env, APPIMAGE: 'routebound.AppImage' }, execPath, exists: () => true }, // relative
+    { env: { ...env, APPIMAGE: '/home/deck/Applications/routebound' }, execPath, exists: () => true }, // not an AppImage
     { env: { ...env, APPDIR: '/' }, execPath, exists }, // a mount point can't be the root
     { env: { ...env, APPIMAGE: '/home/deck/x\0.AppImage' }, execPath, exists: () => true },
     { env, execPath, exists: () => false }, // the file is gone (moved while running)
@@ -174,28 +174,28 @@ test('AppImage: only an app running from inside its own AppImage updates itself'
 });
 
 test('AppImage: the update is staged next to the file and replaces it with one rename, under the same name', () => {
-  assert.equal(appImageStagedPath('/home/deck/Applications/souldew.AppImage'), '/home/deck/Applications/.souldew.AppImage.update');
+  assert.equal(appImageStagedPath('/home/deck/Applications/routebound.AppImage'), '/home/deck/Applications/.routebound.AppImage.update');
   assert.deepEqual(canReplaceAppImage(null), { ok: false, reason: 'not-appimage' });
   const deny = () => {
     throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
   };
-  assert.deepEqual(canReplaceAppImage('/opt/apps/souldew.AppImage', { access: deny }), { ok: false, reason: 'read-only' });
+  assert.deepEqual(canReplaceAppImage('/opt/apps/routebound.AppImage', { access: deny }), { ok: false, reason: 'read-only' });
   const asked = [];
-  assert.deepEqual(canReplaceAppImage('/home/deck/Applications/souldew.AppImage', { access: (p, mode) => asked.push([p, mode]) }), { ok: true });
+  assert.deepEqual(canReplaceAppImage('/home/deck/Applications/routebound.AppImage', { access: (p, mode) => asked.push([p, mode]) }), { ok: true });
   assert.deepEqual(asked, [['/home/deck/Applications', constants.W_OK]]); // the folder, for the rename
 
   // with fakes: exactly one rename, the old file's path kept
   const renames = [];
-  assert.equal(swapAppImage('/a/souldew.AppImage', '/a/.souldew.AppImage.update', { rename: (f, t) => renames.push([f, t]), exists: () => true }), '/a/souldew.AppImage');
-  assert.deepEqual(renames, [['/a/.souldew.AppImage.update', '/a/souldew.AppImage']]);
-  assert.throws(() => swapAppImage('/a/souldew.AppImage', '/b/.souldew.AppImage.update', { rename: () => {}, exists: () => true }), (e) => e.code === 'NO_STAGED');
-  assert.throws(() => swapAppImage('/a/souldew.AppImage', '/a/.souldew.AppImage.update', { rename: () => {}, exists: () => false }), (e) => e.code === 'NO_STAGED');
+  assert.equal(swapAppImage('/a/routebound.AppImage', '/a/.routebound.AppImage.update', { rename: (f, t) => renames.push([f, t]), exists: () => true }), '/a/routebound.AppImage');
+  assert.deepEqual(renames, [['/a/.routebound.AppImage.update', '/a/routebound.AppImage']]);
+  assert.throws(() => swapAppImage('/a/routebound.AppImage', '/b/.routebound.AppImage.update', { rename: () => {}, exists: () => true }), (e) => e.code === 'NO_STAGED');
+  assert.throws(() => swapAppImage('/a/routebound.AppImage', '/a/.routebound.AppImage.update', { rename: () => {}, exists: () => false }), (e) => e.code === 'NO_STAGED');
 
   // relaunch: the AppImage file itself with this run's arguments
-  assert.deepEqual(appImageRelaunch('/a/souldew.AppImage', ['/tmp/.mount_x/souldew', '--user-data-dir=/tmp/p']), { execPath: '/a/souldew.AppImage', args: ['--user-data-dir=/tmp/p'] });
+  assert.deepEqual(appImageRelaunch('/a/routebound.AppImage', ['/tmp/.mount_x/routebound', '--user-data-dir=/tmp/p']), { execPath: '/a/routebound.AppImage', args: ['--user-data-dir=/tmp/p'] });
   const modes = [];
-  makeExecutable('/a/.souldew.AppImage.update', { chmod: (p, m) => modes.push([p, m]) });
-  assert.deepEqual(modes, [['/a/.souldew.AppImage.update', 0o755]]);
+  makeExecutable('/a/.routebound.AppImage.update', { chmod: (p, m) => modes.push([p, m]) });
+  assert.deepEqual(modes, [['/a/.routebound.AppImage.update', 0o755]]);
 });
 
 test('AppImage: swap and cleanup on real files (the running file keeps its name)', { skip: process.platform === 'win32' && 'POSIX file modes and paths' }, () => {
@@ -284,8 +284,8 @@ test('emulators on Linux: a chosen AppImage is accepted, a look-alike script is 
 });
 
 test('file manager on Linux: folders open, files open their folder (never the file itself)', () => {
-  assert.deepEqual(revealCommand('/home/deck/.config/SoulLink Studio/Library', 'linux', { isDir: true }), ['xdg-open', ['/home/deck/.config/SoulLink Studio/Library'], {}]);
-  assert.deepEqual(revealCommand('/home/deck/.config/SoulLink Studio/Library/Emerald.gba', 'linux'), ['xdg-open', ['/home/deck/.config/SoulLink Studio/Library'], {}]);
+  assert.deepEqual(revealCommand('/home/deck/.config/Routebound/Library', 'linux', { isDir: true }), ['xdg-open', ['/home/deck/.config/Routebound/Library'], {}]);
+  assert.deepEqual(revealCommand('/home/deck/.config/Routebound/Library/Emerald.gba', 'linux'), ['xdg-open', ['/home/deck/.config/Routebound/Library'], {}]);
   assert.deepEqual(revealCommand('/Users/ana/Library', 'darwin'), ['open', ['-R', '/Users/ana/Library'], {}]); // unchanged elsewhere
 });
 

@@ -1,5 +1,5 @@
 // Importing a battery save (a player on Discord: "can I bring my old .sav?"): the file is checked and brought into
-// souldew's layout (shared/savefile.mjs), the save it replaces is always backed up first – next to the other save
+// Routebound's layout (shared/savefile.mjs), the save it replaces is always backed up first – next to the other save
 // backups (a run's `backups` folder, the graveyard's too; the solo games' `Saves/backups/<game>`) – and one step back
 // is kept: Undo puts the replaced save back (and keeps the imported one as a backup as well, nothing is lost).
 //
@@ -7,8 +7,8 @@
 // player or an external emulator has the file open, and the page closes the browser player first.
 //
 // 3DS: a Checkpoint / JKSM backup (a folder of the save's files, or a zip of it) goes into the game's save folder in
-// souldew's own 3DS player – only where the game already made that folder (started once and saved): Azahar formats a
-// save archive itself the first time, and a folder souldew made up could be one the game refuses.
+// Routebound's own 3DS player – only where the game already made that folder (started once and saved): Azahar formats a
+// save archive itself the first time, and a folder Routebound made up could be one the game refuses.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, cpSync, renameSync, mkdtempSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
@@ -76,7 +76,7 @@ export function readZipFiles(bytes, tmpDir, { max = 16 * 1024 * 1024 } = {}) {
 }
 
 /**
- * Check a file for a game: brought into souldew's layout and looked at. `game`: { system, gameId (the catalog id – a
+ * Check a file for a game: brought into Routebound's layout and looked at. `game`: { system, gameId (the catalog id – a
  * hack's: null), clock } → { bytes, size, from, notes, check: { verdict, found, want, gen, party } }. Throws (with a
  * code) for a size or format no cartridge of the system has.
  */
@@ -107,7 +107,7 @@ export function importBackups(dir, key) {
 }
 
 /**
- * The oldest import backups past KEEP_BACKUPS go (only souldew's own `import-…` files – by their exact names) – except
+ * The oldest import backups past KEEP_BACKUPS go (only Routebound's own `import-…` files – by their exact names) – except
  * the oldest "before": the save the player had before their first import, which a few tries with other files must
  * never cost them.
  */
@@ -242,8 +242,8 @@ function filesIn(dir, rel = '') {
 
 /**
  * The game's save folder `archive` (data/00000001) as a download (#66: a player wanted his Ultra Moon save for PKHeX): a
- * zip holding one Checkpoint-style backup folder – "souldew <date of the last save>/main" (+ any other file the game
- * keeps there), byte for byte. PKHeX opens `main`; Checkpoint takes the folder in its game's saves folder; souldew's own
+ * zip holding one Checkpoint-style backup folder – "Routebound <date of the last save>/main" (+ any other file the game
+ * keeps there), byte for byte. PKHeX opens `main`; Checkpoint takes the folder in its game's saves folder; Routebound's own
  * import takes the zip back as it is. → { bytes, at (ms of the newest file), files } or null (no save folder / no files).
  */
 export function ctrSaveExport(archive) {
@@ -258,7 +258,7 @@ export function ctrSaveExport(archive) {
   const at = Math.max(...files.map((f) => f.mtime));
   const d = new Date(at);
   const pad = (n) => String(n).padStart(2, '0');
-  const folder = `souldew ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const folder = `Routebound ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
   const sorted = files.sort((a, b) => (a.path === 'main' ? -1 : b.path === 'main' ? 1 : a.path.localeCompare(b.path)));
   return { bytes: writeZip(sorted.map((f) => ({ path: `${folder}/${f.path}`, bytes: f.bytes, mtime: f.mtime }))), at: Math.round(at), files: files.length };
 }
@@ -290,7 +290,7 @@ export function checkCtrImport(files, { archive, gameId = null }) {
  * save as it was. → { at, backup (folder name) }
  */
 export function replaceCtrSave({ archive, files, backupDir, key, now = Date.now() }) {
-  if (!archive || !existsSync(archive)) throw httpError(409, 'Start the game in souldew once and save in it first', 'ctrSaveNotStarted');
+  if (!archive || !existsSync(archive)) throw httpError(409, 'Start the game in Routebound once and save in it first', 'ctrSaveNotStarted');
   const stamp = stampNow(now);
   const backup = `${PREFIX}${key}-${stamp}-before`;
   try {

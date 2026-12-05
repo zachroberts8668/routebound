@@ -1,5 +1,5 @@
 // Community Hub – the pieces every hub screen (and the profile) shares: a run card, the reaction pills (GG, F to pay
-// respects, a heart …), the report dialog, a comment thread, a player's chip with their souldew+ look (nameplate,
+// respects, a heart …), the report dialog, a comment thread, a player's chip with their Routebound+ look (nameplate,
 // frame, badges – looks only, never an advantage) and a Pokémon sprite. Everything another player wrote is text
 // (Preact escapes it), never HTML; pictures only ever come from the local server.
 import { html, useState, useEffect, useRef } from '/vendor/htm-preact.mjs';
@@ -109,7 +109,7 @@ const idCache = new Map();
 export function identicon(seed) {
   const key = String(seed || '?');
   if (idCache.has(key)) return idCache.get(key);
-  let h = hashOf(`${key}souldew`);
+  let h = hashOf(`${key}Routebound`);
   const acc = PALETTE[h % PALETTE.length];
   let rects = '';
   for (let y = 1; y < 7; y++) {
@@ -127,7 +127,7 @@ export function identicon(seed) {
 /** A player's name as the hub shows it (cleaned card: name; raw: display_name / handle). */
 export const nameOf = (u) => (u && (u.name || u.display_name || u.handle)) || '';
 
-/** The avatar box: the picture from the local server's proxy, else a pixel face; the souldew+ frame round it. */
+/** The avatar box: the picture from the local server's proxy, else a pixel face; the Routebound+ frame round it. */
 export function HubAvatar({ user, size = 32, seed }) {
   const src = user?.avatar && String(user.avatar).startsWith('/api/account/avatar?') ? user.avatar : null;
   return html`<span class="av-wrap hb-avwrap"><${Frame} id=${size >= 20 ? user?.frame || null : null} size=${size} class=${`av av-${size}`}>
@@ -245,7 +245,7 @@ const TARGET_LABEL = () => ({
 
 /**
  * Report something (DSA-friendly): what it is (preview), a reason, an optional note, what happens next, the quieter
- * way out (mute or block, the other side isn't told) and help outside souldew (Nummer gegen Kummer, JUUUPORT, …). target: message|comment|run|lobby|template|profile|pin, refId: its id,
+ * way out (mute or block, the other side isn't told) and help outside Routebound (Nummer gegen Kummer, JUUUPORT, …). target: message|comment|run|lobby|template|profile|pin, refId: its id,
  * userId: who wrote it, preview: { author, where, text }, context: a short line for the mods (the channel …).
  */
 export function ReportDialog({ target = 'message', refId, userId, preview = null, context = '', onClose }) {
@@ -293,7 +293,7 @@ export function ReportDialog({ target = 'message', refId, userId, preview = null
           <span class="hb-reason-text"><span>${label}</span>${hint && html`<small>${hint}</small>`}</span></label>`)}
       </fieldset>
       <input type="text" maxlength="280" value=${note} placeholder=${t('hub.rep.note', 'Anything the mods should know? (optional)')} aria-label=${t('hub.rep.noteLabel', 'Note for the moderators')} onInput=${(e) => setNote(e.target.value)} />
-      <p class="small muted">${t('hub.rep.next', 'The souldew mod team sees it, what came right before it and what you picked. {name} never sees who reported. If they take it down, {name} gets the reason and can appeal.', { name: who })}
+      <p class="small muted">${t('hub.rep.next', 'The Routebound mod team sees it, what came right before it and what you picked. {name} never sees who reported. If they take it down, {name} gets the reason and can appeal.', { name: who })}
         ${userId ? ` ${t('hub.rep.quiet', 'You can also mute or block {name} – they won’t be told.', { name: who })}` : ''}</p>
       <p class="small faint hb-help">${t('hub.rep.help', 'Worried or hurt by something? Talk to someone you trust. Free, independent help in Germany:')}
         ${HELP_LINKS.map((h, i) => html`${i ? html`<span aria-hidden="true"> · </span>` : ' '}<button type="button" class="hb-more" onClick=${() => openExternal(h.url)}>${h.name}</button>`)}.

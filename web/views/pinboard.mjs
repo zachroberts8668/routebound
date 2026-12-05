@@ -1,4 +1,4 @@
-// The profile pinboard (souldew-accounts docs/HUB.md §14): up to 6 blocks the owner pins to their profile – text, ASCII
+// The profile pinboard (routebound-accounts docs/HUB.md §14): up to 6 blocks the owner pins to their profile – text, ASCII
 // art, a picture or a GIF. Everything a player wrote is rendered as text (preact text nodes = textContent; ASCII art in
 // a <pre>), never as markup, and links are not made clickable. Pictures come only from this app's own server
 // (/api/account/hub/media/<id>, which asks the account service – it checks who may see them), never from another
@@ -57,7 +57,7 @@ const mediaErrorText = (e) => {
   }
   if (c === 'payload_too_large') return t('pin.errSize', 'At most 2 MB.');
   if (c === 'media_age') return t('pin.errAge', 'Pictures on the pinboard are from 16 – under 16 it’s text and ASCII art.');
-  if (c === 'media_new_account') return t('pin.errNew', 'Pictures unlock 7 days after you joined souldew.');
+  if (c === 'media_new_account') return t('pin.errNew', 'Pictures unlock 7 days after you joined Routebound.');
   if (c === 'media_limit') return t('pin.errLoose', 'Put your last uploads on the pinboard first.');
   if (c === 'pin_limit') return t('pin.errLimit', 'A pinboard holds 6 blocks – delete one first.');
   if (c === 'pin_locked') return t('pin.errLocked', 'A moderator is looking at this block – you can only delete it.');
@@ -215,7 +215,7 @@ export function Pinboard({ userId, own, name }) {
   const addRow = own && editing && !form && pins.length < (d?.max || PIN_MAX) && html`<div class="pin-add">
     <span class="small muted">${t('pin.add', 'Add a block')}</span>
     ${['text', 'ascii', 'image', 'gif'].map((k) => html`<button class="btn small" key=${k} disabled=${(k === 'image' || k === 'gif') && !mediaAllowed}
-      title=${(k === 'image' || k === 'gif') && !mediaAllowed ? (d?.media_block === 'media_age' ? t('pin.errAge', 'Pictures on the pinboard are from 16 – under 16 it’s text and ASCII art.') : t('pin.errNew', 'Pictures unlock 7 days after you joined souldew.')) : ''}
+      title=${(k === 'image' || k === 'gif') && !mediaAllowed ? (d?.media_block === 'media_age' ? t('pin.errAge', 'Pictures on the pinboard are from 16 – under 16 it’s text and ASCII art.') : t('pin.errNew', 'Pictures unlock 7 days after you joined Routebound.')) : ''}
       onClick=${() => setForm({ kind: k })}>+ ${kindLabel(k)}</button>`)}
   </div>`;
   return html`<section class="pf-section pinboard" aria-label=${title}>

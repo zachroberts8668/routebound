@@ -29,19 +29,19 @@ function langOf(dir) {
 /** The window's words (electron/texts.mjs – the page's dictionaries). */
 function windowTexts(t) {
   return {
-    title: t('move.title', 'Moving your souldew data'),
+    title: t('move.title', 'Moving your Routebound data'),
     fromTo: t('move.fromTo', 'From {from} to {to}'),
     plan: t('move.plan', 'Counting your files …'),
     copy: t('move.copy', 'Copying – {done} of {total}'),
     verify: t('move.verify', 'Checking every copy against its original – {done} of {total}'),
     finish: t('move.finish', 'Switching over …'),
-    keepOpen: t('move.keepOpen', 'Keep souldew open until this is done. Your data stays in the old folder until every copy has been checked.'),
+    keepOpen: t('move.keepOpen', 'Keep Routebound open until this is done. Your data stays in the old folder until every copy has been checked.'),
     cancel: t('common.cancel', 'Cancel'),
     retry: t('move.retry', 'Try again'),
     keepOld: t('move.keepOld', 'Keep the old folder'),
     failed: t('move.failed', 'The move didn’t finish'),
-    failedNote: t('move.failedNote', 'Nothing is lost – souldew still uses the old folder until a move has finished and been checked.'),
-    done: t('move.done', 'Done – souldew now starts from the new folder.'),
+    failedNote: t('move.failedNote', 'Nothing is lost – Routebound still uses the old folder until a move has finished and been checked.'),
+    done: t('move.done', 'Done – Routebound now starts from the new folder.'),
   };
 }
 
@@ -49,12 +49,12 @@ function errorText(t, e, lang) {
   switch (e?.code) {
     case 'space': return t('move.errSpace', 'There isn’t enough free space on that drive: {need} needed, {free} free.')
       .replace('{need}', sizeText(e.need, lang)).replace('{free}', sizeText(e.free, lang));
-    case 'access': return t('move.errAccess', 'souldew isn’t allowed to write to that folder. Pick another one in Settings › Games › Storage.');
+    case 'access': return t('move.errAccess', 'Routebound isn’t allowed to write to that folder. Pick another one in Settings › Games › Storage.');
     case 'tooBig': return t('move.errTooBig', 'That drive can’t hold files over 4 GB (it is formatted as FAT32) – and a 3DS game is that big. Pick another drive, or format it as exFAT or NTFS.');
     case 'link': return t('move.errLink', 'A link inside the data folder ({file}) couldn’t be made again in the new place, so nothing was switched. Pick a folder on a drive that allows links (NTFS, APFS), or remove the link first.').replace('{file}', String(e.file || ''));
     case 'gone': return t('move.errGone', 'The drive or folder went away while copying – is the drive still plugged in?');
     case 'verify': return t('move.errVerify', 'Some copies weren’t the same as their originals. The drive may be failing – try another one.');
-    case 'fromGone': return t('move.errFromGone', 'souldew can’t find its current data folder.');
+    case 'fromGone': return t('move.errFromGone', 'Routebound can’t find its current data folder.');
     default: return t('move.errOther', 'Something went wrong while copying ({code}).').replace('{code}', String(e?.sys || e?.code || e?.message || 'error').slice(0, 60));
   }
 }
@@ -160,9 +160,9 @@ export async function askMissing({ appData, defaultDir, dir, relaunch }) {
       type: 'warning',
       buttons: [t('move.missingRetry', 'Try again'), t('move.missingDefault', 'Use the standard folder'), t('menu.quit', 'Quit')],
       defaultId: 0, cancelId: 2,
-      message: t('move.missingTitle', 'souldew can’t find its data folder'),
-      detail: dir === null ? t('move.brokenText', 'souldew’s note of where its data folder is can’t be read ({file}) – it may have been cut off when the computer lost power.\n\n“Try again” reads it once more. “Use the standard folder” starts souldew from its standard folder; if your data was in another folder, pick that folder again in Settings › Games › Storage – souldew offers to use the data there.').replace('{file}', join(appData, POINTER_FILE))
-        : t('move.missingText', '{dir}\n\nIf it’s on an external drive, plug the drive in and choose “Try again”.\n\n“Use the standard folder” starts souldew from its standard folder instead – your data stays in the other folder, and you can switch back to it any time in Settings › Games › Storage.').replace('{dir}', dir)
+      message: t('move.missingTitle', 'Routebound can’t find its data folder'),
+      detail: dir === null ? t('move.brokenText', 'Routebound’s note of where its data folder is can’t be read ({file}) – it may have been cut off when the computer lost power.\n\n“Try again” reads it once more. “Use the standard folder” starts Routebound from its standard folder; if your data was in another folder, pick that folder again in Settings › Games › Storage – Routebound offers to use the data there.').replace('{file}', join(appData, POINTER_FILE))
+        : t('move.missingText', '{dir}\n\nIf it’s on an external drive, plug the drive in and choose “Try again”.\n\n“Use the standard folder” starts Routebound from its standard folder instead – your data stays in the other folder, and you can switch back to it any time in Settings › Games › Storage.').replace('{dir}', dir)
         + (stale ? `\n\n${t('move.missingStale', 'Careful: the standard folder only holds the old copy from before the move – runs and saves there are as they were then.')}` : ''),
     });
     if (response === 0) {

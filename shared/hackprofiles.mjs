@@ -4,9 +4,9 @@
 // by the title instead (Pokémon Quetzal: shared/live/quetzal.mjs).
 //
 // A profile says what the hack is built on (`baseCode`: every reader that goes by the game code reads it as that game –
-// baseCodeOf), which catalog hack it is (`hackId`) and what isn't safe for it (`off`: features souldew
+// baseCodeOf), which catalog hack it is (`hackId`) and what isn't safe for it (`off`: features Routebound
 // switches off and says so). `verified` stays false until the profile was checked against a real patched ROM – until
-// then its fields come from the hack's documentation and other tools, not from souldew's own measurements; `unchecked`
+// then its fields come from the hack's documentation and other tools, not from Routebound's own measurements; `unchecked`
 // names what the real game hasn't shown yet.
 
 /**
@@ -41,7 +41,7 @@ const BOUNDLESS_BLACK_2 = Object.freeze({
   // 40 PC boxes: 1–24 where Black 2 keeps them, 25–40 in the hack's own part of the save (not read) – so the boxes read
   // are only part of the PC: their Pokémon count as catches, but one that isn't in them may just sit in box 25–40
   boxes: 40,
-  // souldew's randomizer (UPR ZX 4.6.1) only knows Black 2's 649 Pokémon and its file sizes: it can't randomize it
+  // Routebound's randomizer (UPR ZX 4.6.1) only knows Black 2's 649 Pokémon and its file sizes: it can't randomize it
   randomizer: 'unsupported',
   // its own level caps, built into the game (experience stops at them): the hack's documentation (magickappy.github.io/
   // boundless-black-2/docs › Level caps) – the same in every mode. Not read from its trainers: its trainer-class text has

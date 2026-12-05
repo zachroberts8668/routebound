@@ -1,6 +1,6 @@
 // "My templates" (Community Hub › rule templates, docs/HUB.md §7): a run's rules saved under a name. The page only
 // talks to the local server (/api/account/hub/templates – server/lib/accounts/hub-templates.mjs), which keeps them on
-// this computer while signed out and syncs them with the souldew account while signed in (the local ones go up once,
+// this computer while signed out and syncs them with the Routebound account while signed in (the local ones go up once,
 // then the account is where they live; offline, the last copy is shown read-only). Pure rules: shared/ruletemplates.mjs.
 import { useState, useEffect } from '/vendor/htm-preact.mjs';
 import { api } from './api.mjs';

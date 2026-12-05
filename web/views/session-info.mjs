@@ -128,13 +128,13 @@ export function hardCapWhy(why) {
   if (!why || why === 'reading' || why === 'stale' || why === 'stopped') return null;
   const which = {
     browser: t('cap.hardWhyBrowser', 'it runs in the browser player – the fast player holds it.'),
-    souldewEngine: t('cap.hardWhyEngine', 'it runs in the souldew engine (beta) – the fast player holds it.'),
+    routeboundEngine: t('cap.hardWhyEngine', 'it runs in the Routebound engine (beta) – the fast player holds it.'),
     link: t('cap.hardWhyLink', 'not while linked.'),
     noCaps: t('cap.hardWhyNoCaps', 'no level cap is known for this game.'),
-    noBadges: t('cap.hardWhyNoBadges', 'souldew can’t read the badges of this version.'),
-    version: t('cap.hardWhyVersion', 'souldew hasn’t proven yet that it holds in this version of the game.'),
+    noBadges: t('cap.hardWhyNoBadges', 'Routebound can’t read the badges of this version.'),
+    version: t('cap.hardWhyVersion', 'Routebound hasn’t proven yet that it holds in this version of the game.'),
     system: t('cap.hardWhySystem', 'only the English Ruby, Sapphire and Emerald can hold it so far.'),
-  }[why] || t('cap.hardWhyRom', 'it’s a ROM hack or a copy souldew doesn’t know – a hack can give levels in ways souldew can’t hold back.');
+  }[why] || t('cap.hardWhyRom', 'it’s a ROM hack or a copy Routebound doesn’t know – a hack can give levels in ways Routebound can’t hold back.');
   return `${t('cap.hardOff', 'Hard cap not held in this game:')} ${which}`;
 }
 
@@ -603,7 +603,7 @@ export function BattlePanel({ battle, mine, gen, game = '', isRun, collapsed = f
     ${battle.kind === 'wild' && !(rule && !rule.ok) && html`<${CatchChance} foe=${foe} foes=${foes} types=${foeTypes} gen=${gen} game=${game} balls=${battle.balls} />`}
     ${notes.length > 0 && html`<div class="bt-notes">${notes.map((x) => html`<span class="rs-chip honour" title=${t('nz.honourHint', 'The app can’t check this – it only reminds you. Keep it yourself.')}>${x}</span>`)}</div>`}
     ${!help && html`<p class="tiny faint bt-nohelp">${t('battle.helpOff', 'Type matchup help is off in this run.')}</p>`}
-    ${help && !matchups && html`<p class="tiny faint bt-nohelp">${t('battle.noChart', 'souldew couldn’t read this ROM hack’s type chart – it shows the types, but no matchups rather than wrong ones.')}</p>`}
+    ${help && !matchups && html`<p class="tiny faint bt-nohelp">${t('battle.noChart', 'Routebound couldn’t read this ROM hack’s type chart – it shows the types, but no matchups rather than wrong ones.')}</p>`}
     ${help && matchups && outs.map((m) => html`<${OutHelp} key=${m.key || m.species} mon=${m} foes=${foeData} typesOf=${typesOf} movesOf=${movesOf} gen=${gen}
       hits=${onPrefs ? { open: hitsOpen, toggle: () => onPrefs({ hits: !hitsOpen }) } : null} />`)}
     ${help && matchups && html`<${TeamCheck} team=${team} out=${new Set(outs)} foe=${foeData.find(({ f }) => !(f.maxHp > 0 && f.hp === 0)) || foeData[0]} typesOf=${typesOf} movesOf=${movesOf} gen=${gen} hideFoeMoves=${!!onPrefs && !hitsOpen} onMark=${onMark} />`}
@@ -645,7 +645,7 @@ function CatchChance({ foe, foes, types, gen, game, balls }) {
     t('battle.catchTip', 'One ball, as this game calculates it: catch rate {rate}, {hp}/{max} HP, level {level}{status}.', {
       rate: foe.catchRate, hp: foe.hp, max: foe.maxHp, level: foe.level, status: st ? `, ${statusLabel(st)}` : '',
     }),
-    !statusRead && t('battle.catchNoStatusTip', 'souldew can’t read status conditions in this game – asleep, frozen, paralysed, poisoned or burned it’s easier to catch than shown.'),
+    !statusRead && t('battle.catchNoStatusTip', 'Routebound can’t read status conditions in this game – asleep, frozen, paralysed, poisoned or burned it’s easier to catch than shown.'),
     gen >= 5 && t('battle.catchCrit', 'Critical captures aren’t counted – they only make a catch more likely.'),
     gen === 5 && t('battle.catchDarkGrass', 'In dark grass it’s harder until you have caught many species.'),
   ].filter(Boolean).join('\n');
@@ -700,7 +700,7 @@ function TeamCheck({ team, out, foe, typesOf, movesOf, gen, hideFoeMoves = false
   const label = (by) => (by == null ? '' : typeof by === 'number' ? moveName(by) : t('battle.stab', '{type} attacks', { type: typeLabel(by) }));
   return html`<div class="bt-block bt-team">
     <h4>${t('battle.teamCheck', 'Your team against {mon}', { mon: speciesName(foe.f.species) })}</h4>
-    ${onMark && html`<p class="tiny faint bt-mark-hint">${t('battle.markHint', 'souldew can’t tell for sure who is out – tap the one in battle.')}</p>`}
+    ${onMark && html`<p class="tiny faint bt-mark-hint">${t('battle.markHint', 'Routebound can’t tell for sure who is out – tap the one in battle.')}</p>`}
     <div class="bt-team-head" aria-hidden="true"><span></span><span>${t('battle.deals', 'deals')}</span><span>${t('battle.takes', 'takes')}</span></div>
     <ul>${list.map((m) => {
       const mu = matchup({ types: typesOf(m.species, m), moves: movesOf(m.moves, false).map(({ id, info }) => ({ id, ...info })) }, foeSide, gen);

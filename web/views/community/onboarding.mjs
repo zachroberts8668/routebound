@@ -82,7 +82,7 @@ export function Onboarding({ me, onDone }) {
     return html`<div class="panel hb-onboard hb-refused" role="status">
       <div class="hb-ob-art" aria-hidden="true"><${HubIcon} name="heart" size=${40} /></div>
       <div class="stack"><h2>${t('hub.ob.youngTitle', 'The community is for trainers 13 and up')}</h2>
-        <p class="muted hb-lede">${t('hub.ob.youngText', 'Chats and lobbies with strangers aren’t for under-13s yet. Everything else in souldew is yours – your runs, SoulLinks with friends you know, your library and your trophies.')}</p>
+        <p class="muted hb-lede">${t('hub.ob.youngText', 'Chats and lobbies with strangers aren’t for under-13s yet. Everything else in Routebound is yours – your runs, SoulLinks with friends you know, your library and your trophies.')}</p>
         ${until && html`<p class="small muted">${t('hub.ob.youngLock', 'Picked this by mistake? The age question is back on this computer from {time}.', { time: untilText(until) })}</p>`}
         <div class="row"><button type="button" class="btn primary" data-pad-first onClick=${() => navigate('library')}>${t('hub.ob.toLibrary', 'Back to my library')}</button></div></div>
     </div>`;
@@ -101,7 +101,7 @@ export function Onboarding({ me, onDone }) {
     ${step === 'rules' && html`<div class="stack-l">
       ${state?.terms?.update && html`<p class="notice small" role="status">${t('hub.ob.termsChanged', 'The terms of use or the rules have changed. Please read them and accept the new version to keep posting.')}</p>`}
       <div class="stack-s"><h2>${t('hub.ob.rulesTitle', 'A few rules, so it stays fun')}</h2>
-        <p class="muted hb-lede">${t('hub.ob.rulesText', 'The channels are shared with the souldew Discord and the same mod team looks after both.')}</p></div>
+        <p class="muted hb-lede">${t('hub.ob.rulesText', 'The channels are shared with the Routebound Discord and the same mod team looks after both.')}</p></div>
       <ul class="hb-rules-short">
         <li><${HubIcon} name="heart" size=${14} />${t('hub.ob.r1', 'Be kind. No bullying, slurs or hate – also not “as a joke”.')}</li>
         <li><${HubIcon} name="lock" size=${14} />${t('hub.ob.r2', 'Keep personal info private – yours and everybody else’s.')}</li>
@@ -117,7 +117,7 @@ export function Onboarding({ me, onDone }) {
     </div>`}
     ${(step === 'discord' || !step) && html`<div class="stack-l">
       <div class="stack-s"><h2>${t('hub.ob.discordTitle', 'One more thing for the channels')}</h2>
-        <p class="muted hb-lede">${t('hub.ob.discordText2', 'Messages you write show up on the souldew Discord under your souldew name and picture, so posting needs your Discord account linked. Reading, lobbies and everything else work without it.')}</p></div>
+        <p class="muted hb-lede">${t('hub.ob.discordText2', 'Messages you write show up on the Routebound Discord under your Routebound name and picture, so posting needs your Discord account linked. Reading, lobbies and everything else work without it.')}</p></div>
       <div class="row"><button type="button" class="btn primary" data-pad-first onClick=${() => navigate('settings', settingsLink('account'))}><${Icon} name="discord" size=${14} />${t('hub.ob.linkDiscord', 'Link Discord under Settings › Account')}</button>
         <button type="button" class="btn ghost" onClick=${() => onDone?.(state)}>${t('hub.ob.later', 'Later – take me in')}</button></div>
     </div>`}

@@ -153,7 +153,7 @@ Native melonDS + `.sav` watching is the most reliable path. EmulatorJS 4.2.3/mel
 import { joinRoom, selfId } from '/vendor/trystero-nostr.min.js';
 
 const room = joinRoom(
-  { appId: 'soullink-studio-v1', password: sharedSecret /*, turnConfig: [...] */ },
+  { appId: 'routebound-v1', password: sharedSecret /*, turnConfig: [...] */ },
   roomCode                          // e.g. 6-word code both players type in
 );
 const evt = room.makeAction('evt');   // JSON-serialisable payloads

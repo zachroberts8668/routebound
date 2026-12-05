@@ -1,4 +1,4 @@
-// A small fake of the Community Hub's /v1/hub/* (souldew-accounts docs/HUB.md), plugged into the fake accounts service
+// A small fake of the Community Hub's /v1/hub/* (routebound-accounts docs/HUB.md), plugged into the fake accounts service
 // (./fakeaccounts.mjs f.extra) – just enough for the app's tests: settings, runs, events, live, trophies, templates,
 // lobbies and the challenge, each request kept in `hub.log`. Strict like the real one about unknown fields.
 import { randomBytes } from 'node:crypto';

@@ -73,11 +73,11 @@ const REJOIN_MAX_MS = 30 * 60 * 1000;
 export { linkDelay };
 const INVITE_TIMEOUT_MS = 60 * 1000; // an invite nobody answers ends by itself
 const MAX_SAVE_BYTES = 4 * 1024 * 1024; // (server/lib/native.mjs MAX_SAVE: a partner's save can't be bigger)
-// A link that stands still never does so silently (souldew 3.0.0: a DS console stood still, its player saw black and
+// A link that stands still never does so silently (Routebound 3.0.0: a DS console stood still, its player saw black and
 // nothing was said): our link host waiting this long at one frame for a partner's buttons ends the link with a message
 // (both sides – the other one waits for ours by then too), and each game goes on alone. A rejoin under way restarts it.
 export const STALL_MS = 60 * 1000;
-// What this build's DS link host does differently from souldew 3.0.0 (the consoles' session clock, docs/MULTIPLAYER-DS.md):
+// What this build's DS link host does differently from Routebound 3.0.0 (the consoles' session clock, docs/MULTIPLAYER-DS.md):
 // a 3.0.0 computer would compute other consoles – a DS link only starts when every seat says it has this.
 export const DS_CLOCK_CAP = 'dsclock1';
 // … and from 3.0.1: two running games with one wireless address – every fast player's before 3.0.2 – the link host
@@ -386,7 +386,7 @@ export class LinkSessions {
       return this._fail(e.code || 'linkStart');
     }
     if (this.state.sid !== st.sid) return;
-    // a partner's souldew too old to say what its seat is built from, while we play our own world (another release or
+    // a partner's Routebound too old to say what its seat is built from, while we play our own world (another release or
     // edition): it would build our game from the host's – the link can't work until they update
     if (r.outdated?.length) return this._fail('linkUpdatePair', { who: r.outdated[0] });
     if (r.missing.length) return this._set({ phase: 'need', missing: r.missing });
@@ -523,8 +523,8 @@ export class LinkSessions {
   }
 
   _fail(code, extra = null) {
-    // "needs to update": the partner it names is on an older souldew, which doesn't know that reason – it gets one it
-    // knows ("update souldew on both computers"); this version reads the real one (why) and who it is about
+    // "needs to update": the partner it names is on an older Routebound, which doesn't know that reason – it gets one it
+    // knows ("update Routebound on both computers"); this version reads the real one (why) and who it is about
     const bye = code === 'linkUpdatePair' || code === 'linkHardCapOlder' ? { reason: 'linkMissing', why: code, who: extra?.who || null } : { reason: code };
     this._send({ t: 'bye', ...bye }, { relayToo: true, always: true });
     this._end(code, true, extra);
@@ -873,7 +873,7 @@ export class LinkSessions {
       }
       this._hash(this.me, d.frame, d.hash);
     } else if (d?.type === 'emu-link-dsRestarted' && Number.isInteger(d.seat) && d.seat >= 0 && d.seat < this.state.seats.length) {
-      // a DS seat's running game had the wireless address of an earlier seat's (both started before souldew 3.0.2 gave
+      // a DS seat's running game had the wireless address of an earlier seat's (both started before Routebound 3.0.2 gave
       // every computer its own – ticket #76): the link host started it from its battery save instead. Its player is told
       // (their game jumped back to their last in-game save), the partners that they need a moment. Every computer
       // computes every seat, so each one hears it for every seat.

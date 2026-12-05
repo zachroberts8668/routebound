@@ -1,4 +1,4 @@
-// Settings › Account › Community: what the Community Hub shows of you (souldew-accounts docs/HUB.md §1) – the run
+// Settings › Account › Community: what the Community Hub shows of you (routebound-accounts docs/HUB.md §1) – the run
 // chronicle, the friends' feed, watching your live run, the profile wall and pinboard, the public profile page – and the age band
 // you gave when you set the community up. Everything is off or friends-only until you change it. Under 16 nothing can
 // be public: those choices stay visible, switched off, with the reason next to them – never just missing.
@@ -79,7 +79,7 @@ export function HubPrivacy() {
       <span class="hint">${t('hub.set.liveHint', 'While a run is open: its team, badges, deaths and the area you’re in, every few seconds – no picture, no sound. Gone as soon as you close the run.')}
         ${s.live_watch === 'public' ? ` ${t('hub.set.livePublicHint', 'Everyone: listed under Live now in the Community, with how many are watching (a number, never who).')}` : ''}</span></label>
     <${Check} checked=${s.public_profile} disabled=${busy || young} onChange=${(v) => set('public_profile', v)}
-      label=${t('hub.set.publicProfile', 'Public profile page on souldew.app')}
+      label=${t('hub.set.publicProfile', 'Public profile page')}
       hint=${young ? from16 : t('hub.set.publicProfileHint', 'Your name, picture, showcase and – if they’re public – your chronicle and wall, for anyone with the link.')} />
     ${url && html`<div class="row"><code class="small grow">${url}</code>
       <button class="btn small" onClick=${() => { copy(url); toast({ kind: 'ok', title: t('common.copied', 'Copied'), text: url }); }}><${HubIcon} name="copy" size=${14} />${t('hub.set.copyLink', 'Copy link')}</button></div>`}

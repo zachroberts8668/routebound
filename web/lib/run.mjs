@@ -853,7 +853,7 @@ export function markMissed(doc, manifest, area, slot, { species = null, by, aske
 export const beforeBalls = (doc, manifest, slot) => !!doc && !!rules(doc, manifest).startAtBalls && !doc.get(`balls:${slot}`, null);
 
 /**
- * `slot`'s rules start now: souldew saw Poké Balls in their bag (`how` 'bag'), or – where it can't read the bag – they
+ * `slot`'s rules start now: Routebound saw Poké Balls in their bag (`how` 'bag'), or – where it can't read the bag – they
  * caught a Pokémon ('catch'). Logged once per player (a fixed log id – two computers write one line). `down`: the keys
  * of their Pokémon at 0 HP right now – knocked out before the rules started, they only die once they were healed and
  * go down again. false when the rule doesn't hold (any more) for `slot`.
@@ -1145,7 +1145,7 @@ export function counts(doc, manifest) {
 }
 
 /**
- * Does this run's randomizer change the bosses' levels (souldew's randomizer: "Adjust trainer levels" – Sun/Moon, Ultra
+ * Does this run's randomizer change the bosses' levels (Routebound's randomizer: "Adjust trainer levels" – Sun/Moon, Ultra
  * Sun/Ultra Moon also the totems' – with a change other than 0)? The caps then come from the game's trainers or are
  * worked out from the unmodified game's (shared/caps.mjs).
  */
@@ -1676,7 +1676,7 @@ export function applyTogether(doc, manifest, slot, snap) {
  *    Silver), or an area that can't be its own encounter (this player has one there already, or the dupes clause gives
  *    that slot to this very entry): linked – the place the game recorded is often named another way than the area the
  *    catch was entered under (#92, the 3DS games). A free area it could be filed under: linked when the nickname entered
- *    is its own, else hint – it may be that area's own catch while the one entered waits in a PC souldew doesn't read;
+ *    is its own, else hint – it may be that area's own catch while the one entered waits in a PC Routebound doesn't read;
  *  - several of the line on either side: only the one whose nickname was entered with it.
  * Linked or not, the Pokémon is never filed under its met area next to the hand entry it may be (#92: the same
  * Pokémon twice, once "in the box").
@@ -1703,7 +1703,7 @@ function looseLinker(doc, manifest, gen, slot, prog, all, known, { rd, ignored, 
   const contradicts = (l, m) => {
     const lv = Number(l.enc.level) || 0;
     if (lv && ((m.metLevel && lv < m.metLevel) || (m.level && lv > m.level))) return true;
-    // (a nickname given in souldew only – the game's Pokémon still has its species name – is no contradiction)
+    // (a nickname given in Routebound only – the game's Pokémon still has its species name – is no contradiction)
     if (nickOf(l) && m.nickname && !sameNick(l, m) && !isDefaultName(m.species, m.nickname)) return true;
     return !!l.enc.shiny && !m.shiny;
   };
@@ -2082,7 +2082,7 @@ export function applySnapshot(doc, manifest, gen, slot, snap, { auto = true, rd 
   for (const [k, v] of Object.entries(writes)) if (k.startsWith(HELD_PREFIX) && !doc.get(k, null)) late[k] = v;
   if (Object.keys(late).length) doc.batch(late);
   // the held deaths the play view has shown by now – all of them where nothing holds any (a save file, an emulator
-  // outside souldew, an older caller)
+  // outside Routebound, an older caller)
   if (snap.source === 'live' || !held) deaths.push(...revealHeld(doc, manifest, slot, { keep: held }).deaths);
   // the first catch starts the rules where the bag couldn't tell (play view: startRules with the bag)
   if (caughtNew && beforeBalls(doc, manifest, slot)) startRules(doc, manifest, slot, 'catch');

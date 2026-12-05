@@ -3,7 +3,7 @@
 // for it switched off. Checked with the real game (v1.0.8, from a new game to Route 19 – scripts/rom-matrix/plans/
 // boundless-black-2.json); the synthetic tests below build what that showed and what the hack's documentation
 // describes for the rest; the last test runs on a real patched ROM when there is one:
-//   SOULDEW_TEST_ROMS=/folder/with/roms node --test test/boundless.test.mjs
+//   ROUTEBOUND_TEST_ROMS=/folder/with/roms node --test test/boundless.test.mjs
 // (any .nds in the folder whose header says IMWE – "Boundless Black 2 v1.0.8.nds": boundless-black-2-v1.0.8.xdelta from the
 // download/ folder of github.com/magickappy/boundless-black-2 – not a release – on Black 2 (USA, Europe) D4427FD1, the
 // result's SHA-256 dccaf33c…; never commit ROMs). Without it,
@@ -259,7 +259,7 @@ test('Boundless Black 2: the team reads with its own species, items, moves and a
 
 // ---------------------------------------------------------------- a real patched ROM (optional)
 
-const DIR = process.env.SOULDEW_TEST_ROMS;
+const DIR = process.env.ROUTEBOUND_TEST_ROMS;
 const codeOf = (f) => {
   const fd = openSync(f, 'r');
   const b = Buffer.alloc(16);
@@ -269,7 +269,7 @@ const codeOf = (f) => {
 };
 const real = DIR && existsSync(DIR) ? readdirSync(DIR).filter((f) => /\.nds$/i.test(f)).map((f) => join(DIR, f)).filter((f) => codeOf(f) === 'IMWE') : [];
 
-test('real ROM: Boundless Black 2 – recognised, its 1,025 Pokémon, items and places read from it', { skip: real.length ? false : 'needs a patched Boundless Black 2 ROM in SOULDEW_TEST_ROMS (see docs/TESTED_GAMES.md)' }, () => {
+test('real ROM: Boundless Black 2 – recognised, its 1,025 Pokémon, items and places read from it', { skip: real.length ? false : 'needs a patched Boundless Black 2 ROM in ROUTEBOUND_TEST_ROMS (see docs/TESTED_GAMES.md)' }, () => {
   for (const f of real) {
     const bytes = new Uint8Array(readFileSync(f));
     assert.equal(matchHackHeader(identifyRom(bytes.subarray(0, 0x200)), catalog)?.id, 'boundless-black-2', f);
@@ -299,7 +299,7 @@ test('Boundless Black 2: its own level caps (the hack\'s, built into the game) �
   assert.equal(dsCaps(ndsRom({ code: 'IREO' })).caps, undefined, 'Black 2 itself: from its trainers, as before');
 });
 
-test('Boundless Black 2: "souldew reads" names its level caps – its badges come from Black 2\'s save blocks, not an expanded GBA engine\'s flags', () => {
+test('Boundless Black 2: "Routebound reads" names its level caps – its badges come from Black 2\'s save blocks, not an expanded GBA engine\'s flags', () => {
   // its species are mapped by name (engine 'expanded'), but the badges are read as in Black 2 (seen live: 0 before
   // Cheren, the cap 15) – the "badge flags" rule is a GBA expanded engine's
   const rom = { header: { system: 'nds', code: 'IMWE', title: 'POKEMON B2' }, species: { gen: 5, engine: 'expanded', map: [0, 1, 2] }, data: { names: ['x'] }, items: { names: ['', 'Master Ball'] }, types: { species: { 1: ['grass'] }, chart: {}, own: 0 }, caps: dsCaps(boundless()) };

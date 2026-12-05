@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-linkrestore-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-linkrestore-'));
 const TOOLS = join(DATA, 'bundled');
 process.env.SLS_DATA_DIR = DATA;
 process.env.SLS_TOOLS_DIR = TOOLS;

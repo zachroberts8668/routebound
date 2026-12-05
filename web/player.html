@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>souldew player</title>
+<title>Routebound player</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #game { position: absolute; inset: 0; }
@@ -396,7 +396,7 @@
   // ---- the Game Boy on mGBA: model and cartridge clock (lib/gbclock.mjs) -------------------------------------------
   // Read before EmulatorJS starts (see the end of this script): the cartridge's header picks the model (Gambatte's
   // "Auto": a Game Boy Color for its games, the original Game Boy for the rest) and tells a clock cartridge (Gold,
-  // Silver, Crystal). Its clock lives next to the save in RetroArch's .rtc – the 48-byte footer souldew keeps at the
+  // Silver, Crystal). Its clock lives next to the save in RetroArch's .rtc – the 48-byte footer Routebound keeps at the
   // end of the battery save, so the save carries it (and the fast player's clock comes over, and back).
   const gb = { lib: null, clock: false, from: null };
   const gbReady = !gbOnMgba() ? Promise.resolve() : Promise.all([
@@ -447,7 +447,7 @@
       console.warn('cartridge clock not set', err);
     }
   }
-  /** The battery save as souldew keeps it: the cartridge RAM, plus the clock footer for a clock cartridge. */
+  /** The battery save as Routebound keeps it: the cartridge RAM, plus the clock footer for a clock cartridge. */
   function withGbClock(sram) {
     if (!gb.clock || !sram) return sram;
     return gb.lib.withClock(sram, readFile(GM(), rtcPath(GM().getSaveFilePath())));
@@ -1401,7 +1401,7 @@
     },
     /**
      * Diagnostics: the controller table EmulatorJS really plays with (game button → keyboard code and controller label)
-     * next to the one souldew handed it – EmulatorJS keeps settings of its own, which could win over ours.
+     * next to the one Routebound handed it – EmulatorJS keeps settings of its own, which could win over ours.
      */
     padInfo() {
       const table = (set) => Object.fromEntries(Object.entries(set?.[0] || {}).map(([k, v]) => [k, [v?.value ?? null, v?.value2 ?? null]]));
@@ -1534,7 +1534,7 @@
 
   // Controllers beyond what EmulatorJS does itself: the left stick works as the D-pad, ZR/RT/R2 toggles turbo,
   // ZL/LT/L2 and the Home/PS/Guide button pause – those go to the page like the keyboard shortcuts.
-  // Which device plays is souldew's choice (lib/controls.mjs pickPad): the one picked in Settings › Controller, else the
+  // Which device plays is Routebound's choice (lib/controls.mjs pickPad): the one picked in Settings › Controller, else the
   // most controller-like one. EmulatorJS gives player 1 to whatever the browser lists first – on Windows that can be a
   // USB microphone (issue #2), and the real controller then pressed nothing. So its gamepad events go through here:
   // only the chosen device's reach the game, always as player 1.
@@ -1563,7 +1563,7 @@
         chosen = name;
         Object.keys(held).forEach((k) => delete held[k]);
       }
-      // player 1 = the chosen device, nothing else (players 2–4 have no buttons in souldew anyway)
+      // player 1 = the chosen device, nothing else (players 2–4 have no buttons in Routebound anyway)
       const sel = E()?.gamepadSelection;
       if (Array.isArray(sel)) for (let i = 0; i < sel.length; i++) sel[i] = i === 0 ? (chosen || '') : '';
       return pad;

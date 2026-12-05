@@ -1,7 +1,7 @@
 // Rule templates in the new-run wizard's Rules step (and on a run's Rules tab): "Load template" (My templates – own
 // ones and saved copies – and, signed in, the popular ones), "Save as template", and what came of a loaded one: its name,
 // "changed from template" once a rule was changed, the rules this game or run can't have (never skipped silently), a
-// template that needs a newer souldew, and the honour rules of the weekly challenge. Pure rules: shared/ruletemplates.mjs;
+// template that needs a newer Routebound, and the honour rules of the weekly challenge. Pure rules: shared/ruletemplates.mjs;
 // storage and sync: web/lib/mytemplates.mjs.
 import { html, useState, useEffect } from '/vendor/htm-preact.mjs';
 import { Modal, useApp } from '../lib/ui.mjs';
@@ -94,7 +94,7 @@ export function LoadTemplateModal({ mode, gameId, onPick, onClose }) {
         <button role="tab" aria-selected=${tab === 'mine'} class=${tab === 'mine' ? 'on' : ''} onClick=${() => setTab('mine')}>${t('tpl.mine', 'My templates')}</button>
         <button role="tab" aria-selected=${tab === 'popular'} class=${tab === 'popular' ? 'on' : ''} onClick=${() => setTab('popular')}>${t('tpl.popular', 'Popular')}</button>
       </div>
-      ${tab === 'popular' && !signed ? html`<p class="small muted">${t('tpl.popularSignIn', 'Sign in with your souldew account (Settings › Account) to see the templates other players share.')}</p>`
+      ${tab === 'popular' && !signed ? html`<p class="small muted">${t('tpl.popularSignIn', 'Sign in with your Routebound account (Settings › Account) to see the templates other players share.')}</p>`
         : error ? html`<p class="warning" role="alert">${error.message}</p>`
           : !list ? html`<p class="small muted">${t('common.loading', 'Loading …')}</p>`
             : !list.length ? html`<p class="small muted">${tab === 'mine' ? t('tpl.noneMine', 'No templates yet. Set up the rules you like and save them with “Save as template”.') : t('tpl.nonePopular', 'Nobody shared a template for this yet.')}</p>`
@@ -148,7 +148,7 @@ export function SaveTemplateModal({ rules, mode, game, gameId, onClose, onSaved 
             class=${visibility === v ? 'on' : ''} onClick=${() => setVisibility(v)}>${l}</button>`)}</div>
           <span class="hint">${visibility === 'private' ? t('tpl.visPrivateHint', 'Only in your templates – nobody else sees it.')
             : t('tpl.visSharedHint', 'Shared templates are checked like everything people write in the community. Under 16, templates can only be shared with friends.')}</span></div>`
-        : html`<p class="small muted">${t('tpl.localHint', 'Kept on this computer. Sign in with your souldew account to have it everywhere and to share it.')}</p>`}
+        : html`<p class="small muted">${t('tpl.localHint', 'Kept on this computer. Sign in with your Routebound account to have it everywhere and to share it.')}</p>`}
       ${error && html`<p class="warning" role="alert">${error}</p>`}
     </div>
   <//>`;
@@ -170,14 +170,14 @@ export function TemplateBar({ mode, applied, current, game, gameId, onLoad, onCl
       <button class="btn small" onClick=${() => setDialog('load')}><${Icon} name="load" size=${14} />${t('tpl.load', 'Load template')}</button>
       <button class="btn small ghost" onClick=${() => setDialog('save')}><${Icon} name="save" size=${14} />${t('tpl.saveAs', 'Save as template')}</button>
     </div>
-    ${applied && applied.needsUpdate && html`<p class="warning" role="status">${t('tpl.needsUpdate', 'This template was made with a newer souldew and uses rules this version doesn’t know. Update souldew to use it – nothing was changed.')}
+    ${applied && applied.needsUpdate && html`<p class="warning" role="status">${t('tpl.needsUpdate', 'This template was made with a newer Routebound and uses rules this version doesn’t know. Update Routebound to use it – nothing was changed.')}
       ${onClear && html` <button class="btn small ghost" onClick=${onClear}>${t('common.close', 'Close')}</button>`}</p>`}
     ${applied && !applied.needsUpdate && what && html`<div class="tpl-applied warning info" role="status">
       <div class="row nowrap"><span class="grow"><b>${what}</b>${applied.source === 'lobby' && !changed ? html` · <span class="small">${t('tpl.exactly', 'exactly as the host set them')}</span>` : ''}</span>
         ${changed && html`<span class="chip">${t('tpl.changed', 'Changed from template')}</span>`}</div>
       ${applied.skipped?.length > 0 && html`<div class="small"><span>${t('tpl.skippedHead', 'Not used here:')}</span>
         <ul class="tpl-skipped">${applied.skipped.map((s) => html`<li key=${s.id}>${skippedText(s, t, ruleLabel)}</li>`)}</ul></div>`}
-      ${applied.honour?.length > 0 && html`<div class="small"><span>${t('tpl.honourHead', 'Play these by honour – souldew can’t check them:')}</span>
+      ${applied.honour?.length > 0 && html`<div class="small"><span>${t('tpl.honourHead', 'Play these by honour – Routebound can’t check them:')}</span>
         <ul class="tpl-skipped">${applied.honour.map((h, i) => html`<li key=${i}>${h.text || h.name}</li>`)}</ul></div>`}
     </div>`}
     ${dialog === 'load' && html`<${LoadTemplateModal} mode=${mode} gameId=${gameId} onPick=${onLoad} onClose=${() => setDialog(null)} />`}

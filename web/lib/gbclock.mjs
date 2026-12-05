@@ -1,7 +1,7 @@
 // The Game Boy in the browser player (web/player.html) on mGBA: the model a cartridge runs on, and the cartridge clock
 // (MBC3: Gold, Silver, Crystal) in the battery save. No imports – player.html loads this before EmulatorJS starts.
 //
-// souldew keeps a clock cartridge's battery save as the cartridge RAM plus the 48-byte clock footer VBA-M, mGBA and
+// Routebound keeps a clock cartridge's battery save as the cartridge RAM plus the 48-byte clock footer VBA-M, mGBA and
 // SameBoy write (shared/savefile.mjs, native/retro-host/retrohost.c): u32 seconds, minutes, hours, days, day high/flags,
 // the same five latched, then the u64 Unix second they were taken at. mGBA's libretro core keeps exactly that record
 // right behind the cartridge RAM (RETRO_MEMORY_RTC), and RetroArch keeps it as its own file next to the save (.rtc):
@@ -52,7 +52,7 @@ export function splitClock(bytes) {
   return { sram: bytes.slice(0, bytes.length - GB_CLOCK), clock: saneClock(clock) ? clock : null };
 }
 
-/** The save as souldew keeps it: the cartridge RAM plus the footer (a clock record only). */
+/** The save as Routebound keeps it: the cartridge RAM plus the footer (a clock record only). */
 export function withClock(sram, clock) {
   if (!sram || !saneClock(clock)) return sram;
   const out = new Uint8Array(sram.length + GB_CLOCK);

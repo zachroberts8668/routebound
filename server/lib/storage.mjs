@@ -1,4 +1,4 @@
-// Settings › Games › Storage: how much of the disk each part of the data folder takes, and cleaning up what souldew
+// Settings › Games › Storage: how much of the disk each part of the data folder takes, and cleaning up what Routebound
 // makes again by itself (the cache) or what the player threw away (deleted runs, runs/.trash).
 import { lstat, readdir, rm } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
@@ -16,7 +16,7 @@ export function partOf(rel, builds = new Set()) {
   if (rel.startsWith('runs/.trash/')) return 'trash';
   if (top === 'runs') return 'runs';
   if (top === 'Saves' || top === 'native' || top === 'intro-saves' || rel.startsWith('ctr/saves/')) return 'saves';
-  // (the browser's own cache: "Cache/Cache_Data" – the same folder as souldew's cache on a disk that ignores case)
+  // (the browser's own cache: "Cache/Cache_Data" – the same folder as Routebound's cache on a disk that ignores case)
   if (/^cache\/cache_data(\/|$)/i.test(rel)) return 'other';
   if (low === 'cache') return 'cache'; // ("Cache" on a disk that ignores case: the browser made the folder first)
   if (top === 'backups') return 'backups';

@@ -39,7 +39,7 @@ const LIVE_IDLE = 3 * 60000; // no report from the play view for this long: the 
 const RUN_ID = /^[a-f0-9]{8}$/;
 
 /** The client_key of a run for an account: stable per run and account, says nothing about either. */
-export const runKey = (runId, accountId) => createHash('sha256').update(`souldew-run:${runId}:${accountId}`).digest('base64url').slice(0, 32);
+export const runKey = (runId, accountId) => createHash('sha256').update(`routebound-run:${runId}:${accountId}`).digest('base64url').slice(0, 32);
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 const iso = (ms) => (Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null);

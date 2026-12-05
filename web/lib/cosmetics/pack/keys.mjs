@@ -1,7 +1,7 @@
-// The public keys a souldew+ pack must be signed with (Ed25519, raw 32 bytes as base64). Pinned in the app: a pack signed
+// The public keys a Routebound+ pack must be signed with (Ed25519, raw 32 bytes as base64). Pinned in the app: a pack signed
 // with any other key is refused before a single byte of it is used.
 //
-// PRODUCTION_KEYS: the owner's pack signing key (souldew-accounts tools/keygen.mjs pack – the same key whose public half
+// PRODUCTION_KEYS: the owner's pack signing key (routebound-accounts tools/keygen.mjs pack – the same key whose public half
 // is the Worker's PACK_PUBLIC_KEY), public half as base64url, kid fSPUCIX9eTaB. scripts/check-pinned-keys.mjs stops a
 // release while an entry here is not a real key.
 // Rotation: add the new key next to the old one, ship, then sign new packs with the new key and drop the old one later.

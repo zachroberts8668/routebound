@@ -18,7 +18,7 @@
 // scripts/build-native.mjs) to the session's start time plus emulated seconds, the RTC (MBC3: Gold/Silver/Crystal) runs
 // on emulated cycles (GB_RTC_MODE_ACCURATE), power-on RAM is filled from a fixed seed per seat, no threads.
 //
-// Alone (the souldew engine's solo seat, link_open.solo) a console is set up as the fast player's SameBoy: the cartridge
+// Alone (the routebound engine's solo seat, link_open.solo) a console is set up as the fast player's SameBoy: the cartridge
 // clock follows the computer's, the Game Boy Color boots with the fast boot ROM; its states are that core's.
 #include "linkbackend.h"
 #include "../common/hostio.h"
@@ -50,7 +50,7 @@ static struct sseat {
   bool bit_out;            // the bit this console (as master) is shifting out
   uint32_t back[160 * 144];  // SameBoy draws here…
   uint32_t front[160 * 144]; // …and every finished frame is copied here (no half-drawn pictures)
-  size_t ram_size;         // battery RAM size (the save souldew keeps: the RAM, then a clock cartridge's footer)
+  size_t ram_size;         // battery RAM size (the save routebound keeps: the RAM, then a clock cartridge's footer)
   bool has_rtc;
   bool vblank;             // a frame ended (solo frames run vblank to vblank)
 } seats[2];
@@ -109,7 +109,7 @@ static bool s_probe(const char *rom) {
 }
 
 /**
- * An RTC cartridge's save without the clock behind it (older souldew saves: the battery RAM only) gets
+ * An RTC cartridge's save without the clock behind it (older routebound saves: the battery RAM only) gets
  * a clock that starts at day 0, 00:00:00 now – SameBoy would otherwise flag a reset clock and the game would ask for
  * the time. A save with a clock footer (VBA-M/SameBoy layout) keeps its own and catches up to the session's start.
  */
@@ -143,7 +143,7 @@ static void on_sample(GB_gameboy_t *gb, GB_sample_t *sample) {
   a->w++;
 }
 static double s_sample_rate(void) { return SAMPLE_RATE; }
-/** A clock cartridge's save as souldew keeps it: the battery RAM + the 48-byte VBA-M clock footer (its time: the
+/** A clock cartridge's save as routebound keeps it: the battery RAM + the 48-byte VBA-M clock footer (its time: the
  *  session clock, sbl_time) – retrohost reads that footer back into the fast player's clock (SameBoy's libretro core). */
 static size_t s_battery(int seat, void **out) {
   struct sseat *st = &seats[seat];
@@ -188,7 +188,7 @@ static bool s_open(const struct link_open *o) {
   epoch_s = solo ? (int64_t)time(NULL) : o->rtc_ms / 1000;
   // alone: the game clock setting – the cartridge clock runs at the computer's time plus this (SameBoy's GB_clock_now,
   // native/sameboy-patch); in a link session the session's clock alone, the same on every peer
-  GB_souldew_clock_offset = solo ? o->clock_s : 0;
+  GB_routebound_clock_offset = solo ? o->clock_s : 0;
   session_tick = 0;
   for (int s = 0; s < o->n; s++) {
     const struct link_seat_config *cfg = &o->seats[s];

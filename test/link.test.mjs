@@ -40,7 +40,7 @@ registerHooks({
   },
 });
 
-const dir = mkdtempSync(join(tmpdir(), 'souldew-link-'));
+const dir = mkdtempSync(join(tmpdir(), 'routebound-link-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 const sha1 = (b) => createHash('sha1').update(b).digest('hex');
 const file = (name, bytes) => {
@@ -343,7 +343,7 @@ async function pair({ missingOnB = false, bases = null, outdatedOnB = false, sea
     ...(third ? { others: ['p1', 'p2', 'p3'].filter((s) => s !== slot) } : {}),
     onLink: (fn) => ((peers[slot] = fn), () => delete peers[slot]),
     sendLink: (msg, to) => {
-      // (oldB: B's souldew is an older 3.0 build – it knows no caps and no wager)
+      // (oldB: B's Routebound is an older 3.0 build – it knows no caps and no wager)
       const old = (m) => Object.fromEntries(Object.entries(m).filter(([k]) => !['caps', 'wager', 'format'].includes(k)));
       for (const t of to) {
         if (net.drop && msg.t === 'in') continue;
@@ -640,7 +640,7 @@ test('linksession: a partner too old to say what its seat is built from, while w
   assert.equal(B.state.ended.reason, 'linkUpdatePair');
   assert.equal(B.state.ended.who, 'p1', 'names the player who needs to update');
   assert.equal(A.state.phase, 'ended', 'the session ends for the partner too');
-  // the older souldew doesn't know "linkUpdatePair": it is told "linkMissing" ("… update it on both computers", a text
+  // the older Routebound doesn't know "linkUpdatePair": it is told "linkMissing" ("… update it on both computers", a text
   // every 3.0 build has) – this version reads the real reason and who it is about
   const bye = net.log.find((m) => m.t === 'bye' && m.from === 'p2');
   assert.equal(bye.reason, 'linkMissing');
@@ -759,7 +759,7 @@ test('linksession: a link that stands still is never silent – waiting at one f
   A.stop(), B.stop();
 });
 
-test('linksession, DS: a partner on souldew 3.0.1 (running games with one wireless address – ticket #76) – the link doesn\'t start, both are told to update', async () => {
+test('linksession, DS: a partner on Routebound 3.0.1 (running games with one wireless address – ticket #76) – the link doesn\'t start, both are told to update', async () => {
   const { A, B, settle } = await pair({ system: 'nds', oldB: ['wager1', 'dsclock1'] });
   await A.invite('trade', ['p2']);
   await settle(100);
@@ -770,7 +770,7 @@ test('linksession, DS: a partner on souldew 3.0.1 (running games with one wirele
   A.stop(), B.stop();
 });
 
-test('linksession, DS: a partner on souldew 3.0.0 (no session clock) – the link doesn\'t start, both are told to update', async () => {
+test('linksession, DS: a partner on Routebound 3.0.0 (no session clock) – the link doesn\'t start, both are told to update', async () => {
   // (oldB: everything to and from B goes without caps, as an older build sends it)
   const { A, B, settle } = await pair({ system: 'nds', oldB: true });
   await A.invite('trade', ['p2']);

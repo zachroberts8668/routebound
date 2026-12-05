@@ -2,7 +2,7 @@
 // computer signed out, synced signed in), Saved, Popular and Friends'. Create, edit, duplicate, delete, share (private,
 // friends, public – under 16 never public), keep someone's as a copy with credit ("updated by the author – update my
 // copy"), and use one: the new-run wizard opens with it. What doesn't fit is said, never dropped quietly; a template
-// from a newer souldew asks for the update instead of half-applying. The rules themselves: shared/ruletemplates.mjs.
+// from a newer Routebound asks for the update instead of half-applying. The rules themselves: shared/ruletemplates.mjs.
 import { html, useState, useMemo, useEffect } from '/vendor/htm-preact.mjs';
 import { useApp, Modal } from '../../lib/ui.mjs';
 import { t, ago } from '../../lib/i18n.mjs';
@@ -108,10 +108,10 @@ export function RulesList({ keys = {}, modes = [] }) {
   ${(modes || []).map((m) => html`<div class="hb-rule" key=${`m-${m}`}><${HubIcon} name="bolt" size=${12} /><span>${m}</span><small>${t('hub.tpl.mode', 'challenge mode')}</small></div>`)}</div>`;
 }
 
-/** The app's version (for "made with a newer souldew"). */
+/** The app's version (for "made with a newer Routebound"). */
 export const appVersionOf = (status) => status?.appVersion || status?.version || status?.app?.version || null;
 
-/** A template from a newer souldew (or naming rules this one doesn't know)? */
+/** A template from a newer Routebound (or naming rules this one doesn't know)? */
 export function needsUpdate(tpl, appVersion) {
   if (appVersion && newerVersion(tpl?.app_version, appVersion)) return true;
   return applyTemplate(tpl, { mode: tpl?.mode === 'nuzlocke' ? 'nuzlocke' : 'soullink', appVersion }).needsUpdate;
@@ -220,7 +220,7 @@ function TemplateDetail({ tpl, signedIn, ageBand, appVersion, onEdit, onChanged,
       ${tpl.description && html`<p class="muted hb-lede">${tpl.description}</p>`}
       ${tpl.saved_from?.updated && html`<div class="warning info small row"><span class="grow">${t('hub.tpl.authorUpdated', 'Updated by {name} – your copy still has version {v}.', { name: nameOf(tpl.saved_from.author) || t('hub.formerTrainer', 'A former trainer'), v: tpl.saved_from.version })}</span>
         <button type="button" class="btn small" disabled=${busy} onClick=${() => run(() => updateCopy(tpl.id), t('hub.tpl.copyUpdated', 'Your copy has the new rules'))}>${t('hub.tpl.updateCopy', 'Update my copy')}</button></div>`}
-      ${old && html`<p class="warning small" role="status">${t('hub.tpl.newer', 'This template was made with a newer souldew. Update the app to use it – nothing is applied half-way.')}</p>`}
+      ${old && html`<p class="warning small" role="status">${t('hub.tpl.newer', 'This template was made with a newer Routebound. Update the app to use it – nothing is applied half-way.')}</p>`}
       <div class="row hb-tpl-acts">
         <button type="button" class="btn primary" disabled=${old} data-pad-first onClick=${() => onUse(tpl)}>${t('hub.tpl.useNew', 'Use for a new run')}</button>
         ${signedIn && !tpl.mine && !tpl.saved_by_me && html`<button type="button" class="btn" disabled=${busy} onClick=${() => run(() => saveCopy(tpl), t('hub.tpl.savedCopy', 'Saved to My templates'))}>${t('hub.tpl.saveCopy', 'Save to my templates')}</button>`}

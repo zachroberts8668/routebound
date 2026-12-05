@@ -49,7 +49,7 @@ export const MAX_REVIVE = { 1: 0x36, 2: 0x28, 3: 25, 4: 29, 5: 29, 6: 29, 7: 29 
  * PokeAPI identifier (its name in the app's language: web/lib/data.mjs itemNameByKey; `en`: the English one, for an
  * app that can't look it up – an older partner's log), and the group a run's rules
  * allow or not (shared/rules.mjs cheatSet). Rare Candies (99: enough for any level cap) and Max Repels (ten: 2500
- * steps) came first and are offered wherever souldew knows the bag; every other cheat (`checked`) only in the games
+ * steps) came first and are offered wherever Routebound knows the bag; every other cheat (`checked`) only in the games
  * where it was checked in the running game (checkedLive) – elsewhere it is left out rather than written untried.
  * `money`: the money, added or set to the most the game holds (moneyCheat); `bp`: the Battle Points the same way (bpCheat
  * – the 3DS games that show them on the trainer card).
@@ -138,7 +138,7 @@ const TM67 = new Set([...range(328, 425), 618, 619, 620, ...range(690, 694), 737
 // The money and the Battle Points: the save data's Misc block, which the game keeps in the same heap block as the bag – a
 // fixed distance after it (`misc`: { off from the bag, money: its offset in the block, bp: [offset, bytes] }; PKHeX
 // Misc6XY / Misc6AO / Misc7 – money at +8 / +8 / +4, BP at +0x3C (u16) / +0x30 (u16) / +0x11C (u32)). Found and checked
-// live in souldew's 3DS host (US cartridges, version 1.0): Y (Misc 0x08C6A694), Omega Ruby (0x08C6DDC8), Sun
+// live in Routebound's 3DS host (US cartridges, version 1.0): Y (Misc 0x08C6A694), Omega Ruby (0x08C6DDC8), Sun
 // (0x330D8FBC), Ultra Moon (0x3301520C): a value written there lands at the same place of the Misc block in the game's
 // save (`main` +0x4200 / +0x4200 / +0x4000 / +0x4400 – in Sun the whole block matched byte for byte), shows on the
 // trainer card (Y: money; Omega Ruby, Sun: money and BP – up to ₽9,999,999 and 9,999 BP) and is back at the same address
@@ -324,7 +324,7 @@ const gbBalls = (L) => ({ ...L, addr: L.keyItems + 27, keyItems: null, money: nu
 //  Gen 2: wMoney (3 bytes big-endian, at most ₽999,999) 0x44 before the items, the TM/HM pocket (57 counts of at most
 //         99) right before them, wNumItems and the items, wNumKeyItems (at most 25 ids + 0xFF), wNumBalls (at most 12
 //         balls, every id a Poké Ball).
-// First where souldew knows the bag (with the retail capacity, then any other), then – when nothing fits there – the
+// First where Routebound knows the bag (with the retail capacity, then any other), then – when nothing fits there – the
 // whole of WRAMX (0xD000–0xDFFF), where the player's data is in every Gen 1/2 game. More than one place that fits: no
 // bag (nothing is written into memory that only looks like one).
 const GB_CAP_MAX = 100;
@@ -391,7 +391,7 @@ function gbFind(L, entry, read) {
     const bag = gbBag({ ...R, money: null, keyItems: null }, gen, at);
     return bag ? { L: R, ...bag } : null;
   };
-  // 1. where souldew knows it, the retail capacity, everything around it as it should be
+  // 1. where Routebound knows it, the retail capacity, everything around it as it should be
   const why = gbAroundWhy(gen, at, L.addr, 20, ids);
   if (!why) return found(L.addr, 20, 'known');
   // 2. the same place, a bag of another size (a hack that made the bag bigger)
@@ -399,7 +399,7 @@ function gbFind(L, entry, read) {
   for (let c = 21; c <= GB_CAP_MAX && L.addr + 2 + c * 2 + 0x40 < 0xe000; c++) if (!gbAroundWhy(gen, at, L.addr, c, ids)) caps.push(c);
   if (caps.length === 1) return found(L.addr, caps[0], 'capacity');
   if (caps.length > 1) return { why: `${why} · capacity ambiguous ${caps.length}` };
-  // 3. the retail check alone – as souldew always took it (a Gen 1 team of traded Pokémon only: no trainer ID to compare)
+  // 3. the retail check alone – as Routebound always took it (a Gen 1 team of traded Pokémon only: no trainer ID to compare)
   const plain = gbBag(L, gen, at);
   if (plain) return { L: { ...L, cap: 20, how: 'known' }, ...plain };
   // 4. anywhere in WRAMX – exactly one place
@@ -498,7 +498,7 @@ function gbaBag(L, read, pocketName = 'items', diag = null) {
 // holds no pointers into EWRAM at all (#94: not a menu or a moment of the game – the build keeps them elsewhere),
 // IWRAM is searched: a pair of words pointing into EWRAM (SaveBlock1, SaveBlock2 right behind it) through which the bag
 // passes every check. Taken only when every pair that does points at the same save blocks; kept in state.gba3Ptrs.
-// (Where the known place does point into EWRAM the build is the one souldew knows: a bag that doesn't fit then is never
+// (Where the known place does point into EWRAM the build is the one Routebound knows: a bag that doesn't fit then is never
 // looked for elsewhere – Emerald moves its save blocks on every map change, and an old pointer to where they were
 // must never be written through.)
 const IWRAM = 0x03000000;
@@ -669,7 +669,7 @@ function ctrTable(L, base, t) {
 
 /**
  * Is the block at `base` the bag? → { ok: true, used, table } or { why } – why not, for the diagnostics: 'unread'
- * (not in the memory souldew sees), 'slot <pocket>#<n> <value>' (a slot that is no item of its pocket), 'pointers'
+ * (not in the memory Routebound sees), 'slot <pocket>#<n> <value>' (a slot that is no item of its pocket), 'pointers'
  * (the table behind it points at other pockets), 'empty' (nothing in it and no table that says it is the bag: all
  * zeros would look the same).
  */
@@ -713,7 +713,7 @@ function ctrFind(L, entry, read, state, pocketName, tried = null) {
 }
 
 // ---- the search ----------------------------------------------------------------------------------------------------
-// When the bag isn't at any address souldew knows (an update or a build it hasn't seen), it is searched for near them:
+// When the bag isn't at any address Routebound knows (an update or a build it hasn't seen), it is searched for near them:
 // the 3DS player reads windows of 64 KB (CTR_WINDOW, the host's most per region), a few at a time on top of the game's
 // own regions, each overlapping the next by more than a bag, so a bag anywhere in the range lies whole in one window.
 // A game with the pocket table (Sun/Moon, Ultra Sun/Ultra Moon) is found by it alone: the words at T that point at
@@ -1046,7 +1046,7 @@ export function applyCheat(id, entry, mem, state, { amount, untried = false } = 
 /**
  * The games whose money the cheat was checked in, in the running game (scripts/rom-matrix.mjs --cheats): read, added,
  * set to the most and read back. By the addresses.json entry (Pearl, LeafGreen, the other-language FireRed/LeafGreen:
- * the same addresses as the game tried) – and the 3DS games, checked in souldew's 3DS host (CTR `misc`). Not here: any
+ * the same addresses as the game tried) – and the 3DS games, checked in Routebound's 3DS host (CTR `misc`). Not here: any
  * game found through a search or with moved RAM (a hack, another-language DS game).
  */
 const MONEY_CHECKED = new Set(['xy', 'oras', 'sm', 'usum', 'red_us', 'blue_us', 'yellow_us', 'gold_us', 'silver_us', 'crystal_us', 'ruby_us', 'sapphire_us', 'ruby_de', 'sapphire_de',
@@ -1072,7 +1072,7 @@ export function bpSupported(entry) {
  * A 3DS game's Misc block, in the game without an update only (state.ctrVersion '1.0' – the version it was checked in):
  * the bag has to check out at that version's address (CTR `misc.at`; empty there is fine – a new game's bag), then the
  * money (`what` 'money') or the Battle Points ('bp') lie a fixed distance after it → { addr, value, encode, max } |
- * { why: 'update' } (the game runs an update, or souldew can't tell) | null (no bag there, or a value the game can't
+ * { why: 'update' } (the game runs an update, or Routebound can't tell) | null (no bag there, or a value the game can't
  * hold).
  */
 function ctrMisc(L, read, what, state) {

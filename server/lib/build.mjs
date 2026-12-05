@@ -489,7 +489,7 @@ async function buildInto(opts, onLog, onProgress, bridge) {
   // the game this build's files are made from (a partner's seat: maybe the pair's other title)
   const builtGame = opts.gameId || existing?.game?.id || null;
   // Joining a randomized original: what the host built it from (the invite's game and base ROM), kept for good. A player
-  // on another release or the pair's other title has a world of their own – a partner's older souldew, which doesn't
+  // on another release or the pair's other title has a world of their own – a partner's older Routebound, which doesn't
   // say what its seat is built from, can't link with them (server/app.mjs /api/link/resolve `outdated`).
   if (!partnerSeat && existing?.imported && !Object.keys(existing.outputs || {}).length && pairRandoOk(existing)) {
     manifest.hostBase = { game: existing.game?.id || null, crc: existing.base?.crc ? String(existing.base.crc).toUpperCase() : null };

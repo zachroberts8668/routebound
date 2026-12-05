@@ -171,7 +171,7 @@ export function ChallengeHero({ challenge: c, loading = false, error = null, boa
     return html`<section class="hb-hero2 quiet" aria-label=${t('hub.ch.title', 'Weekly challenge')} data-biome=${sceneParams({ biome: look.biome }).biome}>
       <div class="hb-stage"><${Scene} look=${look} />
         <div class="hb-plate screen"><div class="hb-kickline"><span class=${`led ${loading ? '' : 'on'}`} aria-hidden="true"></span><span>${t('hub.ch.titleCaps', 'WEEKLY CHALLENGE')}</span></div>
-          <p class="hb-plate-note">${loading ? t('common.loading', 'Loading …') : error ? t('hub.ch.cantLoad', 'The weekly challenge didn’t load – it’s still on the souldew Discord.') : t('hub.ch.none', 'A new challenge starts on Monday.')}</p></div></div>
+          <p class="hb-plate-note">${loading ? t('common.loading', 'Loading …') : error ? t('hub.ch.cantLoad', 'The weekly challenge didn’t load – it’s still on the Routebound Discord.') : t('hub.ch.none', 'A new challenge starts on Monday.')}</p></div></div>
     </section>`;
   }
   const left = endsIn(c.ends_at);
@@ -236,7 +236,7 @@ function LiveTile({ live, community, pulse, onOpen }) {
   const meta = [total ? t('hub.home.liveAllN', '{count} live|{count} live', { count: total, n: num(total) }) : '', online ? t('hub.home.onlineN', '{count} online|{count} online', { count: online, n: num(online) }) : ''].filter(Boolean).join(' · ');
   const failed = live.error && community.error;
   return html`<${Tile} id="live" icon="signal" title=${t('hub.live.now', 'Live now')} onOpen=${onOpen} open=${t('hub.tk.all', 'All moments ›')}
-    meta=${meta || null} metaTitle=${online ? t('hub.home.onlineHint', 'Signed in with souldew open in the last few minutes') : ''}>
+    meta=${meta || null} metaTitle=${online ? t('hub.home.onlineHint', 'Signed in with Routebound open in the last few minutes') : ''}>
     ${list.length ? html`<div class="hb-lvs">${list.slice(0, 3).map((l) => html`<${LiveMini} key=${l.user?.id} live=${l} />`)}</div>
       ${list.length > 3 && html`<p class="hb-line">${list.slice(3, 6).map((l) => html`<${HubAvatar} key=${l.user?.id} user=${l.user} size=${18} />`)}<span>${t('hub.home.moreLiveAll', '{count} more run is live|{count} more runs are live', { count: total - 3 })}</span></p>`}
       ${friends.length > 0 && html`<p class="hb-line small hb-dim"><${HubIcon} name="friends" size=${12} /><span>${t('hub.home.friendsLiveN', '{count} of them is your friend|{count} of them are your friends', { count: friends.length })}</span></p>`}`

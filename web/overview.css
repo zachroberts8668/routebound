@@ -1,6 +1,6 @@
 /* The run overview in a window of its own (web/overview.html, web/overview.mjs): the dock's sections, one column that
    scrolls – two side by side once the window is wide enough. The look comes from the app's own styles (and the colour
-   scheme / souldew+ skin the app window has); this only lays the page out. */
+   scheme / Routebound+ skin the app window has); this only lays the page out. */
 .ov { box-sizing: border-box; height: 100vh; overflow-y: auto; overflow-x: hidden; padding: 14px 16px 24px; }
 .ov-head { margin-bottom: 12px; }
 .ov-head .dock-title .tiny { font-size: 11.5px; }

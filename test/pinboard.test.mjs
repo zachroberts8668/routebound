@@ -1,4 +1,4 @@
-// The profile pinboard in the app (souldew-accounts docs/HUB.md §14): what the page gets is rebuilt (texts cleaned like
+// The profile pinboard in the app (routebound-accounts docs/HUB.md §14): what the page gets is rebuilt (texts cleaned like
 // the service does – no controls, no bidi overrides, no zero-width spam – ASCII art keeps its whitespace, pictures are ids
 // of the service only), what it sends is checked, pictures go through this server with a fixed type and a sandboxing
 // CSP, and nothing in the page can turn a player's text into markup or a link.
@@ -97,7 +97,7 @@ test('no HTML sinks anywhere in the page code; the pinboard renders text nodes a
 
 // ---- through the local server, against the fake service ----
 
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-pin-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-pin-'));
 process.env.SLS_DATA_DIR = DATA;
 const { startFakeAccounts } = await import('./fixtures/fakeaccounts.mjs');
 const { attachFakeHub } = await import('./fixtures/fakehub.mjs');

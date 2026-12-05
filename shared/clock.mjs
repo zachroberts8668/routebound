@@ -6,7 +6,7 @@
 // Where it lives: a run's rules (`clock` – in a SoulLink the host's call, signed with the other rules, shared/
 // hostrules.mjs: everybody's game runs on the same clock, and a link session's consoles get exactly that clock too –
 // web/lib/linksession.mjs linkRtc), a game played on its own in this computer's preferences (web/lib/clock.mjs).
-// How each player gets it: server/lib/native.mjs clockOptions (the fast player's cores, the souldew engine's --clock)
+// How each player gets it: server/lib/native.mjs clockOptions (the fast player's cores, the Routebound engine's --clock)
 // and web/player.html (the browser emulator: the page's clock).
 //
 // Always "computer time + offset", never a fixed time: the clock keeps running, a save state from yesterday doesn't put

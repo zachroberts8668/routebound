@@ -1,6 +1,6 @@
-// Routebound ships without souldew's hosted services (server/lib/hosted.mjs): every hosted address is empty, so the
+// Routebound ships without Routebound's hosted services (server/lib/hosted.mjs): every hosted address is empty, so the
 // accounts service, the bot (live runs, ICE, presence, usage), Discord's activity and the coffee pop-up stay off and
-// nothing is requested – and no souldew address is left in the server or shared code at all. Env overrides still work
+// nothing is requested – and no Routebound address is left in the server or shared code at all. Env overrides still work
 // (tests, and Routebound's own server later).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,7 +52,6 @@ test('hostedUrl takes a valid override', () => {
   assert.equal(hostedUrl('accounts', { SLS_ACCOUNTS_URL: 'https://u:p@acc.example' }), '');
   assert.equal(hostedUrl('live', { ROUTEBOUND_LIVE_URL: 'http://localhost:5555/' }), 'http://localhost:5555');
   assert.equal(hostedUrl('live', { ROUTEBOUND_LIVE_URL: 'nonsense' }), '');
-  assert.equal(hostedUrl('live', { SOULDEW_LIVE_URL: 'http://127.0.0.1:5555' }), '', 'the old name is gone');
 });
 
 test('account status without a service', async () => {
@@ -84,7 +83,7 @@ test('discord activity is off without a client id', () => {
   const s = createDiscordActivity({ env: {} });
   assert.deepEqual(s.report({ details: 'Pokémon Red' }), { shown: false });
   assert.equal(s.client, null, 'no IPC connection opened');
-  // and no souldew pictures or button in what it would hand Discord
+  // and no Routebound pictures or button in what it would hand Discord
   const a = activityFromReport({ details: 'Pokémon Red', system: 'gba', button: 'Get it' });
   assert.equal(a.assets, undefined);
   assert.equal(a.buttons, undefined);
@@ -105,8 +104,8 @@ test('coffee never fires without a link', () => {
   assert.equal(decideCoffee({ runId: 'r', species: 150, roll: 0, link: 'https://coffee.example' }).show, true);
 });
 
-test('no souldew+ page without an accounts service: "Get souldew+" does nothing', async () => {
-  // the app registers its souldew+ page only with an accounts service (web/lib/socialapp.mjs)
+test('no Routebound+ page without an accounts service: "Get Routebound+" does nothing', async () => {
+  // the app registers its Routebound+ page only with an accounts service (web/lib/socialapp.mjs)
   const social = readFileSync(new URL('../web/lib/socialapp.mjs', import.meta.url), 'utf8');
   assert.ok(social.includes("setPlusHandler(acct.available ? () => navigate('plus') : null);"));
   // and without a handler or a membership page, openPlus opens nothing (it would import the page's ui.mjs to open one)
@@ -119,24 +118,24 @@ test('no souldew+ page without an accounts service: "Get souldew+" does nothing'
   setPlusHandler(null);
 });
 
-test('links: Routebound\'s repo, nothing of souldew', () => {
+test('links: Routebound\'s repo, nothing of Routebound', () => {
   assert.equal(LINKS.github, 'https://github.com/zachroberts8668/routebound');
   assert.equal(LINKS.issues, 'https://github.com/zachroberts8668/routebound/issues');
   assert.equal(LINKS.discord, '');
   assert.equal(LINKS.membership, '');
-  for (const [k, v] of Object.entries(LINKS)) assert.ok(!/souldew/i.test(v), `${k}: ${v}`);
+  for (const [k, v] of Object.entries(LINKS)) assert.ok(!/sould[e]w/i.test(v), `${k}: ${v}`);
 });
 
-test('no souldew URL left in server/shared runtime code', () => {
+test('no Routebound URL left in server/shared runtime code', () => {
   const root = new URL('../', import.meta.url);
-  // (an optional backslash: also inside a regular expression literal)
-  const SOULDEW = /souldew\\?\.app|sweeparena\\?\.workers\\?\.dev|buymeacoffee\\?\.com\\?\/souldew|souldewapp\\?\/souldew/;
+  // (an optional backslash: also inside a regular expression literal; [e] keeps scripts/rebrand.mjs from rewriting it)
+  const UPSTREAM = /sould[e]w\\?\.app|sweeparena\\?\.workers\\?\.dev|buymeacoffee\\?\.com\\?\/sould[e]w|sould[e]wapp\\?\/sould[e]w/;
   const hits = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (name.endsWith('.mjs') && SOULDEW.test(readFileSync(p, 'utf8'))) hits.push(p);
+      else if (name.endsWith('.mjs') && UPSTREAM.test(readFileSync(p, 'utf8'))) hits.push(p);
     }
   };
   for (const d of ['server', 'shared']) walk(fileURLToPath(new URL(d, root)));

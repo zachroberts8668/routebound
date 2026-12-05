@@ -1,9 +1,9 @@
 // Moving the data folder (Settings › Games › Data folder): runs, saves, the library, the browser storage – everything
-// souldew writes – to another folder or drive, safely.
+// Routebound writes – to another folder or drive, safely.
 //
-// Where the data folder is: by default the app's userData (~/Library/Application Support/SoulLink Studio, %APPDATA%\
-// SoulLink Studio, ~/.config/SoulLink Studio). A moved one is named by a small pointer file NEXT TO that default folder
-// (souldew-data-folder.json in the same parent): the desktop app reads it first thing at start-up, so the place
+// Where the data folder is: by default the app's userData (~/Library/Application Support/Routebound, %APPDATA%\
+// Routebound, ~/.config/Routebound). A moved one is named by a small pointer file NEXT TO that default folder
+// (routebound-data-folder.json in the same parent): the desktop app reads it first thing at start-up, so the place
 // survives updates, new shortcuts and deep links (a --user-data-dir shortcut doesn't). An explicit --user-data-dir still
 // wins (tests, a second profile).
 //
@@ -28,7 +28,7 @@ import { dirname, join, resolve, isAbsolute, parse, sep } from 'node:path';
 import { samePath, isInside, safeJoin, realPathOf, renameRetry } from './fsutil.mjs';
 
 /** The pointer, next to the default data folder. */
-export const POINTER_FILE = 'souldew-data-folder.json';
+export const POINTER_FILE = 'routebound-data-folder.json';
 /** In a data folder that was moved: its earlier places (server/lib/paths.mjs reads it). */
 export const HISTORY_FILE = 'data-folder.json';
 /** In the new data folder after a move: what was copied from where – removeOldCopy removes exactly that. */
@@ -36,9 +36,9 @@ export const MOVED_FILE = 'data-folder-moved.json';
 /** In the OLD folder after a move: where the data went (that folder is an out-of-date copy now). */
 export const MOVED_AWAY_FILE = 'data-folder-moved-away.json';
 /** In the target while a copy is under way (whose copy it is – discardCopy only touches a target that has it). */
-export const MOVE_MARK = '.souldew-move.json';
+export const MOVE_MARK = '.routebound-move.json';
 /** The folder made inside a picked folder that isn't empty (or is a drive's root). */
-export const SUBFOLDER = 'souldew';
+export const SUBFOLDER = 'Routebound';
 /** Files up to this size are kept with their SHA-1 in the list of copied files (removeOldCopy checks it again). */
 const SMALL = 64 * 1024 * 1024;
 /** Free space a move always leaves on the target drive. */
@@ -47,13 +47,13 @@ export const HEADROOM = 512 * 1024 * 1024;
 /**
  * Never copied (top level of the data folder): the browser's caches – it makes them again – and the lock files of a
  * running app. They stay in the old folder and go with it when it's removed. (The browser's own "Cache" folder is the
- * same folder as souldew's "cache" on a disk that ignores case – macOS and Windows; on Linux it is a folder of its own.
+ * same folder as Routebound's "cache" on a disk that ignores case – macOS and Windows; on Linux it is a folder of its own.
  * Either way only its Cache_Data is left out – SKIP_PATH ignores case – and removeOldCopy takes it with every spelling.)
  */
 export const SKIP_TOP = new Set(['Code Cache', 'GPUCache', 'DawnCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'GrShaderCache',
   'GraphiteDawnCache', 'ShaderCache', 'Crashpad', 'Shared Dictionary', 'SingletonLock', 'SingletonSocket', 'SingletonCookie', 'DevToolsActivePort',
   'lockfile', MOVE_MARK]);
-/** Never copied, by relative path (with `/`): souldew's temporary work folders. */
+/** Never copied, by relative path (with `/`): Routebound's temporary work folders. */
 const SKIP_PATH = [/^cache\/(cache_data|tmp|upr-work|upr-3ds)(\/|$)/i];
 /** What may be in a folder that still counts as empty (what the system puts there). */
 const JUNK = new Set(['.DS_Store', '.localized', 'Thumbs.db', 'desktop.ini', '$RECYCLE.BIN', 'System Volume Information', '.Spotlight-V100', '.fseventsd',
@@ -174,7 +174,7 @@ export function forgetMovedAway(dir) {
   rmSync(join(dir, MOVED_AWAY_FILE), { force: true });
 }
 
-/** Does this folder hold souldew data (a config, or the note a move leaves)? */
+/** Does this folder hold Routebound data (a config, or the note a move leaves)? */
 export function isDataFolder(dir) {
   return [HISTORY_FILE, 'config.json'].some((n) => existsSync(join(dir, n)));
 }
@@ -230,9 +230,9 @@ export function freeSpace(dir) {
 
 /**
  * Where data picked to go into `picked` would land, and whether it can: { ok, to, reason }. The data goes straight into
- * an empty (or new) folder; into a "souldew" folder inside one that isn't empty or is a drive's root. Reasons: 'same'
+ * an empty (or new) folder; into a "Routebound" folder inside one that isn't empty or is a drive's root. Reasons: 'same'
  * (that's the folder in use), 'inside' (inside the folder in use), 'contains' (the folder in use is inside it),
- * 'network' (a network share – too slow and unreliable for saves), 'hasData' (souldew data is already there – it can
+ * 'network' (a network share – too slow and unreliable for saves), 'hasData' (Routebound data is already there – it can
  * be used instead: adopt), 'oldCopy' (the out-of-date copy an earlier move left there – remove it first), 'notEmpty',
  * 'notWritable'.
  */
@@ -249,7 +249,7 @@ export function targetFor({ from, picked, platform = process.platform }) {
   // can we write there? (a probe in the nearest folder that exists – nothing is left behind)
   let probeDir = to;
   while (!existsSync(probeDir) && dirname(probeDir) !== probeDir) probeDir = dirname(probeDir);
-  const probe = join(probeDir, `.souldew-probe-${process.pid}`);
+  const probe = join(probeDir, `.routebound-probe-${process.pid}`);
   try {
     writeFileSync(probe, 'ok');
     unlinkSync(probe);
@@ -882,8 +882,8 @@ async function removeOne(m, dataDir) {
   rmSync(join(from, MOVED_AWAY_FILE), { force: true });
   // the browser's caches and lock files (not copied – caches it makes again)
   for (const n of SKIP_TOP) if (n !== MOVE_MARK) await rm(join(from, n), { recursive: true, force: true }).catch(() => {});
-  // (and what the copy left out of a cache folder: souldew's temporary work folders and the browser's Cache_Data – on a
-  // disk that tells case apart, Linux, the browser's "Cache" is a folder of its own next to souldew's "cache": both)
+  // (and what the copy left out of a cache folder: Routebound's temporary work folders and the browser's Cache_Data – on a
+  // disk that tells case apart, Linux, the browser's "Cache" is a folder of its own next to Routebound's "cache": both)
   for (const rel of leftOutOfCache(from)) {
     await rm(join(from, ...rel.split('/')), { recursive: true, force: true }).catch(() => {});
     dirs.add(rel.split('/')[0]); // (emptied by that: it goes with the folders below)
@@ -892,7 +892,7 @@ async function removeOne(m, dataDir) {
     try {
       rmdirSync(join(from, ...rel.split('/')));
     } catch {
-      // not empty: something souldew didn't copy is in it
+      // not empty: something Routebound didn't copy is in it
     }
   }
   let folderGone = false;

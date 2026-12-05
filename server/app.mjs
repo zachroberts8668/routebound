@@ -1,4 +1,4 @@
-// souldew – embeddable local server. Serves the UI and does the heavy lifting:
+// Routebound – embeddable local server. Serves the UI and does the heavy lifting:
 // library scanning, patching, randomizing (bundled Java), save files, emulator management,
 // and the live bridge for external emulators. Used by the Electron app and by `npm start`.
 import { createServer } from 'node:http';
@@ -130,7 +130,7 @@ function discordWebhookFor(runId) {
   return typeof hook === 'string' && isDiscordWebhook(hook) ? hook : '';
 }
 
-/** A souldew+ skin / launch animation id as the catalog writes them – anything else is no choice at all. */
+/** A Routebound+ skin / launch animation id as the catalog writes them – anything else is no choice at all. */
 const validSkinId = (v) => (typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v) ? v : null);
 
 function send(res, status, body, headers = {}) {
@@ -507,7 +507,7 @@ export function errorBody(e) {
 /**
  * Start the server.
  * @param {{port?: number, host?: string, onReady?: (url:string)=>void}} opts
- * The desktop app also passes the souldew account's helpers (server/lib/accounts/index.mjs): secureStore (Electron's
+ * The desktop app also passes the Routebound account's helpers (server/lib/accounts/index.mjs): secureStore (Electron's
  * safeStorage – without it a session is kept in memory only), openExternal (the system browser for "Sign in with
  * Discord") and focus (bring the window forward when the browser hands the sign-in back).
  * The saved sign-in is read only after the server is up and never awaited by it (it may mean the keychain, and the
@@ -524,7 +524,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   // project folder there) – the version is still noted. A config that can't be read is left alone.
   try {
     const config = existsSync(CONFIG_PATH) ? JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) : {};
-    upgradeStep({ dataDir: DATA_DIR, config, current: liveRuns.souldewVersion(), save: saveConfig, backups: !DEV });
+    upgradeStep({ dataDir: DATA_DIR, config, current: liveRuns.routeboundVersion(), save: saveConfig, backups: !DEV });
   } catch (e) {
     console.warn('[upgrade] skipped:', e.message);
   }
@@ -553,7 +553,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     }
     return addressTable;
   };
-  /** How the battery save of a run's game is read, or null: souldew can't (shared/live/parse.mjs readSaveFile). */
+  /** How the battery save of a run's game is read, or null: Routebound can't (shared/live/parse.mjs readSaveFile). */
   const parserOfRun = (manifest) => (manifest ? saveParser(manifest.game, { gen4: GEN4, addresses: addresses() }) : null);
   const watcher = new SaveWatcher(GEN4, emit, {
     parserFor: (id) => {
@@ -573,7 +573,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   });
   /**
    * Watch a run's battery save – where the built-in players keep it and, for an external emulator, wherever else it
-   * may write it (`more`: melonDS's own save folder) – for every game whose saves souldew reads (it used to be
+   * may write it (`more`: melonDS's own save folder) – for every game whose saves Routebound reads (it used to be
    * HeartGold/SoulSilver only). A save the built-in players write starts a watch only where there is none yet;
    * launching an emulator from the play view (`replace`) watches the places it writes to now – a watch kept from an
    * earlier session may name a file the run doesn't use anymore.
@@ -587,7 +587,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     watcher.watch(runId, want);
     saveConfig({ watches: { ...(loadConfig().watches || {}), [runId]: want.length > 1 ? want : path } });
   };
-  /** The save watch of a run as the page gets it – with whether souldew can read and edit (the graveyard) its saves. */
+  /** The save watch of a run as the page gets it – with whether Routebound can read and edit (the graveyard) its saves. */
   const watchStatus = (runId, manifest) => ({ ...watcher.status(runId), readable: !!parserOfRun(manifest), graveyard: isHgssRun(manifest) });
   // the anonymous "playing now" heartbeat – it reads the setting on every call, so "off" applies at once
   const playingNow = presenceCounter({ enabled: () => loadConfig().presence !== false });
@@ -604,7 +604,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   if (loadConfig().usageCount !== true) forgetUsage(USAGE_FILE);
   usagePing.start();
   const live = new LiveBridge(emit);
-  // 3DS in souldew's own player (server/lib/ctr.mjs): one game at a time
+  // 3DS in Routebound's own player (server/lib/ctr.mjs): one game at a time
   const ctr = new CtrSessions();
   // the 3DS renderer "auto" (server/lib/ctrrenderer.mjs): which graphics card the last game ran on, and the step down
   // a card / driver needed – the next start takes it right away
@@ -846,7 +846,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   const nativeStatus = () => {
     const tl = nativeTools();
     const look = loadConfig().gbLook;
-    // engine: the souldew engine (the link host as the fast player) is in this build – Settings › "souldew engine (beta)"
+    // engine: the Routebound engine (the link host as the fast player) is in this build – Settings › "Routebound engine (beta)"
     return { ok: tl.ok, cores: Object.fromEntries(Object.entries(tl.cores || {}).map(([k, v]) => [k, !!v])), ids: Object.fromEntries(Object.keys(NATIVE_CORES).map((k) => [k, nativeCoreId(k, gbModel(k, look))])),
       engine: !!linkTool() };
   };
@@ -854,7 +854,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   const nativeDiagTools = () => {
     const tl = nativeTools();
     const cfg = loadConfig();
-    return { setting: cfg.nativeCore !== false, souldewEngine: cfg.nativeEngine === true, ok: !!tl.ok, ...(tl.missing ? { missing: tl.missing } : {}),
+    return { setting: cfg.nativeCore !== false, routeboundEngine: cfg.nativeEngine === true, ok: !!tl.ok, ...(tl.missing ? { missing: tl.missing } : {}),
       cores: Object.fromEntries(Object.keys(NATIVE_CORES).map((k) => [k, !!tl.cores?.[k]])), engine: !!linkTool() };
   };
   // Azahar (3DS): polled once someone plays a 3DS game – the play view asks for its status, a launch starts it too
@@ -1087,13 +1087,13 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   const routes = [];
   const route = (method, pattern, handler) => routes.push({ method, pattern, handler });
 
-  // ---- souldew+ premium pack: the encrypted cache (server/lib/pluspack.mjs – never decrypted or run here) ----
+  // ---- Routebound+ premium pack: the encrypted cache (server/lib/pluspack.mjs – never decrypted or run here) ----
   const plusPack = createPlusPack({ dir: join(DATA_DIR, DEV ? 'runs/.plus' : 'plus'), packaged, env, devDir: packaged ? '' : env.SLS_PLUS_DEV_PACK || '' });
   plusRoutes(route, plusPack, readBody);
-  // souldew+ preview media: signed pictures of every premium item – for everyone, signed in or not
+  // Routebound+ preview media: signed pictures of every premium item – for everyone, signed in or not
   const plusPreviews = createPlusPreviews({ dir: join(DATA_DIR, DEV ? 'runs/.plus' : 'plus'), packaged, env, devDir: packaged ? '' : env.SLS_PLUS_DEV_PACK || '' });
   route('GET', /^\/api\/plus\/previews$/, () => plusPreviews.state());
-  // ---- souldew account (sign-in, profile, friends, presence, invites): server/lib/accounts/index.mjs ----------------
+  // ---- Routebound account (sign-in, profile, friends, presence, invites): server/lib/accounts/index.mjs ----------------
   // a pack key that changed or went away (tier dropped, key rotated, signed out) takes the encrypted pack cache with it
   const accounts = createAccounts({ secure: secureStore, port: () => server.address()?.port, emit, openExternal, focus, lang: () => loadConfig().lang || 'en', packaged, env,
     onPackKeyChange: () => { if (!plusPack.dev) plusPack.wipe(); } });
@@ -1117,7 +1117,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       ctr: (() => {
         const tl = ctrToolsNow();
         // renderer: what the next 3DS game starts with ("auto" may have stepped down for this graphics card)
-        return { ok: tl.ok, missing: tl.missing || null, liveMemory: !!tl.souldewCore, renderer: ctrRendererNow(config).mode, scale: validScale(config.ctrScale) };
+        return { ok: tl.ok, missing: tl.missing || null, liveMemory: !!tl.routeboundCore, renderer: ctrRendererNow(config).mode, scale: validScale(config.ctrScale) };
       })(),
       native: nativeStatus(),
       config: {
@@ -1168,7 +1168,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
         uiScaleHint: config.uiScaleHint === true,
       },
       // the backup made before the first start of this major version (Settings › About) – or why there is none
-      upgradeBackup: backupInfo(config.upgradeBackups?.[majorOf(liveRuns.souldewVersion())]),
+      upgradeBackup: backupInfo(config.upgradeBackups?.[majorOf(liveRuns.routeboundVersion())]),
       plusDev: plusPack.dev,
     };
   });
@@ -1200,10 +1200,10 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     // the joke license window (web/lib/nag.mjs): launch count + when it last showed, and its off switch
     if ('nagOff' in allowed) allowed.nagOff = allowed.nagOff === true;
     if ('wholePixels' in allowed) allowed.wholePixels = allowed.wholePixels === true;
-    // souldew+ look (web/lib/cosmetics): an id from the catalog – whether the account owns it is the page's business
+    // Routebound+ look (web/lib/cosmetics): an id from the catalog – whether the account owns it is the page's business
     // (the pack is only there when it does); the config just must not hold anything but an id
     if ('skin' in allowed) allowed.skin = validSkinId(allowed.skin);
-    // the launch animation (shared/handheld.mjs): a family id (an older id – the 2.x cartridge, an earlier souldew+
+    // the launch animation (shared/handheld.mjs): a family id (an older id – the 2.x cartridge, an earlier Routebound+
     // animation – becomes "Your colours"), Full / Quick / Off, the Clear shell's colour
     if ('launchAnimation' in allowed) allowed.launchAnimation = cleanLaunchLook(allowed.launchAnimation);
     if ('launchPace' in allowed) allowed.launchPace = cleanLaunchPace(allowed.launchPace);
@@ -1229,7 +1229,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     if ('turboMax' in allowed) allowed.turboMax = allowed.turboMax === true;
     if ('fullTurbo' in allowed) allowed.fullTurbo = allowed.fullTurbo !== false; // on unless switched off
     if ('nativeCore' in allowed) allowed.nativeCore = allowed.nativeCore !== false; // the fast player: on unless switched off
-    if ('nativeEngine' in allowed) allowed.nativeEngine = allowed.nativeEngine === true; // the souldew engine (beta): off unless switched on
+    if ('nativeEngine' in allowed) allowed.nativeEngine = allowed.nativeEngine === true; // the Routebound engine (beta): off unless switched on
     if ('gbLook' in allowed && !GB_LOOKS.includes(allowed.gbLook)) delete allowed.gbLook; // Game Boy games: original / GBC colours
     if ('padNav' in allowed) allowed.padNav = allowed.padNav !== false; // controller navigation (web/lib/padnav.mjs): on unless switched off
     if ('presence' in allowed) allowed.presence = allowed.presence !== false; // the anonymous "playing now" count: on unless switched off
@@ -1288,7 +1288,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   const onUnpack = (p) => emit('unpack', p);
   route('POST', /^\/api\/library\/import$/, async (req) => {
     const { paths } = await readBody(req);
-    // (skipped: files souldew can't take – a .7z / .rar archive – the page says so instead of "0 files added")
+    // (skipped: files Routebound can't take – a .7z / .rar archive – the page says so instead of "0 files added")
     const skipped = [];
     return { added: await importFiles(paths || [], loadConfig(), { onUnpack, skipped }), skipped };
   });
@@ -1304,7 +1304,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     saveConfig({ romHacks });
     return { romHacks };
   });
-  // a 3DS game's update taken off it (library.mjs removeCtrUpdate): souldew's copy deleted, or the player's own file marked
+  // a 3DS game's update taken off it (library.mjs removeCtrUpdate): Routebound's copy deleted, or the player's own file marked
   route('POST', /^\/api\/library\/ctr-update\/remove$/, async (req) => {
     const { id } = await readBody(req);
     const { deleted, ctrUpdatesDetached } = removeCtrUpdate(id, loadConfig());
@@ -1489,8 +1489,8 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     const format = packFormatState(pack);
     if (format === 'newer') {
       const version = packMinVersion(pack);
-      if (version) throw httpError(400, `This run needs souldew ${version} or newer – update souldew to join it`, 'packNewer', { version });
-      throw httpError(400, 'This run needs a newer souldew – update souldew to join it', 'packNewerAny');
+      if (version) throw httpError(400, `This run needs Routebound ${version} or newer – update Routebound to join it`, 'packNewer', { version });
+      throw httpError(400, 'This run needs a newer Routebound – update Routebound to join it', 'packNewerAny');
     }
     if (format !== 'ok') throw httpError(400, 'Not a valid run pack', 'packInvalid');
     if (typeof pack.id !== 'string' || !/^[a-f0-9]{8}$/.test(pack.id)) throw httpError(400, 'The run pack is damaged (id)', 'packBroken', { what: 'id' });
@@ -1834,7 +1834,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     saveConfig({ watches });
     return watcher.watch(m[1], abs);
   });
-  // what is watched for the run's save, for the play view of an external emulator ("souldew reads p1.sav – 14:32")
+  // what is watched for the run's save, for the play view of an external emulator ("Routebound reads p1.sav – 14:32")
   route('GET', /^\/api\/runs\/([a-f0-9]{8})\/watch$/, (req, m) => {
     const manifest = readManifest(m[1]);
     if (!manifest) throw httpError(404, 'Run not found', 'runNotFound');
@@ -1891,8 +1891,8 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       const out = manifest?.outputs?.[slot];
       if (!out) throw httpError(409, 'The ROM for this player hasn’t been built yet', 'romNotBuilt');
       // Play together plays the library game's own save (shared/playtogether.mjs): an outside emulator would write a
-      // second one next to the run's copy of the ROM – play it in souldew, or from the library
-      if (runMode(manifest) === 'together') throw httpError(409, 'Play together runs in souldew’s own player – your game’s save stays one', 'togetherBuiltIn');
+      // second one next to the run's copy of the ROM – play it in Routebound, or from the library
+      if (runMode(manifest) === 'together') throw httpError(409, 'Play together runs in Routebound’s own player – your game’s save stays one', 'togetherBuiltIn');
       romPath = typeof out.rom === 'string' && out.rom ? runPath(runId, out.rom) : null;
       if (!romPath) throw httpError(409, 'The ROM for this player hasn’t been built yet', 'romNotBuilt');
       // melonDS writes "<ROM name>.sav" next to the ROM – or into the save folder set in its own settings
@@ -1970,7 +1970,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     // no Vulkan loader on this computer (Windows: no System32\vulkan-1.dll – an old, generic or Windows-Update-only
     // graphics driver; ticket #72): the parts are all there, the graphics driver isn't – say that, not "missing"
     if (!tools.ok && tools.missing === 'vulkan') throw httpError(409, 'Your graphics driver has no Vulkan', 'ctrNoVulkan');
-    if (!tools.ok) throw httpError(409, 'The 3DS part of souldew is missing', 'ctrMissing');
+    if (!tools.ok) throw httpError(409, 'The 3DS part of Routebound is missing', 'ctrMissing');
     if (typeof key !== 'string' || !key || key.length > 600) throw httpError(400, 'Invalid save key', 'badKey');
     const romPath = romPathFromUrl(rom);
     // what the file is (size, header, its own hashes – server/lib/ctrcheck.mjs): checked before the game starts, and
@@ -1978,7 +1978,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     const file = ctrFileReport(romPath);
     // an encrypted cartridge dump: Azahar's core plays decrypted games only – say so instead of "couldn't load the game"
     if (file.encrypted || (file.encrypted == null && ctrEncrypted(romPath))) throw httpError(409, 'This 3DS game file is encrypted', 'ctrEncrypted');
-    // a copy that was cut off (souldew closed while copying, a download that stopped): the header is there, the game
+    // a copy that was cut off (Routebound closed while copying, a download that stopped): the header is there, the game
     // isn't – it would start to a black screen (ticket #19)
     if (file.integrity?.state === 'damaged') {
       ctr.last = { at: new Date().toISOString(), error: 'game file incomplete', file };
@@ -1993,7 +1993,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     ctr.stop(); // (the game that runs now may play from the same save folder)
     const update = file.kind === 'game' ? await ctrUpdateFor(rom, file.titleId, key) : null;
     const id = ctr.start({ rom: romPath, key, tools, scale: sc, renderer: mode, auto, file: update ? { ...file, update } : file });
-    return { id, liveMemory: tools.souldewCore, renderer: mode, auto, scale: sc, update };
+    return { id, liveMemory: tools.routeboundCore, renderer: mode, auto, scale: sc, update };
   });
   /** The update a 3DS game starts with (prepareUpdate): from the library – none for a randomized run's game. */
   const ctrUpdateFor = async (rom, titleId, key) => {
@@ -2033,7 +2033,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     // (state: the save state to go on from – the player's own console as a link session left it, docs/MULTIPLAYER.md)
     if (state != null && !b64ok(state, MAX_STATE)) throw httpError(400, 'Invalid save state', 'badSave');
     const tools = nativeTools();
-    // the souldew engine (beta): the link host plays the game (the same states and protocol); else retrohost and its core
+    // the Routebound engine (beta): the link host plays the game (the same states and protocol); else retrohost and its core
     const engine = loadConfig().nativeEngine === true && ENGINE_SYSTEMS.includes(system) ? linkTool() : null;
     if (!engine && !tools.cores?.[system]) throw httpError(409, 'The fast player is missing for this system', 'nativeMissing');
     // a Game Boy game's console: Settings › "Game Boy look" – or the one a state to go on from was made on
@@ -2084,7 +2084,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     if (!manifest) throw httpError(404, 'Run not found', 'runNotFound');
     return manifest;
   };
-  // the run's peer connections: STUN + short-lived TURN credentials from souldew's bot (server/lib/linkice.mjs)
+  // the run's peer connections: STUN + short-lived TURN credentials from Routebound's bot (server/lib/linkice.mjs)
   route('GET', /^\/api\/link\/ice$/, () => linkIceServers());
   route('GET', /^\/api\/link\/check$/, (req, m, url) => {
     const manifest = linkManifest(url.searchParams.get('runId'));
@@ -2109,7 +2109,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     const deps = linkDeps(manifest);
     const out = {};
     const missing = [];
-    // a partner whose souldew doesn't say what its seat is built from, while this computer plays its own world off the
+    // a partner whose Routebound doesn't say what its seat is built from, while this computer plays its own world off the
     // host's base ROM: their app would build our seat from the host's game – they need to update first
     const off = offHostBase(manifest);
     const outdated = [];
@@ -2263,7 +2263,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   // The mGBA script lives in a hidden folder on Windows (%APPDATA%) – show it instead of making people type the path.
   // the backup from before this major version (Settings › About): its folder, as the config names it – no path from the page
   route('POST', /^\/api\/backup\/reveal$/, () => {
-    const b = loadConfig().upgradeBackups?.[majorOf(liveRuns.souldewVersion())];
+    const b = loadConfig().upgradeBackups?.[majorOf(liveRuns.routeboundVersion())];
     const dir = b?.name && /^pre-[\w.-]+$/.test(b.name) ? join(DATA_DIR, 'backups', b.name) : null;
     if (!dir || !existsSync(dir)) throw httpError(404, 'The backup folder is gone', 'backupGone');
     revealInFileManager(dir);
@@ -2300,7 +2300,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       signal: AbortSignal.timeout(15000),
       headers: { 'Content-Type': 'application/json' },
       // allowed_mentions: names come from the partner – no @everyone / role / user pings
-      body: JSON.stringify({ content: String(content || '').slice(0, 2000), username: 'souldew', allowed_mentions: { parse: [] } }),
+      body: JSON.stringify({ content: String(content || '').slice(0, 2000), username: 'Routebound', allowed_mentions: { parse: [] } }),
     });
     if (!r.ok) throw httpError(502, `Discord answered ${r.status}`, 'discordFailed', { status: r.status });
     return { ok: true };
@@ -2414,7 +2414,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       if ((path === '/api/v1' || path.startsWith('/api/v1/')) && await streamHub.handle(req, res, path, url)) return;
       if (path.startsWith('/api/')) {
         // Origin / Sec-Fetch-Site / x-soullink checks (server/lib/guard.mjs) – before any API route, SSE included – and,
-        // in the desktop app, the window's per-launch secret for the account and souldew+ routes.
+        // in the desktop app, the window's per-launch secret for the account and Routebound+ routes.
         const denied = apiRequestError(req, server.address()?.port) || privateRequestError(req, path) || rendererSecretError(req, path, rendererSecret);
         if (denied) return send(res, 403, { error: denied });
       }
@@ -2621,7 +2621,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
         pokelinkApply().catch(() => {});
         live.start().catch((e) => console.warn('live bridge unavailable:', e.message));
         prefetchSprites().catch(() => {});
-        // what an interrupted copy / unpack / upload left in the library folder (souldew closed meanwhile)
+        // what an interrupted copy / unpack / upload left in the library folder (Routebound closed meanwhile)
         setTimeout(() => removeStaleParts(), 2000).unref?.();
       }
       if (!deferAccount) setTimeout(() => accounts.loadSession(), 0).unref?.();

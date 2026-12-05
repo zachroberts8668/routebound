@@ -1,4 +1,4 @@
-// End-to-end check of "a partner started a new attempt → Join" (ticket #69) in the real app: two souldew servers with
+// End-to-end check of "a partner started a new attempt → Join" (ticket #69) in the real app: two Routebound servers with
 // scratch data folders (two players on this computer), one SoulLink run (built on A, joined on B), both pages in
 // Electron (hidden, muted). B plays its game; A's run fails (as live tracking writes a wipe), A starts the new attempt
 // from the "Run failed" notice; B gets the offer and presses Join. Then: what is open on B (every dialog), where B is,

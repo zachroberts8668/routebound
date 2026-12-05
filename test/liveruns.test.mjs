@@ -16,7 +16,7 @@ import {
 } from '../shared/liveruns.mjs';
 import { LIVE_FIXTURES } from './fixtures/livecards.mjs';
 
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-live-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-live-'));
 process.env.SLS_DATA_DIR = DATA;
 
 // web/lib/*.mjs import browser paths (/shared/…, /vendor/…): map them onto the project folder
@@ -480,7 +480,7 @@ test('server: link with the code, status with today’s posts, the token stays o
   assert.equal(r.body.linked, true);
   assert.equal(r.body.user.name, 'Ash');
   assert.equal(bot.s.lastLink.code, 'K7Q-4M2');
-  assert.match(bot.s.lastLink.app, /^souldew \d+\.\d+\.\d+/);
+  assert.match(bot.s.lastLink.app, /^Routebound \d+\.\d+\.\d+/);
   assert.equal(bot.s.lastLink.platform, process.platform);
   assert.ok(token());
   // where it is kept: live-runs.json in the data folder, readable only by this user, not config.json

@@ -341,7 +341,7 @@ export function withBombCosts(deaths, rules, pairs) {
 // ---- Boss sudden death --------------------------------------------------------------------------------------------
 
 /**
- * The games whose boss battles souldew tells for sure (docs/TESTED_GAMES.md › "Challenge modes"): the battle's trainer
+ * The games whose boss battles Routebound tells for sure (docs/TESTED_GAMES.md › "Challenge modes"): the battle's trainer
  * is read live (shared/live/raidhp.mjs bossTrainerId, the same reader the raids use, checked in the running games) and
  * the bosses come from the game itself – Red/Blue and Crystal by trainer class (checked against the ROMs' trainer data),
  * FireRed/LeafGreen and Emerald by the class of the trainer in the ROM's trainer table (a randomizer keeps the classes).

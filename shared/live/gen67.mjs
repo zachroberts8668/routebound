@@ -234,7 +234,7 @@ function slotsAt(read, addr) {
 // count (checked live in Omega Ruby 1.0: 0x08CF727C, `06 00 00 00 01 00 00 00` right behind the slots with Torchic; the
 // party menu shows what is written there). Over the whole heap of Omega Ruby 1.0 (a new game, with a cold start and
 // after a loaded state alike) exactly that one place has it – the save data's copy of the team (0x08C7D4CC) has the
-// box layout (0x104 per Pokémon) and no such tail. Where no known address holds the team, souldew looks for that.
+// box layout (0x104 per Pokémon) and no such tail. Where no known address holds the team, Routebound looks for that.
 export const PARTY_TAIL = 8;
 
 /** The team of a party object at `o` in `b` (slots, then u32 6, u32 count = the Pokémon read) – or null. */
@@ -313,7 +313,7 @@ export function locateCtrParty(entry, mem, state, { team = null } = {}) {
     const owner = new Set((team || []).map(tidSid).filter(Boolean));
     const knownAt = new Set((entry.partyAddrs || []).map((a) => hex(a.addr ?? a)));
     const mine = [...hits].filter(([, p]) => !owner.size || p.some((m) => owner.has(tidSid(m))));
-    // one at a known address only: that is where souldew reads already. One elsewhere (with or without one at a known
+    // one at a known address only: that is where Routebound reads already. One elsewhere (with or without one at a known
     // address – a copy left there that may stand still): read next to them, readGen67 decides by what changes.
     const other = mine.filter(([a]) => !knownAt.has(a));
     const done = { windows, candidates: hits.size };
@@ -334,9 +334,9 @@ export function locateCtrParty(entry, mem, state, { team = null } = {}) {
 const popcount = (n) => n.toString(2).replace(/0/g, '').length;
 
 /**
- * The update version a running game plays, as addresses.json names it ('1.0', '1.5' …), from what souldew's 3DS player
+ * The update version a running game plays, as addresses.json names it ('1.0', '1.5' …), from what Routebound's 3DS player
  * says it started the game with (web/lib/ctrplayer.mjs update() – server/lib/ctrupdate.mjs prepareUpdate): null – no
- * update: '1.0'; one that isn't used (randomized, encrypted, failed): '1.0'; one installed that souldew knows as the
+ * update: '1.0'; one that isn't used (randomized, encrypted, failed): '1.0'; one installed that Routebound knows as the
  * latest: its game version. An older update, or a player that doesn't say (undefined): null – not known.
  */
 export function runningVersion(update) {
@@ -360,7 +360,7 @@ function regionSig(b) {
 /**
  * Read the party of a running Gen 6/7 game: every known update's address is read on each poll, and the one that holds
  * a party is locked for the session.
- *  - `state.ctrVersion` (runningVersion): the update souldew knows the game runs – its address is taken first.
+ *  - `state.ctrVersion` (runningVersion): the update Routebound knows the game runs – its address is taken first.
  *  - The lock is checked on every poll: when its party stands still while another address's party changes (twice), it
  *    was a leftover copy and the lock moves; when it holds no party for a few polls while another address does, too
  *    (ticket #35). Each move goes into `state.g67Log` ({ from, to, why: 'update' | 'stale' | 'invalid' | 'grew' }) for
@@ -456,7 +456,7 @@ const BATTLE_BLOCKS_6 = 24;
 // Readek: Raw Pokemon Battle.mjs formIndex, 1/2 for Mega X/Y): one byte at +0x14B (Gen 6) / +0x231 (Gen 7). Taken only
 // when it names a form shared/forms.mjs knows of that species – shown, never counted.
 const BATTLE_FORM = { 6: 0x14b, 7: 0x231 };
-// Who is out (Gen 6, found by souldew in Pokémon Y 1.0 with scripted switches – ticket #90): u16 at +0x152 is the turn
+// Who is out (Gen 6, found by Routebound in Pokémon Y 1.0 with scripted switches – ticket #90): u16 at +0x152 is the turn
 // the battler was last sent out on – 0 for the lead, 10000 while it hasn't been out in this battle. Sending it in again
 // sets it anew, the one sent after a knockout too, so the one sent out last is the one out. (The block order and the
 // slot byte at +0x11 never change in a battle.) Gen 7 keeps it elsewhere – not known; there the battle's party table
@@ -574,7 +574,7 @@ function outByChanges(mine, sig, state, partyIndex) {
 // Gen 7 (#90): the battle's party – six pointers to the player's battlers in the battle's own order (Multi-
 // PokemonFramework, semaj14: Battle::offset 0x30000484 in Sun/Moon and Ultra Sun/Ultra Moon; the battler's block starts
 // 8 bytes after where it points). The battle swaps its members when one is sent in, so the first is the one out in a
-// single battle (the same as Brilliant Diamond's BTL_PARTY.SwapMembers). Not seen live by souldew (no 3DS game to test
+// single battle (the same as Brilliant Diamond's BTL_PARTY.SwapMembers). Not seen live by Routebound (no 3DS game to test
 // with), so it is taken strictly: every pointer must name one of the player's blocks, each once, all of them; and it is
 // trusted only once its first member was seen to change within a battle (until then the HP guess stays, as before).
 // A battler that can't be out (third or later in the order) taking a hit means the table doesn't say who is out in
@@ -626,7 +626,7 @@ function outByTable(entry, read, mons, mine, sig, state) {
  * The battle running now: { kind: 'wild' | 'trainer', enemy: { species, level, hp, maxHp }, active: { index, hp,
  * maxHp, guess? } | null } (the shape of shared/live/parse.mjs readLiveBattle) – or null outside battle. `party` maps
  * the player's battler to its party slot (species, level and max HP – the battle copy has no PID). `guess`: who is out
- * is souldew's best guess (the battle doesn't say, and more than one could be out) – the battle helper lets the player
+ * is Routebound's best guess (the battle doesn't say, and more than one could be out) – the battle helper lets the player
  * tap the right one. `state` (kept across polls of one game): what the guess follows.
  */
 export function readGen67Battle(entry, read, party = null, state = {}) {

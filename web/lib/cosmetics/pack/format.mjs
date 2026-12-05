@@ -1,9 +1,9 @@
-// souldew+ premium pack: the format and its cryptography – the accounts service's contract (souldew-accounts
+// Routebound+ premium pack: the format and its cryptography – the accounts service's contract (routebound-accounts
 // docs/API.md §10), one format end to end. Isomorphic (WebCrypto only), so the renderer, the dev pack builder
 // (scripts/plus-dev-pack.mjs) and the tests share one implementation. Nothing in here touches the DOM, the network or
 // the disk.
 //
-//   manifest  – built and signed ONCE, offline, by the owner's pack tool (souldew-accounts tools/pack-build.mjs) with
+//   manifest  – built and signed ONCE, offline, by the owner's pack tool (routebound-accounts tools/pack-build.mjs) with
 //               the pack signing key; the same bytes for every account (UTF-8 JSON):
 //               { format: 1, id, version, kind, title, created, files: [{ path, sha256, size, type, executable }] }
 //               The Ed25519 signature covers the manifest's exact bytes, and through its hashes every byte of every file.
@@ -131,7 +131,7 @@ export function parseManifest(bytes) {
 
 /**
  * Builds a manifest exactly like the owner's pack tool does (tests and the dev pack builder – production manifests are
- * built and signed by souldew-accounts tools/pack-build.mjs, never by the app). files: [{ path, bytes }].
+ * built and signed by routebound-accounts tools/pack-build.mjs, never by the app). files: [{ path, bytes }].
  */
 export async function buildManifest({ id, version, kind, title, created = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), files }) {
   const list = [];
@@ -212,7 +212,7 @@ export async function sealFile({ pack, version, path, wm, kid, key, bytes }) {
 /** Envelope framing → { header, headerBytes, body }. Checks the shape only. */
 export function parseEnvelope(bytes) {
   const b = bytesOf(bytes);
-  if (!b || b.length < 6 + 16 || dec.decode(b.subarray(0, 4)) !== ENVELOPE_MAGIC) throw packError('envelope', 'not a souldew+ file envelope');
+  if (!b || b.length < 6 + 16 || dec.decode(b.subarray(0, 4)) !== ENVELOPE_MAGIC) throw packError('envelope', 'not a Routebound+ file envelope');
   if (b.length > MAX_FILE_BYTES + MAX_HEADER_BYTES + 1024) throw packError('envelope', 'file too large');
   const hLen = (b[4] << 8) | b[5];
   if (hLen < 2 || hLen > MAX_HEADER_BYTES || 6 + hLen + 16 > b.length) throw packError('envelope', 'bad envelope header length');

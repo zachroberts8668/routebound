@@ -1,4 +1,4 @@
-// SignPath's privacy condition: the Windows installer shows what souldew sends by itself (build/installer.nsh), with
+// SignPath's privacy condition: the Windows installer shows what Routebound sends by itself (build/installer.nsh), with
 // a checkbox for each automatic connection, and the app applies what was ticked once (electron/installerchoices.mjs).
 // Here: the choices go into config.json once and only when the page was shown (not on a silent update), only what the
 // player changed counts, the update check and the "playing now" count obey their settings, and the installer script
@@ -15,13 +15,13 @@ import { scheduleUpdateChecks, autoCheckOn, installerArgs } from '../electron/up
 import { LINKS } from '../shared/links.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = mkdtempSync(join(tmpdir(), 'souldew-installer-'));
+const DATA = mkdtempSync(join(tmpdir(), 'routebound-installer-'));
 process.env.SLS_DATA_DIR = DATA; // before anything of the server is imported (server/lib/paths.mjs) – hence the dynamic imports
 const quiet = { warn() {} };
 
 /** A data folder with a config.json (written the way the app writes it) and the main process' read / patch. */
 function profile(config = null) {
-  const dir = mkdtempSync(join(tmpdir(), 'souldew-choices-'));
+  const dir = mkdtempSync(join(tmpdir(), 'routebound-choices-'));
   const file = join(dir, 'config.json');
   if (config) writeFileSync(file, JSON.stringify(config, null, 2));
   const readConfig = () => {
@@ -278,11 +278,10 @@ test('installer: the one-click NSIS installer includes the page, and nothing els
   // written only when the page was left with "Install" (never on /S, where pages don't run)
   assert.match(nsh, /!macro sdWriteChoices\s+\$\{If\} \$sdPrivacyShown == "1"/);
   assert.match(nsh, /!macro customInstall[\s\S]*!insertmacro sdWriteChoices[\s\S]*!macroend/);
-  // Routebound has no privacy page yet (shared/links.mjs privacyPolicy ''): the app shows no link; the installer's own
-  // link is still the forked app's until the installer is rebranded
+  // Routebound has no privacy page yet (shared/links.mjs privacyPolicy ''): neither the app nor the installer links one
   assert.equal(LINKS.privacyPolicy, '');
-  assert.match(nsh, /!define SD_POLICY_URL "https:\/\/[^"]+"/);
-  assert.ok(nsh.includes('!define SD_DATA_DIR "$APPDATA\\SoulLink Studio"'), 'the app’s data folder (electron/main.mjs)');
+  assert.doesNotMatch(nsh, /SD_POLICY_URL|sdPolicyLink|sdOpenPolicy|NSD_CreateLink/);
+  assert.ok(nsh.includes('!define SD_DATA_DIR "$APPDATA\\Routebound"'), 'the app’s data folder (electron/main.mjs)');
   assert.ok(nsh.includes(`\\${INSTALLER_CHOICES_FILE}"`));
 });
 
@@ -321,7 +320,7 @@ test('installer: every text in every language electron-builder bundles (makensis
   // each text: five non-empty translations, no stray `$` (NSIS would read a variable) and no plain double quote
   const uses = [...nsh.matchAll(/!insertmacro SD_STR (\w+)((?:[\s\\]+"[^"]*")+)/g)];
   const names = uses.map((u) => u[1]);
-  for (const name of ['sdPrivTitle', 'sdPrivSub', 'sdPrivIntro', 'sdPol1', 'sdPol2', 'sdPol3', 'sdPol4', 'sdPol5', 'sdChkPresence', 'sdChkUpdates', 'sdPolicyLink', 'sdUnDeleteData']) {
+  for (const name of ['sdPrivTitle', 'sdPrivSub', 'sdPrivIntro', 'sdPol1', 'sdPol2', 'sdPol3', 'sdPol4', 'sdPol5', 'sdChkPresence', 'sdChkUpdates', 'sdUnDeleteData']) {
     assert.ok(names.includes(name), name);
   }
   for (const [, name, args] of uses) {
@@ -338,7 +337,8 @@ test('installer: every text in every language electron-builder bundles (makensis
   }
   // the policy mentions both switches and where to find them later
   const en = (name) => uses.find((u) => u[1] === name)[2].match(/"([^"]*)"/)[1];
-  assert.match(en('sdPol1'), /api\.souldew\.app/);
+  assert.match(en('sdPol1'), /Routebound ships without one, so for now nothing is sent/);
+  assert.doesNotMatch(nsh, /https?:\/\//, 'no web address in the installer texts');
   assert.match(en('sdPol2'), /GitHub/);
   assert.match(en('sdPol5'), /Start menu[\s\S]*desktop shortcut[\s\S]*Apps[\s\S]*No file types/);
 });

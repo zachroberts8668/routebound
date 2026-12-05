@@ -50,7 +50,7 @@ test('the DS games start with this computer\'s own wireless address, not melonDS
   assert.equal(dsMac({ file, random: () => Buffer.from([0x0a, 0xb0, 0x0c, 0xff]) }), '00:53:0A:B0:0C:FF');
   writeFileSync(file, 'not an address\n'); // (a damaged file: a new one)
   assert.equal(dsMac({ file, random: () => Buffer.from([1, 2, 3, 4]) }), '00:53:01:02:03:04');
-  // the fast player's melonDS DS and the souldew engine get it; other systems don't
+  // the fast player's melonDS DS and the Routebound engine get it; other systems don't
   const opts = (a) => Object.fromEntries(a.filter((x, i, l) => l[i - 1] === '--option').map((v) => v.split('=')));
   assert.equal(opts(hostArgs({ system: 'nds', core: 'c', rom: 'r.nds', saveDir: 's', systemDir: 'y', mac })).melonds_mac_address_mode, mac);
   assert.equal(opts(hostArgs({ system: 'gba', core: 'c', rom: 'r', saveDir: 's', systemDir: 'y', mac })).melonds_mac_address_mode, undefined);
@@ -59,7 +59,7 @@ test('the DS games start with this computer\'s own wireless address, not melonDS
   assert.ok(!engineArgs({ system: 'gba', rom: 'r', mac }).includes('--mac'));
 });
 
-test('the host\'s arguments: the core, the RAM the live reader needs, souldew\'s core options', () => {
+test('the host\'s arguments: the core, the RAM the live reader needs, routebound\'s core options', () => {
   const a = hostArgs({ system: 'nds', core: '/c/melon', rom: '/r/p.nds', saveDir: '/s', systemDir: '/y', sram: '/s/boot.sav' });
   const pairs = [];
   for (let i = 0; i < a.length; i += 2) pairs.push([a[i], a[i + 1]]);
@@ -98,7 +98,7 @@ test('the game clock: each core gets "computer time + offset" as its own options
   const opts = (a) => Object.fromEntries(a.filter((x, i, l) => l[i - 1] === '--option').map((v) => v.split('=')));
   const args = (system, clock) => opts(hostArgs({ system, core: 'c', rom: 'r', saveDir: 's', systemDir: 'y', clock }));
   // DS: melonDS DS keeps its synchronized clock (the 3.0.2 "where you left off" fix) – with its Relative offset on top
-  // (souldew's patch: native/melonds-ds-patch/souldew-clock.patch)
+  // (Routebound's patch: native/melonds-ds-patch/routebound-clock.patch)
   const ds = args('nds', 2 * 1440 + 5 * 60);
   assert.equal(ds.melonds_start_time_mode, 'sync');
   assert.equal(ds.melonds_start_time_relative_day_offset, '2');
@@ -106,18 +106,18 @@ test('the game clock: each core gets "computer time + offset" as its own options
   assert.equal(ds.melonds_start_time_relative_minute_offset, '0');
   // back: every part with the sign (-1 day -3 h, never -1 day +21 h)
   assert.deepEqual(clockOptions('nds', -(1440 + 180)), { melonds_start_time_relative_day_offset: '-1', melonds_start_time_relative_hour_offset: '-3', melonds_start_time_relative_minute_offset: '0' });
-  // GBA / Game Boy: seconds, for souldew's mGBA and SameBoy options (native/mgba-libretro-patch, native/sameboy-patch)
-  assert.equal(args('gba', 90).mgba_souldew_clock, '5400');
-  assert.equal(args('gb', -60).sameboy_souldew_clock, '-3600');
-  assert.equal(args('gbc', 1440).sameboy_souldew_clock, '86400');
+  // GBA / Game Boy: seconds, for Routebound's mGBA and SameBoy options (native/mgba-libretro-patch, native/sameboy-patch)
+  assert.equal(args('gba', 90).mgba_routebound_clock, '5400');
+  assert.equal(args('gb', -60).sameboy_routebound_clock, '-3600');
+  assert.equal(args('gbc', 1440).sameboy_routebound_clock, '86400');
   // the computer's time: exactly the options from before (a core without the patch never sees anything new)
   for (const sys of ['nds', 'gba', 'gb']) {
     const before = args(sys, 0);
-    assert.ok(!Object.keys(before).some((k) => /souldew_clock|relative/.test(k)), sys);
+    assert.ok(!Object.keys(before).some((k) => /routebound_clock|relative/.test(k)), sys);
     assert.deepEqual(args(sys, 'nonsense'), before);
     assert.deepEqual(args(sys, 10 ** 9), before, 'past the limits: the computer\'s time');
   }
-  // the souldew engine: --clock in seconds, only when it is moved (an engine from before has no --clock)
+  // the Routebound engine: --clock in seconds, only when it is moved (an engine from before has no --clock)
   const e = engineArgs({ system: 'nds', rom: 'r.nds', clock: -90 });
   assert.equal(e[e.indexOf('--clock') + 1], '-5400');
   assert.ok(!engineArgs({ system: 'gba', rom: 'r', clock: 0 }).includes('--clock'));
@@ -146,7 +146,7 @@ test('a session started with the game clock: the host gets it, the session keeps
   assert.equal(calls[1].args[calls[1].args.indexOf('--clock') + 1], '-7200');
   s.startNative({ rom: '/r/em.gba', key: 'k-clock3', system: 'gba', tools: { host: '/t/retrohost', cores: { gba: '/t/mgba' } } });
   assert.equal(s.current.clock, 0);
-  assert.ok(!calls[2].args.some((a) => /souldew_clock/.test(a)));
+  assert.ok(!calls[2].args.some((a) => /routebound_clock/.test(a)));
   s.stop();
 });
 
@@ -221,9 +221,9 @@ test('a battery save that comes after the page has gone is stored where the play
   out.write(msg(9, Buffer.alloc(8, 0xff))); // a blank cartridge: never
   assert.deepEqual(written, [{ target: { path: '/s/red.sav', runId: null }, bytes: [1, 2, 3] }]);
   // the host gets a trimmed environment (nothing the app was started with beyond what it needs)
-  process.env.SOULDEW_TEST_SECRET = 'x';
-  assert.equal('SOULDEW_TEST_SECRET' in s.hostEnv(), false);
-  delete process.env.SOULDEW_TEST_SECRET;
+  process.env.ROUTEBOUND_TEST_SECRET = 'x';
+  assert.equal('ROUTEBOUND_TEST_SECRET' in s.hostEnv(), false);
+  delete process.env.ROUTEBOUND_TEST_SECRET;
   // a session started without a save target (the save on disk couldn't be read) stores nothing
   s.startNative({ rom: '/r/red.gb', key: 'k', system: 'gb', tools });
   calls[1].child.stdout.write(msg(9, Buffer.from([4])));
@@ -251,7 +251,7 @@ const BOOT_FRAMES = 120; // SameBoy runs its (fast) Game Boy Color boot ROM befo
 function testRom() {
   const r = Buffer.alloc(0x8000);
   r.set([0x00, 0xc3, 0x50, 0x01], 0x100); // nop; jp 0x0150
-  r.write('SOULDEWTEST', 0x134, 'latin1');
+  r.write('ROUTEBOUNDTEST', 0x134, 'latin1');
   r[0x147] = 0x03; // MBC1 + RAM + battery
   r[0x148] = 0x00; // 32 KB
   r[0x149] = 0x02; // 8 KB RAM
@@ -375,7 +375,7 @@ test('the real host: RAM mirror, exact steps, cheats, save states, the battery s
     h.send(NCMD.SPEED, Buffer.from(new Float32Array([1000]).buffer));
     await h.until(() => h.events.some((e) => e.event === 'stats' && e.speed > 1.5), 15000);
 
-    // a header that announces more than the host takes: it ends cleanly (as when souldew goes away)
+    // a header that announces more than the host takes: it ends cleanly (as when Routebound goes away)
     h.p.stdin.write(Buffer.concat([u32(1), u32(0x7fffffff)]));
     assert.equal(await exitOf(h.p, h.exit), 0);
   } finally {
@@ -498,9 +498,9 @@ test('the real host: a clock cartridge\'s save carries the clock (the 48-byte fo
   }
 });
 
-/** The clock registers of a clock cartridge's save (souldew's footer): seconds from day 0, 00:00:00. */
+/** The clock registers of a clock cartridge's save (Routebound's footer): seconds from day 0, 00:00:00. */
 const clockOf = (save, n = 8192) => ((save.readUInt32LE(n + 12) | (save.readUInt32LE(n + 16) & 1) << 8) * 86400) + save.readUInt32LE(n + 8) * 3600 + save.readUInt32LE(n + 4) * 60 + save.readUInt32LE(n);
-const SAMEBOY_CLOCK = !!toolsDir && readFileSync(join(toolsDir, `sameboy_libretro.${EXT}`)).includes('sameboy_souldew_clock');
+const SAMEBOY_CLOCK = !!toolsDir && readFileSync(join(toolsDir, `sameboy_libretro.${EXT}`)).includes('sameboy_routebound_clock');
 
 /**
  * The clock cartridge, and it also writes 0x5A to 0xA001 once at the start. The host hands out a battery save only when
@@ -520,7 +520,7 @@ const unmarked = (save) => {
   return b;
 };
 
-test('the real host: the game clock moves a clock cartridge forward, back again, and a save state comes up at "now + offset"', { skip: (!toolsDir && 'native part not built (npm run native)') || (!SAMEBOY_CLOCK && 'SameBoy without souldew\'s clock patch (npm run native)') }, async () => {
+test('the real host: the game clock moves a clock cartridge forward, back again, and a save state comes up at "now + offset"', { skip: (!toolsDir && 'native part not built (npm run native)') || (!SAMEBOY_CLOCK && 'SameBoy without routebound\'s clock patch (npm run native)') }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'sls-native-gameclock-'));
   const run = async (opts) => {
     const h = startHost(dir, { romBytes: markedClockRom(), ...opts });

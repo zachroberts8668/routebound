@@ -11,7 +11,7 @@ import { RunDoc } from './doc.mjs';
 import { currentLang } from './i18n.mjs';
 import { romTypesNow } from './data.mjs';
 
-export const OVERVIEW_CHANNEL = 'souldew-overview';
+export const OVERVIEW_CHANNEL = 'routebound-overview';
 
 /** The desktop app can open the overview window (not in a browser, not in the overview window itself). */
 export const overviewAvailable = () => typeof window !== 'undefined' && !!window.sls?.native && !!window.sls.overview?.open;
@@ -30,7 +30,7 @@ function post(ch, msg) {
   }
 }
 
-/** The look of this page: colour scheme, souldew+ skin (with its stylesheet), streamer mode – the window copies it. */
+/** The look of this page: colour scheme, Routebound+ skin (with its stylesheet), streamer mode – the window copies it. */
 function lookNow() {
   const r = document.documentElement;
   const skin = r.dataset.skin || null;

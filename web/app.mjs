@@ -175,17 +175,17 @@ function navLight(e) {
 }
 
 /**
- * souldew+ at the foot of the rail – where "Buy me a coffee" was: the page about it (#/plus), no price, no nag. Members
+ * Routebound+ at the foot of the rail – where "Buy me a coffee" was: the page about it (#/plus), no price, no nag. Members
  * (any tier) read "thank you" under it. Folded, a small mark in the window's bottom left corner instead. The coffee
  * button's little Pokémon moments stay with it (views/coffee.mjs).
  */
 function RailPlus({ thanks = false, here = false, float = false, fx = null, onOpen }) {
-  const label = thanks ? t('rail.plusThanksSr', 'souldew+ – thank you') : t('rail.plus', 'souldew+');
+  const label = thanks ? t('rail.plusThanksSr', 'Routebound+ – thank you') : t('rail.plus', 'Routebound+');
   return html`<a class=${`rail-plus no-drag ${float ? 'rail-plus-float' : ''} ${here ? (float ? 'on' : 'active') : ''} ${fx ? `cfx-live cfx-on-${fx.id}` : ''}`} href="#/plus" style="--na:#e1b05a"
-    aria-current=${here ? 'page' : undefined} title=${thanks ? t('rail.plusThanksHint', 'souldew+ – thank you for supporting souldew') : t('rail.plusHint', 'What souldew+ adds – and everything that stays free')}
+    aria-current=${here ? 'page' : undefined} title=${thanks ? t('rail.plusThanksHint', 'Routebound+ – thank you for supporting Routebound') : t('rail.plusHint', 'What Routebound+ adds – and everything that stays free')}
     aria-label=${float ? label : undefined} onClick=${() => onOpen?.()}>
     <span class="rail-plus-mark" aria-hidden="true"><${Icon} name="plus" size=${float ? 12 : 10} /></span>
-    ${!float && html`<span class="rail-plus-text"><b>${t('rail.plus', 'souldew+')}</b>${thanks && html`<span class="rail-plus-thanks">${t('rail.thanks', 'thank you')}</span>`}</span>`}
+    ${!float && html`<span class="rail-plus-text"><b>${t('rail.plus', 'Routebound+')}</b>${thanks && html`<span class="rail-plus-thanks">${t('rail.thanks', 'thank you')}</span>`}</span>`}
     <${CoffeeFx} fx=${fx} /></a>`;
 }
 
@@ -413,10 +413,10 @@ function App() {
     api.post('/api/config', whatsNewSeenPatch()).then(() => reloadStatus()).catch(() => {});
   }, [status]);
   useEffect(() => {
-    // for trying it out: dispatchEvent(new Event('souldew:nag'))
+    // for trying it out: dispatchEvent(new Event('routebound:nag'))
     const open = () => setNag({ launches: Math.max(5, (status?.config?.nag?.launches) || 5) });
-    addEventListener('souldew:nag', open);
-    return () => removeEventListener('souldew:nag', open);
+    addEventListener('routebound:nag', open);
+    return () => removeEventListener('routebound:nag', open);
   }, [status]);
 
   // A toast with a `key` replaces the one shown with that key (progress: "Unpacking … 40 %"); `{ key, remove: true }`
@@ -522,7 +522,7 @@ function App() {
       const s = await api.get('/api/status');
       setStatus(s);
       applyTheme(s.config?.theme);
-      // souldew+: the chosen skin is remembered now and shows as soon as the pack is loaded and verified (in the background)
+      // Routebound+: the chosen skin is remembered now and shows as soon as the pack is loaded and verified (in the background)
       applySkin(s.config?.skin);
       initFavourites(s.config?.favourites); // the starred looks in the cosmetics pickers
       initHandheld(s.config?.handheld); // "Your handheld" in the launch animation (a local setting)
@@ -531,7 +531,7 @@ function App() {
       // the pack comes through the account – and only once the account is known: until the server has read the saved
       // sign-in (keychain, in the background) the player only looks signed out, and that must not wipe a member's pack
       setPackAccessProvider((o) => cosmeticsPackAccess({ ...o, signedOut: devPackAccess }));
-      refreshPack().catch((e) => console.warn('souldew+ pack', e));
+      refreshPack().catch((e) => console.warn('Routebound+ pack', e));
       const lang = await setLang(s.config?.lang || guessLang());
       sendMenuLabels(s.config?.controls || null);
       await detectLayout(lang); // key names in Help / Settings › Controls
@@ -645,7 +645,7 @@ function App() {
   soundOn.current = status?.config?.sounds !== false;
   const sfx = useCallback((name) => play(name, soundOn.current), []);
 
-  // souldew put the graphics backend back to "Automatic" (electron/main.mjs): say so once, then forget the notice.
+  // Routebound put the graphics backend back to "Automatic" (electron/main.mjs): say so once, then forget the notice.
   // (Once the app language is loaded and the start-up animation is over.)
   const gpuFallback = ready && !boot ? status?.config?.gpuFallback : null;
   useEffect(() => {
@@ -661,8 +661,8 @@ function App() {
       if (!g?.safe) return;
       const choose = PLATFORM === 'win32' || PLATFORM === 'linux';
       toast({ kind: 'warn', title: t('set.gpuSafeTitle', 'Safe graphics mode'), ttl: 20000,
-        text: choose ? t('set.gpuSafeToast', 'souldew draws without the graphics card this time (slower). Pick another graphics backend in Settings › About › Troubleshooting, then restart normally.')
-          : t('set.gpuSafeToastMac', 'souldew draws without the graphics card this time (slower). Quit and start it again for the normal mode.'),
+        text: choose ? t('set.gpuSafeToast', 'Routebound draws without the graphics card this time (slower). Pick another graphics backend in Settings › About › Troubleshooting, then restart normally.')
+          : t('set.gpuSafeToastMac', 'Routebound draws without the graphics card this time (slower). Quit and start it again for the normal mode.'),
         ...(choose ? { action: { label: t('play.slowSettings', 'Open Settings'), run: () => navigate('settings', settingsLink('gpu')) } } : {}) });
     }).catch(() => {});
   }, [ready, boot]);
@@ -907,7 +907,7 @@ function App() {
     // a zipped 3DS game being unpacked into the library (server/lib/library.mjs unpackZipGames) – what came of it is
     // told by the page that added it (web/lib/libadded.mjs addedMessage, or the error)
     unpack: (p) => toast(unpackToast(p)),
-    // the souldew account: signed in / out, new counters of friend requests and invites (server/lib/accounts)
+    // the Routebound account: signed in / out, new counters of friend requests and invites (server/lib/accounts)
     account: (p) => accountEvent(p),
   }), [runId]);
 
@@ -945,7 +945,7 @@ function App() {
     const names = getPlayers(doc, manifest);
     const link = new SyncLink({
       room: manifest.room, secret: manifest.secret, slot: me, slots: slotsOf(manifest), name: names[me].name, doc,
-      // TURN for strict NATs: short-lived credentials from souldew's bot through the local server (docs/MULTIPLAYER.md)
+      // TURN for strict NATs: short-lived credentials from Routebound's bot through the local server (docs/MULTIPLAYER.md)
       getIceServers: () => api.get('/api/link/ice').then((r) => (r?.iceServers ? { iceServers: r.iceServers, relayOnly: !!r.relayOnly } : null)),
       onStatus: (s) => linkRef.current === link && setLinkStatus({ ...s }),
       onMessage: (msg) => {
@@ -1138,10 +1138,10 @@ function App() {
   // render (toasts, live frames from an external emulator …)
   const checkCount = useMemo(() => (runDoc ? checks(runDoc, manifest, runData).length : 0), [runDoc, docVersion, manifest, runData]);
   const warnCount = runDoc ? checkCount + inbox.inbox.length + inbox.alerts.length : 0;
-  // the souldew account (lib/socialapp.mjs): presence, notices, the Friends entry – nothing at all while signed out
+  // the Routebound account (lib/socialapp.mjs): presence, notices, the Friends entry – nothing at all while signed out
   const social = useSocial({ ready, route, session, manifest, doc: runDoc, me, linkStatus, toast, navigate });
   // an accounts service at all (server/lib/hosted.mjs – none in Routebound): without one every account, Community,
-  // profile and souldew+ entry is left out
+  // profile and Routebound+ entry is left out
   useAccount();
   const hosted = accountAvailable();
   // the Community entry's badge: channels with something new + notices from the mod team (lib/hubapi.mjs)
@@ -1156,7 +1156,7 @@ function App() {
   if (!ready) {
     if (bootError) {
       return html`<div class="boot" style="cursor:default"><div class="panel stack" role="alert" style="max-width:420px">
-        <h2>${t('boot.failed', 'souldew could not start')}</h2>
+        <h2>${t('boot.failed', 'Routebound could not start')}</h2>
         <p class="small muted">${t('boot.failedText', 'The local server did not answer or a data file is missing. Check that the app is still running, then try again.')}</p>
         <p class="small code">${bootError}</p>
         <div><button class="btn primary" onClick=${bootUp}>${t('err.retry', 'Try again')}</button></div>
@@ -1165,7 +1165,7 @@ function App() {
     return html`<div class="boot"><div class="boot-screen"></div></div>`;
   }
   const showOnboarding = !!status && !status.config?.onboarded;
-  // (the handheld editor belongs to the 3D launch – Supporter and souldew+, so an account too)
+  // (the handheld editor belongs to the 3D launch – Supporter and Routebound+, so an account too)
   const ACCOUNT_ROUTES = ['friends', 'community', 'profile', 'plus', 'thanks', 'handheld'];
   const View = (!hosted && ACCOUNT_ROUTES.includes(route.route) ? null : { library: LibraryView, soullink: SoulLinkView, nuzlocke: NuzlockeView, play: PlayView, link: LinkView, stream: StreamView, trophies: TrophiesView, settings: SettingsView, guide: GuideView, friends: FriendsView, community: CommunityView, profile: ProfileView, plus: PlusView, thanks: ThanksView, handheld: HandheldView }[route.route]) || LibraryView;
   const names = runDoc ? getPlayers(runDoc, manifest) : null;
@@ -1232,7 +1232,7 @@ function App() {
   const here = route.route === 'handheld' ? 'settings' // (Settings › Play › Launch animation › Your handheld)
     : route.route !== 'play' ? route.route
     : showsSession && session ? playingIn : rp.run ? sectionOf(rp.run) : 'library';
-  // souldew+ at the rail's foot says "thank you" to every member (supporter, souldew+, patron)
+  // Routebound+ at the rail's foot says "thank you" to every member (supporter, Routebound+, patron)
   const thanks = !!social.signedIn && thankedFor(social.me?.entitlement);
   const NAV = [
     { id: 'library', label: t('nav.library', 'Library'), icon: 'library', accent: '#e0a458' },
@@ -1240,7 +1240,7 @@ function App() {
     { id: 'soullink', label: t('nav.soullink', 'SoulLink'), icon: 'link', count: manifest && runSection(manifest) === 'soullink' ? warnCount : 0, accent: '#d77fc6' },
     { id: 'nuzlocke', label: t('nav.nuzlocke', 'Nuzlocke'), icon: 'nuzlocke', count: manifest && runMode(manifest) === 'nuzlocke' ? warnCount : 0, accent: '#e8735f' },
     { id: 'link', label: t('nav.link', 'Connection'), icon: 'signal', accent: '#6f9bff' },
-    // signed in only: the souldew account's friends (green: how many are online; the badge: requests and invites)
+    // signed in only: the Routebound account's friends (green: how many are online; the badge: requests and invites)
     ...(social.signedIn ? [{ id: 'friends', label: t('nav.friends', 'Friends'), icon: 'friends', accent: '#6fb39b', online: social.online, count: social.toAnswer, countHint: t('nav.friendsHint', 'Friend requests and invites') }] : []),
     // the Community Hub (views/community): signed in or not – signed out it says what it is; the badge: channels with
     // something new + notices from the mod team
@@ -1260,7 +1260,7 @@ function App() {
       ${playFold && !fs && !peek && html`<${RailHint} />`}
       <aside class=${`rail ${native ? '' : 'web'} ${native ? 'drag' : ''}`} onPointerEnter=${folded ? peekIn : undefined} onPointerLeave=${folded ? peekOut : undefined}
         onfocusin=${folded ? peekIn : undefined} onfocusout=${folded ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) peekOut(); } : undefined}>
-        <div class="brand no-drag"><${AppMark} size=${34} /><div class="name">souldew</div>
+        <div class="brand no-drag"><${AppMark} size=${34} /><div class="name">Routebound</div>
           ${streamer && html`<a href="#/stream" class="onair on brand-onair" title=${t('stream.onAirHint', 'Streamer mode is on – codes, keys, paths and spoilers are covered')}>${t('stream.live', 'LIVE')}</a>`}</div>
         ${!fs && html`<button class="rail-toggle no-drag" onClick=${() => setHidden(!railHidden)} title=${`${railHidden ? t('rail.pin', 'Keep the sidebar open') : t('rail.hide', 'Hide the sidebar')} (${shortcut('Mod+B')})`}
             aria-label=${railHidden ? t('rail.pin', 'Keep the sidebar open') : t('rail.hide', 'Hide the sidebar')} aria-pressed=${!railHidden}><${Icon} name="sidebar" size=${16} /></button>`}
