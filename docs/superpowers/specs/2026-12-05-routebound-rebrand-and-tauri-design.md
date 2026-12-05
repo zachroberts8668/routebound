@@ -190,6 +190,21 @@ Linux. Report results before continuing.
   target: installer under half, idle RAM noticeably lower).
 - No feature in scope lost along the way; the test suite passes at the end of every phase.
 
+## Design track – Routebound's own look (owner request, runs alongside Phase 1)
+
+Routebound gets its own visual identity and an improved UI, made with the **impeccable** design skill,
+not a reskin of souldew's Game Boy / PS1 look. Its own process (direction, DESIGN.md, comps, critique)
+decides the look; this doc only fixes the scope:
+- Starts after Phase 0, so it works on rebranded code; Phase 0's placeholder art is temporary.
+- Covers logo/icon, boot animation, design tokens (colour, type, spacing, motion) and the main screens
+  (library, play, board/tracker, battle panel, SoulLink host/join, settings, overlays).
+- The pre-existing impeccable findings in `web/` (side-tab borders, pulsing dots, glows) are triaged
+  as part of this track.
+- Keeps what souldew already does well: 5 languages, colour-blind-safe schemes, full keyboard control,
+  reduced motion.
+- Works only in `web/` (and overlay/icon assets), so it does not collide with the Tauri work in
+  `src-tauri/` and `electron/`.
+
 ## Routebound backend (later, its own project)
 
 The owner wants Routebound to run its own server for the hosted features, written in Rust and built out
