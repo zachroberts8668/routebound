@@ -43,6 +43,7 @@ Routebound is a fork of souldew (GPL-3.0) with its own identity. What should fee
 - Name: **Routebound**. Credit line: "Routebound is based on souldew (github.com/souldewapp/souldew), GPL-3.0."
 - The new look must not be souldew's Game Boy / PS1 retro look (owner: not a reskin).
 - No look-and-feel rules set yet (owner); the theme (light, dark or both) is decided by the chosen direction.
+- Owner: "we are building it around gaming so should cater to clean looking designs gaming communities like." Chosen direction: Stamp Rally (stamp/passport book), approved by the owner on the run board prototype (`design/run-board/`).
 
 ## Evidence on Hand
 
