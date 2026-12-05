@@ -24,7 +24,7 @@ const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.u
 mkdirSync(out, { recursive: true });
 mkdirSync(data, { recursive: true });
 process.env.SLS_DATA_DIR = data; // before the server's paths are read: the scratch folder, not the real data
-process.env.SOULDEW_LIVE_URL = 'http://127.0.0.1:9'; // and never the real bot (nothing posts here anyway)
+process.env.ROUTEBOUND_LIVE_URL = 'http://127.0.0.1:9'; // and never the real bot (nothing posts here anyway)
 app.setPath('userData', join(data, 'electron'));
 app.commandLine.appendSwitch('mute-audio');
 

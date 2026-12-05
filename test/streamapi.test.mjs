@@ -48,8 +48,10 @@ test('coffee roll: deterministic per run and species, about one in four', () => 
 
 test('coffee decision: off, not legendary, one roll per species and run, 20-minute cooldown', () => {
   const now = 10_000_000;
-  const base = { runId: 'aaaa0001', species: 150, now };
+  // (a coffee link of the test's own: Routebound ships none, and without one the pop-up never shows)
+  const base = { runId: 'aaaa0001', species: 150, now, link: 'https://coffee.example' };
   assert.deepEqual(decideCoffee({ ...base, enabled: false }), { show: false, reason: 'off', record: false });
+  assert.deepEqual(decideCoffee({ ...base, link: '', roll: 0 }), { show: false, reason: 'off', record: false }, 'no link: never');
   assert.equal(decideCoffee({ ...base, species: 16 }).reason, 'notLegendary');
   assert.equal(decideCoffee({ ...base, roll: 0.9 }).reason, 'unlucky');
   assert.equal(decideCoffee({ ...base, roll: 0.9 }).record, true, 'an unlucky species stays unlucky for this run');
@@ -95,11 +97,12 @@ test('coffee jokes: every language has the same jokes, each names the Pokémon',
   assert.equal(coffeeTexts({ species: 716, name: 'Xerneas', lang: 'it', jokeId: id }).joke, COFFEE_TEXT.it.generic[n].replace('{name}', 'Xerneas'));
   assert.equal(coffeeTexts({ species: 150, name: 'Mewtu', lang: 'xx' }).cta, COFFEE_TEXT.en.cta, 'unknown language → English');
   assert.equal(COFFEE_URL, LINKS.coffee);
-  assert.equal(COFFEE_SHORT, 'buymeacoffee.com/souldew');
+  assert.equal(COFFEE_SHORT, '');
 });
 
-test('QR code: the coffee link encodes to a stable, valid symbol (decoded with OpenCV when it was made)', () => {
-  const m = qrMatrix(LINKS.coffee);
+test('QR code: a link encodes to a stable, valid symbol (decoded with OpenCV when it was made)', () => {
+  // (the sample it was checked with: the coffee link of the app this one was forked from)
+  const m = qrMatrix(['https://buymeacoffee.com', 'souldew'].join('/'));
   assert.equal(m.length, 29, 'version 3');
   const sig = createHash('sha256').update(m.map((r) => r.map(Number).join('')).join('\n')).digest('hex');
   assert.equal(sig, 'f220005fcbb077d88121016a031f2cb182e4efa53a686af732aadbcf970c486f');
@@ -410,8 +413,8 @@ function sse(url, headers = {}) {
   return { ready, next, got, close: () => req.destroy() };
 }
 
-test('server: /api/v1 JSON, CORS, token, read-only, sprites, live events and the coffee pop-up', async () => {
-  // a legendary whose roll for this run is lucky – the pop-up must show
+test('server: /api/v1 JSON, CORS, token, read-only, sprites, live events – and no coffee pop-up without a coffee link', async () => {
+  // a legendary whose roll for this run is lucky – with a coffee link the pop-up would show; Routebound has none
   const lucky = [144, 145, 146, 150, 243, 244, 245, 249, 250, 377, 382, 383, 384].find((id) => coffeeRoll(`c0ffee02:${id}`) < COFFEE.chance);
   const unlucky = [144, 145, 146, 150, 243, 244, 245, 249, 250].find((id) => coffeeRoll(`c0ffee02:${id}`) >= COFFEE.chance);
   assert.ok(lucky && unlucky);
@@ -485,7 +488,9 @@ test('server: /api/v1 JSON, CORS, token, read-only, sprites, live events and the
     const qr = await fetch(`${url}/api/v1/coffee/qr.svg`);
     assert.equal(qr.headers.get('content-type'), 'image/svg+xml');
     assert.match(await qr.text(), /<path fill="#111" d="M4 4h7/);
-    assert.deepEqual(Object.keys(await (await fetch(`${url}/api/v1/coffee`)).json()), ['url', 'short', 'qr', 'enabled', 'corner', 'chance', 'cooldownMinutes', 'showSeconds']);
+    const cof = await (await fetch(`${url}/api/v1/coffee`)).json();
+    assert.deepEqual(Object.keys(cof), ['url', 'short', 'qr', 'enabled', 'corner', 'chance', 'cooldownMinutes', 'showSeconds']);
+    assert.deepEqual([cof.url, cof.enabled], ['', false], 'no coffee link: off');
 
     // settings: on by default, corner, token
     const set = (body) => fetch(`${url}/api/stream`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-soullink': '1' }, body: JSON.stringify(body) }).then((x) => x.json());
@@ -525,32 +530,15 @@ test('server: /api/v1 JSON, CORS, token, read-only, sprites, live events and the
     await put({ 'where:p1': e({ gen: 4, id: 177, name: 'Route 29', at: Date.now(), fight: { kind: 'wild', species: unlucky, level: 50 } }, Date.now()) });
     assert.equal((await es.next('encounter')).species, unlucky);
     assert.equal((await es.next('legendary')).species, unlucky);
-    // the lucky one: the coffee event (API) and the pop-up in the overlay snapshot
+    // the lucky one: a legendary event – no coffee event, no pop-up, nothing remembered (there is no coffee link)
     await put({ 'where:p1': e({ gen: 4, id: 177, name: 'Route 29', at: Date.now(), fight: { kind: 'wild', species: lucky, level: 50 } }, Date.now() + 1) });
-    const coffee = await es.next('coffee');
-    assert.deepEqual([coffee.species, coffee.slot, coffee.player, coffee.corner, coffee.layer, coffee.url], [lucky, 'p1', 'Ana', 'tr', true, LINKS.coffee]);
-    assert.ok(coffee.joke.includes(coffee.name) && coffee.cta && coffee.kicker && coffee.qr.endsWith('/api/v1/coffee/qr.svg'));
-    let snap = await overlay.next('snapshot');
-    while (!snap.popup) snap = await overlay.next('snapshot');
-    assert.equal(snap.popup.species, lucky);
-    assert.ok(snap.species[lucky], 'the overlay gets the name with it');
-    const cfg = JSON.parse(readFileSync(join(DATA, 'config.json'), 'utf8'));
-    assert.deepEqual(cfg.coffeeHistory.runs.c0ffee02.sort(), [lucky, unlucky].sort(), 'both rolls remembered');
-    // the same legendary again: no second pop-up (once per species and run)
-    await put({ 'where:p1': e({ gen: 4, id: 177, name: 'Route 29', at: Date.now() }, Date.now() + 2) });
-    await put({ 'where:p1': e({ gen: 4, id: 177, name: 'Route 29', at: Date.now(), fight: { kind: 'wild', species: lucky, level: 50 } }, Date.now() + 3) });
-    await es.next('legendary');
+    assert.equal((await es.next('legendary')).species, lucky);
     await new Promise((res) => setTimeout(res, 100));
     assert.ok(!es.got.some(([n]) => n === 'coffee'));
-
-    // switched off: the preview still works (it is a preview), real encounters don't pop
-    await set({ coffee: false });
-    const pv = await (await fetch(`${url}/api/runs/c0ffee02/coffee/preview`, { method: 'POST', headers: { 'x-soullink': '1' } })).json();
-    assert.equal(pv.ok, true);
-    assert.ok(isLegendary(pv.popup.species) && pv.popup.species <= 493, 'a legendary of the run’s generation');
-    assert.equal(pv.popup.test, true);
-    assert.equal((await es.next('coffee')).test, true);
-    assert.equal((await fetch(`${url}/api/runs/c0ffee02/coffee/preview`, { method: 'POST' })).status, 403);
+    const cfg = JSON.parse(readFileSync(join(DATA, 'config.json'), 'utf8'));
+    assert.equal(cfg.coffeeHistory?.runs?.c0ffee02, undefined, 'no rolls without a link');
+    // and no preview either
+    assert.equal((await fetch(`${url}/api/runs/c0ffee02/coffee/preview`, { method: 'POST', headers: { 'x-soullink': '1' } })).status, 404);
     es.close();
     overlay.close();
   } finally {

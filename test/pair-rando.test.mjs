@@ -14,7 +14,7 @@ import { join } from 'node:path';
 const DATA = mkdtempSync(join(tmpdir(), 'sls-pairrando-'));
 process.env.SLS_DATA_DIR = DATA;
 process.env.SLS_ACCOUNTS_URL = 'http://127.0.0.1:9';
-process.env.SOULDEW_LINK_ICE = 'off';
+process.env.ROUTEBOUND_LINK_ICE = 'off';
 const { buildRun, runPack, writeManifest, readManifest } = await import('../server/lib/build.mjs');
 const { partnerBuildRequest, cleanSeatBase } = await import('../server/lib/linkroms.mjs');
 const { startServer } = await import('../server/app.mjs');

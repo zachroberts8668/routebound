@@ -3509,6 +3509,8 @@
   "acctErr.notFound": "Aucun résultat – vérifie l’identifiant ou le code ami.",
   "acctErr.notFriends": "Tu ne peux faire ça qu’avec des amis.",
   "acctErr.offline": "Impossible de joindre le service de compte souldew. Vérifie ta connexion Internet.",
+  "acctErr.unavailable": "Cette version n’a pas de service de compte.",
+  "acctErr.coffeeOff": "Cette version n’a pas de lien café.",
   "acctErr.optIn": "Active d’abord « Afficher mes runs sur mon profil ».",
   "acctErr.other": "Le service de compte a rencontré un problème – réessaie plus tard.",
   "acctErr.rate": "Trop de tentatives – réessaie un peu plus tard.",

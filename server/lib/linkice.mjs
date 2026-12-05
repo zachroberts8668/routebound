@@ -1,5 +1,6 @@
 // ICE servers for the run's peer connections (docs/MULTIPLAYER.md › "Transport"): STUN plus short-lived Cloudflare TURN
-// credentials from souldew's bot (GET /link/ice at liveruns.mjs' address – the Worker holds the TURN key, the app never does).
+// credentials from the bot (GET /link/ice at liveruns.mjs' address – the Worker holds the TURN key, the app never does).
+// No bot address (./hosted.mjs: off in Routebound): no request at all – the page keeps its default STUN servers.
 // With TURN, players behind strict NATs (mobile hotspots, some ISPs) still get a data channel – relayed. The direct path
 // is always tried first; when the bot can't be reached the app keeps its default STUN servers.
 import { liveBases } from './liveruns.mjs';
@@ -28,9 +29,10 @@ export function cleanIceServers(list) {
  * any trouble: { iceServers: [], turn: false } (the page then keeps Trystero's own STUN servers).
  */
 export async function linkIceServers({ fetchImpl = fetch, env = process.env, now = Date.now() } = {}) {
-  if (env.SOULDEW_LINK_ICE === 'off') return { iceServers: [], turn: false, ttl: 0 };
+  const bases = liveBases(env);
+  if (env.ROUTEBOUND_LINK_ICE === 'off' || !bases.length) return { iceServers: [], turn: false, ttl: 0 };
   if (cache && now < cache.until) return cache.value;
-  for (const base of liveBases(env)) {
+  for (const base of bases) {
     try {
       const r = await fetchImpl(`${base}/link/ice`, { redirect: 'error', signal: AbortSignal.timeout(6000) });
       if (!r.ok) break; // an answer (rate limit, error): not the other address
@@ -38,8 +40,8 @@ export async function linkIceServers({ fetchImpl = fetch, env = process.env, now
       const iceServers = cleanIceServers(j?.iceServers);
       const turn = !!j?.turn && iceServers.some((s) => s.username);
       const ttl = Number.isFinite(j?.ttl) && j.ttl > 0 ? Math.min(j.ttl, 24 * 3600) : 0;
-      // (SOULDEW_LINK_ICE=relay: every peer connection through TURN, never direct – tests of the relayed path only)
-      const value = { iceServers, turn, ttl, ...(turn && env.SOULDEW_LINK_ICE === 'relay' ? { relayOnly: true } : {}) };
+      // (ROUTEBOUND_LINK_ICE=relay: every peer connection through TURN, never direct – tests of the relayed path only)
+      const value = { iceServers, turn, ttl, ...(turn && env.ROUTEBOUND_LINK_ICE === 'relay' ? { relayOnly: true } : {}) };
       cache = { until: now + (turn ? ttl * 800 : 10 * 60_000), value };
       return value;
     } catch {

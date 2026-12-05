@@ -9,7 +9,6 @@ import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { presenceLoop, presenceSystem, presenceBody } from '../web/lib/presence.mjs';
 import { createPresence, presenceOf } from '../server/lib/presence.mjs';
-import { LIVE_RUNS_URL, LIVE_RUNS_FALLBACK_URL } from '../server/lib/liveruns.mjs';
 import { CONFIG_PATH } from '../server/lib/paths.mjs';
 
 const DATA = mkdtempSync(join(tmpdir(), 'souldew-presence-'));
@@ -83,7 +82,7 @@ function fakeBot({ fail = false, every } = {}) {
   };
   return { calls, fetchImpl };
 }
-const ENV = { SOULDEW_LIVE_URL: 'http://127.0.0.1:9' }; // a test address – never the real bot
+const ENV = { ROUTEBOUND_LIVE_URL: 'http://127.0.0.1:9' }; // a test address – never the real bot
 
 test('server: exactly sid, system, mode and version – a new random id per game, a stop when it closes', async () => {
   const bot = fakeBot();
@@ -143,14 +142,21 @@ test('server: the setting is obeyed at once – off: nothing sent, switched off 
 test('server: offline is silent – no throw, the fallback address tried once, the next minute tries again', async () => {
   const bot = fakeBot({ fail: true });
   let clock = 0;
-  const p = createPresence({ fetchImpl: bot.fetchImpl, env: {}, version: () => '2.7.4', now: () => clock, timers: fakeTimers() });
+  // (a built-in bot with a fallback address of the test's own – Routebound ships none)
+  const hosted = { live: 'https://bot.example', liveFallback: 'https://bot-fallback.example' };
+  const p = createPresence({ fetchImpl: bot.fetchImpl, env: {}, hosted, version: () => '2.7.4', now: () => clock, timers: fakeTimers() });
   const r = await p.beat({ system: '3ds', mode: 'nuzlocke' });
   assert.equal(r.sent, false);
-  assert.deepEqual(bot.calls.map((c) => c.url), [`${LIVE_RUNS_URL}/presence`, `${LIVE_RUNS_FALLBACK_URL}/presence`]);
+  assert.deepEqual(bot.calls.map((c) => c.url), ['https://bot.example/presence', 'https://bot-fallback.example/presence']);
   clock += 60_000;
   await p.beat({ system: '3ds', mode: 'nuzlocke' });
   assert.equal(bot.calls.length, 4);
   assert.equal(await p.stop(), false);
+  // no bot at all (the built-in default): nothing is ever sent
+  const none = fakeBot();
+  const q = createPresence({ fetchImpl: none.fetchImpl, env: {}, version: () => '2.7.4', now: () => clock, timers: fakeTimers() });
+  assert.equal((await q.beat({ system: 'gba', mode: 'solo' })).sent, false);
+  assert.equal(none.calls.length, 0);
 });
 
 test('server: a slower beat asked by the bot – the page\'s minute reports in between are not sent', async () => {
@@ -198,7 +204,7 @@ before(() => (starting = (async () => {
     res.end('{"ok":true,"every":60}');
   });
   await new Promise((r) => bot.listen(0, '127.0.0.1', r));
-  process.env.SOULDEW_LIVE_URL = `http://127.0.0.1:${bot.address().port}`;
+  process.env.ROUTEBOUND_LIVE_URL = `http://127.0.0.1:${bot.address().port}`;
   mkdirSync(DATA, { recursive: true });
   writeFileSync(join(DATA, 'config.json'), JSON.stringify({ onboarded: true }));
   // a usage record from 3.0.1–3.1 (the daily count ran under the "playing now" switch then): without consent it goes.

@@ -92,7 +92,7 @@ after(async () => {
 // ---- pure parts ----------------------------------------------------------------------------------------------------
 
 test('shared/social: avatar sources, handles, friend codes, plain text', () => {
-  const svc = 'https://accounts.souldew.app';
+  const svc = 'https://accounts.example';
   assert.equal(social.safeAvatarUrl(`${svc}/v1/avatars/u_abcdefghijABCDEFGHIJ12/a1b2c3d4.png?size=128`, svc), `${svc}/v1/avatars/u_abcdefghijABCDEFGHIJ12/a1b2c3d4.png?size=128`);
   assert.equal(social.safeAvatarUrl('https://cdn.discordapp.com/avatars/80351110224678912/0123456789abcdef0123456789abcdef.png?size=64'),
     'https://cdn.discordapp.com/avatars/80351110224678912/0123456789abcdef0123456789abcdef.png?size=64');
@@ -126,7 +126,7 @@ test('shared/social: avatar sources, handles, friend codes, plain text', () => {
 });
 
 test('clean: answers become plain shapes – unknown fields, bad avatars, raw colours and odd enums are dropped', () => {
-  const svc = 'https://accounts.souldew.app';
+  const svc = 'https://accounts.example';
   const card = clean.cleanCard({ id: 'u_abc', handle: 'Ash_K', display_name: '<img src=x onerror=alert(1)>‮', avatar_url: 'https://evil.example/a.png', frame: 'brass ring', accent: 'moss', badges: ['plus', 'admin'], secret: 1 }, svc);
   assert.deepEqual(card, { id: 'u_abc', handle: 'ash_k', name: '<img src=x onerror=alert(1)>', avatar: null, frame: null, nameplate: null, accent: 'moss', title: null, badges: ['plus'] });
   assert.equal(clean.cleanCard({ id: '../../v1/me' }, svc), null, 'an id that would leave its path segment');
@@ -159,11 +159,12 @@ test('clean: answers become plain shapes – unknown fields, bad avatars, raw co
   assert.equal(shortGameTitle('Pokémon Ultra Sun'), 'Ultra Sun');
 });
 
-test('the service address: https, or http only on this computer; the default otherwise', () => {
+test('the service address: https, or http only on this computer; the built-in one (none) otherwise', () => {
+  assert.equal(ACCOUNTS_URL, '', 'Routebound ships without an accounts service (server/lib/hosted.mjs)');
   assert.equal(accountsBase({}), ACCOUNTS_URL);
   assert.equal(accountsBase({ SLS_ACCOUNTS_URL: 'http://127.0.0.1:8788' }), 'http://127.0.0.1:8788');
   assert.equal(accountsBase({ SLS_ACCOUNTS_URL: 'https://staging.example/x/' }), 'https://staging.example/x');
-  for (const bad of ['http://evil.example', 'https://u:p@accounts.souldew.app', 'file:///etc/passwd', 'not a url', 'https://a.example/?x=1']) assert.equal(accountsBase({ SLS_ACCOUNTS_URL: bad }), ACCOUNTS_URL, bad);
+  for (const bad of ['http://evil.example', 'https://u:p@accounts.example', 'file:///etc/passwd', 'not a url', 'https://a.example/?x=1']) assert.equal(accountsBase({ SLS_ACCOUNTS_URL: bad }), ACCOUNTS_URL, bad);
 });
 
 test('opt-in stats: summary numbers only, in the contract’s shape', () => {

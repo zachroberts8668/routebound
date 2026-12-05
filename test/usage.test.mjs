@@ -19,7 +19,7 @@ function setup({ on = true, allowed = true, start = at(2026, 11, 22), answer = (
   const sent = [];
   const u = createUsage({
     enabled: () => on, allowed, file: join(d, 'usage.json'), configPath, platform: 'darwin', arch: 'arm64', version: () => '3.0.1',
-    env: { SOULDEW_LIVE_URL: 'http://127.0.0.1:9/mock' }, now: () => clock,
+    env: { ROUTEBOUND_LIVE_URL: 'http://127.0.0.1:9/mock' }, now: () => clock,
     fetchImpl: async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return answer(); },
   });
   return { u, sent, d, setClock: (c) => { clock = c; }, setOn: (v) => { on = v; } };

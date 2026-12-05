@@ -27,7 +27,13 @@ const IPC = await import('../server/lib/discordipc.mjs');
 const ACT = await import('../server/lib/discordactivity.mjs');
 const WEB = await import('../web/lib/discordactivity.mjs');
 const { OP, encodeFrame, frameDecoder, handshakePayload, activityPayload, pipeCandidates, backoffDelay, createDiscordIpc, MIN_GAP_MS } = IPC;
-const { activityFromReport, createDiscordActivity, cleanText, partyId, DISCORD_CLIENT_ID, LARGE_IMAGE, ART_BASE, SOULDEW_URL, QUIET_MS } = ACT;
+const { activityFromReport, createDiscordActivity, cleanText, partyId, QUIET_MS } = ACT;
+// a Discord application, pictures and a website of the tests' own (Routebound ships none: server/lib/hosted.mjs)
+const DISCORD_CLIENT_ID = '1234567890123456789';
+const ART_BASE = 'https://art.example/discord/';
+const WEB_URL = 'https://web.example';
+const LARGE_IMAGE = `${ART_BASE}logo.png`;
+const HOSTED_ART = { art: ART_BASE, web: WEB_URL };
 const { discordReport, discordGame, discordTitle, discordReporter } = WEB;
 
 /** Fake timers on a fake clock: run(ms) moves the clock and fires what is due, in order. */
@@ -123,7 +129,7 @@ test('frames: opcode and length as 32-bit little-endian, then UTF-8 JSON – dec
 });
 
 test('payloads: the handshake carries the public client id, SET_ACTIVITY the process id (no activity = clear)', () => {
-  assert.deepEqual(handshakePayload(DISCORD_CLIENT_ID), { v: 1, client_id: '1570874857993019533' });
+  assert.deepEqual(handshakePayload(DISCORD_CLIENT_ID), { v: 1, client_id: DISCORD_CLIENT_ID });
   assert.deepEqual(activityPayload(77, { details: 'x' }, 'n1'), { cmd: 'SET_ACTIVITY', args: { pid: 77, activity: { details: 'x' } }, nonce: 'n1' });
   assert.deepEqual(activityPayload(77, null, 'n2'), { cmd: 'SET_ACTIVITY', args: { pid: 77 }, nonce: 'n2' });
   assert.match(activityPayload(1, null).nonce, /^[0-9a-f-]{36}$/);
@@ -280,24 +286,24 @@ test('activity: the page\'s texts checked, the pictures and the button the serve
   const a = activityFromReport({
     details: 'SoulLink · Pokémon Emerald', state: 'Route 104 · 3 badges', system: 'gba', smallText: 'Game Boy Advance',
     start: now - 60_000, party: { size: 2, max: 3 }, run: 'a1b2c3d4', button: 'Get souldew',
-  }, { now });
+  }, { now, ...HOSTED_ART });
   assert.deepEqual(a, {
     type: 0, details: 'SoulLink · Pokémon Emerald', state: 'Route 104 · 3 badges', timestamps: { start: now - 60_000 },
     assets: { large_image: LARGE_IMAGE, large_text: 'souldew', small_image: `${ART_BASE}gba.png`, small_text: 'Game Boy Advance' },
-    party: { id: partyId('a1b2c3d4'), size: [2, 3] }, buttons: [{ label: 'Get souldew', url: SOULDEW_URL }], instance: false,
+    party: { id: partyId('a1b2c3d4'), size: [2, 3] }, buttons: [{ label: 'Get souldew', url: WEB_URL }], instance: false,
   });
-  assert.equal(LARGE_IMAGE, 'https://souldew.app/assets/img/discord/souldew.png');
+  assert.equal(ACT.DISCORD_CLIENT_ID, '', 'no Discord application built in');
   assert.ok(!a.party.id.includes('a1b2c3d4'), 'the party id is a hash, never the run id');
 
   // menus: just the line and the button
-  assert.deepEqual(activityFromReport({ details: 'In the menus', button: 'souldew holen' }, { now }),
-    { type: 0, details: 'In the menus', assets: { large_image: LARGE_IMAGE, large_text: 'souldew' }, buttons: [{ label: 'souldew holen', url: SOULDEW_URL }], instance: false });
+  assert.deepEqual(activityFromReport({ details: 'In the menus', button: 'souldew holen' }, { now, ...HOSTED_ART }),
+    { type: 0, details: 'In the menus', assets: { large_image: LARGE_IMAGE, large_text: 'souldew' }, buttons: [{ label: 'souldew holen', url: WEB_URL }], instance: false });
 
   // junk
   assert.equal(activityFromReport(null), null);
   assert.equal(activityFromReport({ details: 'x' }), null, 'under Discord\'s 2 characters');
   assert.equal(activityFromReport([]), null);
-  const j = activityFromReport({ details: 'A\nB\u0000C'.padEnd(300, 'x'), state: 5, system: 'wii', small: '../evil', start: now + 3_600_000, party: { size: 5, max: 4 }, run: 'r', button: 'x'.repeat(80), url: 'https://evil.example' }, { now });
+  const j = activityFromReport({ details: 'A\nB\u0000C'.padEnd(300, 'x'), state: 5, system: 'wii', small: '../evil', start: now + 3_600_000, party: { size: 5, max: 4 }, run: 'r', button: 'x'.repeat(80), url: 'https://evil.example' }, { now, ...HOSTED_ART });
   assert.equal(j.details.length, 128);
   assert.ok(!j.details.includes('\n') && !j.details.includes('\u0000'));
   assert.equal(j.state, undefined);
@@ -305,9 +311,9 @@ test('activity: the page\'s texts checked, the pictures and the button the serve
   assert.equal(j.timestamps, undefined, 'a start in the future is ignored');
   assert.equal(j.party, undefined);
   assert.equal(j.buttons[0].label.length, 32);
-  assert.equal(j.buttons[0].url, SOULDEW_URL, 'the page cannot choose the link');
+  assert.equal(j.buttons[0].url, WEB_URL, 'the page cannot choose the link');
   // the 3.1 hook: a small picture of its own, only when listed
-  assert.equal(activityFromReport({ details: 'ok ok', small: 'gbc', system: 'gba' }, { now }).assets.small_image, `${ART_BASE}gbc.png`);
+  assert.equal(activityFromReport({ details: 'ok ok', small: 'gbc', system: 'gba' }, { now, ...HOSTED_ART }).assets.small_image, `${ART_BASE}gbc.png`);
   assert.equal(cleanText('  a  '), '');
   assert.equal(cleanText('Pokémon   Emerald'), 'Pokémon Emerald');
 });
@@ -317,7 +323,7 @@ test('server side: setting off → cleared at once and nothing shown; quiet page
   const fakeIpc = { setActivity: (a) => calls.push(a), stop: async () => calls.push('stop') };
   const clock = fakeClock();
   let on = true;
-  const s = createDiscordActivity({ enabled: () => on, ipc: fakeIpc, env: {}, timers: clock, now: clock.now });
+  const s = createDiscordActivity({ enabled: () => on, clientId: DISCORD_CLIENT_ID, ipc: fakeIpc, env: {}, timers: clock, now: clock.now });
   assert.deepEqual(s.report({ details: 'Pokémon Red' }), { shown: true });
   assert.equal(calls.at(-1).details, 'Pokémon Red');
   on = false;
@@ -338,8 +344,8 @@ test('server side: setting off → cleared at once and nothing shown; quiet page
   await s.stop();
   assert.equal(calls.at(-1), 'stop');
 
-  // a server a test started (not `allowed`) or SOULDEW_NO_DISCORD=1: never a client
-  for (const opts of [{ allowed: false, env: {} }, { env: { SOULDEW_NO_DISCORD: '1' } }]) {
+  // a server a test started (not `allowed`), SOULDEW_NO_DISCORD=1 or no Discord application: never a client
+  for (const opts of [{ allowed: false, clientId: DISCORD_CLIENT_ID, env: {} }, { clientId: DISCORD_CLIENT_ID, env: { SOULDEW_NO_DISCORD: '1' } }, { env: {} }]) {
     const off = createDiscordActivity({ ...opts, timers: clock, now: clock.now });
     assert.deepEqual(off.report({ details: 'Pokémon Red' }), { shown: false });
     assert.equal(off.client, null);

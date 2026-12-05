@@ -367,7 +367,7 @@ export function createStreamHub(deps) {
         return true;
       }
       if (sub === '/coffee') {
-        return json(req, res, 200, { url: COFFEE_URL, short: COFFEE_SHORT, qr: `${base}${API_PREFIX}/coffee/qr.svg`, enabled: s.coffee, corner: s.corner,
+        return json(req, res, 200, { url: COFFEE_URL, short: COFFEE_SHORT, qr: `${base}${API_PREFIX}/coffee/qr.svg`, enabled: !!COFFEE_URL && s.coffee, corner: s.corner,
           chance: COFFEE.chance, cooldownMinutes: COFFEE.cooldownMs / 60000, showSeconds: COFFEE.showMs / 1000 });
       }
       const sp = sub.match(/^\/species\/(\d{1,4})$/);

@@ -324,7 +324,7 @@ app, the scripts and the tests for anything that looks like a credential.
 
 | Command | Purpose |
 |---|---|
-| `SOULDEW_LIVE_URL=http://127.0.0.1:8787 npm run app -- --user-data-dir=/tmp/souldew-live` | Against a local bot (`wrangler dev`) or a mock – https anywhere, plain http only on this computer |
+| `ROUTEBOUND_LIVE_URL=http://127.0.0.1:8787 npm run app -- --user-data-dir=/tmp/souldew-live` | Against a local bot (`wrangler dev`) or a mock – https anywhere, plain http only on this computer |
 | `npx electron scripts/render-live-cards.mjs <out folder> [--lang de]` | Paints the cards of `test/fixtures/livecards.mjs` (SoulLink of 2, 3 and 4, solo Nuzlocke; death, wipe, victory) with a throwaway data folder |
 
 ## Releasing updates

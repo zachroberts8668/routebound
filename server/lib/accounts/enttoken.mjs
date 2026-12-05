@@ -50,7 +50,8 @@ export function isPackagedBuild(file = fileURLToPath(import.meta.url)) {
 export function entitlementKeys({ env = process.env, packaged = isPackagedBuild() } = {}) {
   const keys = PRODUCTION_ENTITLEMENT_KEYS.map(publicKey).filter(Boolean);
   const dev = env.SLS_ACCOUNTS_DEV_ENT_KEY;
-  if (dev && !packaged && LOOPBACK.includes(new URL(accountsBase(env)).hostname)) {
+  const base = accountsBase(env);
+  if (dev && !packaged && base && LOOPBACK.includes(new URL(base).hostname)) {
     const k = publicKey(dev);
     if (k) keys.push(k);
   }

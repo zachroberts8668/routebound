@@ -1,12 +1,13 @@
 // The Community Hub's answers (docs/HUB.md on the accounts service), rebuilt before the page sees them – like clean.mjs
 // does for the rest of the account API: known fields only, each checked; texts as plain text of their contract's length,
-// ids by pattern, enums from their lists, numbers clamped, links only to Discord messages and souldew.app profiles.
+// ids by pattern, enums from their lists, numbers clamped, links only to Discord messages and public profiles on the service.
 // The shapes stay the service's (snake_case, times as ISO strings) – except a UserCard, which is the page's card
 // (clean.mjs cleanCard: avatars through this local server).
 //
 // And the other way: what the page sends is checked here before it goes out (hubBody*: whitelisted fields, the
 // contract's limits) – a body the service would refuse is refused here already, with the field it is about.
 import { httpError } from '../fsutil.mjs';
+import { HOSTED } from '../hosted.mjs';
 import { cleanCard, avatarRef } from './clean.mjs';
 import { cleanText, withoutFileNames, oneOf, int, time, id as cleanId } from '../../../shared/social.mjs';
 import { KEY_RE, VALUE_RE, MODE_RE, NAME_MAX as TPL_NAME_MAX, DESCRIPTION_MAX } from '../../../shared/ruletemplates.mjs';
@@ -44,16 +45,14 @@ export function lines(v, max, n) {
 /** A link the page may open from the hub: a Discord channel or message. */
 export const DISCORD_LINK = /^https:\/\/discord\.com\/channels\/\d{15,22}\/\d{15,22}(\/\d{15,22})?$/;
 const discordUrl = (v) => (typeof v === 'string' && DISCORD_LINK.test(v) ? v : null);
-/** A public web profile (§11): https://souldew.app/u/<handle>. */
 /**
- * The public profile page (§11): on souldew.app, on the accounts Worker itself (its default until souldew.app/u points
- * there) or – a local test Worker – on the service this app talks to. Anything else is dropped.
+ * The public profile page (§11): only on the service this app talks to (`service`, its base URL) – <service>/u/<handle>.
+ * Anything else is dropped.
  */
 function profileUrl(v, service) {
   if (typeof v !== 'string') return null;
-  const m = /^(https:\/\/(?:accounts\.)?souldew\.app|https?:\/\/[^/]+)\/u\/[a-z0-9_.-]{2,32}$/.exec(v);
+  const m = /^(https?:\/\/[^/]+)\/u\/[a-z0-9_.-]{2,32}$/.exec(v);
   if (!m) return null;
-  if (/^https:\/\/(?:accounts\.)?souldew\.app$/.test(m[1])) return v;
   try {
     return service && new URL(service).origin === m[1] ? v : null;
   } catch {
@@ -331,7 +330,12 @@ export function cleanHubMe(v, service = null) {
 const termsVersion = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 export const hubReady = (me) => !!me?.settings?.age_band && me.settings.rules_accepted === true;
 
-export function cleanNotices(v) {
+/** An appeal link: only a page on the app's website (../hosted.mjs web – none in Routebound, so never). */
+const APPEAL_PATH = /^\/[A-Za-z0-9/_?=&.-]{0,200}(?:#[A-Za-z0-9_-]{1,40})?$/;
+const appealUrl = (v, web) => (typeof v === 'string' && !!web && v.startsWith(`${web}/`) && APPEAL_PATH.test(v.slice(web.length)) ? v : null);
+
+/** `web`: the website's address (for tests). */
+export function cleanNotices(v, web = HOSTED.web) {
   const o = obj(v);
   return {
     notices: arr(o.notices, 100).map((x) => {
@@ -340,7 +344,7 @@ export function cleanNotices(v) {
       return nid ? {
         id: nid, at: iso(n.at), action: cleanText(n.action, 40), by: oneOf(n.by, ['automatic', 'moderator']), target: { kind: cleanText(obj(n.target).kind, 20), excerpt: cleanText(obj(n.target).excerpt, 200) },
         reason_code: cleanText(n.reason_code, 40), reason: lines(n.reason, 500, 6),
-        appeal_url: typeof n.appeal_url === 'string' && /^https:\/\/souldew\.app\/[A-Za-z0-9/_?=&.-]{0,200}(?:#[A-Za-z0-9_-]{1,40})?$/.test(n.appeal_url) ? n.appeal_url : null, seen: bool(n.seen),
+        appeal_url: appealUrl(n.appeal_url, web), seen: bool(n.seen),
       } : null;
     }).filter(Boolean),
     unseen: n0(o.unseen, 9999),

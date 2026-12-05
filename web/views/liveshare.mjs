@@ -21,12 +21,13 @@ const DiscordGlyph = ({ size = 14 }) => html`<svg viewBox="0 0 16 16" width=${si
  * Once shared – by this player or a partner (the bot answers 409) – it says so and stays off for that event.
  */
 export function ShareButton({ event, small = false }) {
-  const { doc, manifest, runData, toast, navigate } = useApp();
+  const { doc, manifest, runData, toast, navigate, status: app } = useApp();
   const lr = useLiveRuns();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [done, setDone] = useState(null);
   useEffect(() => { setErr(null); setDone(null); }, [event?.id]);
+  if (!app?.hosted?.live) return null; // no bot (server/lib/hosted.mjs – none in Routebound): nothing to share to
   if (!lr.linked && err?.error !== 'token') return null;
   if (!event || !doc || !manifest) return null;
   const shared = done || lr.shared?.[event.id];
@@ -103,7 +104,7 @@ function useCardPreview(doc, manifest, gen, event, app) {
  * linked (Live runs); otherwise it says how to link it. `compact`: one line for the board's banner (no preview).
  */
 export function HallOfFame({ status, compact = false, onLeave }) {
-  const { doc, manifest, runData, toast, navigate } = useApp();
+  const { doc, manifest, runData, toast, navigate, status: app } = useApp();
   const lr = useLiveRuns();
   const event = status?.state === 'won' && manifest ? endEvent(manifest, status) : null;
   const gen = runData?.gen || 4;
@@ -112,7 +113,7 @@ export function HallOfFame({ status, compact = false, onLeave }) {
   const [err, setErr] = useState(null);
   const [done, setDone] = useState(null);
   useEffect(() => { setErr(null); setDone(null); }, [event?.id]);
-  if (!event || !doc || !manifest || !lr.loaded) return null;
+  if (!app?.hosted?.live || !event || !doc || !manifest || !lr.loaded) return null; // (no bot: no Hall of Fame)
   const shared = done || lr.shared?.[event.id];
   const linked = lr.linked && err?.error !== 'token';
   const go = async () => {

@@ -1,23 +1,14 @@
-// The accounts service's HTTP contract as the app uses it (souldew-accounts docs/API.md, v1 of 2026-11-17) – every
-// path the app calls, in one place. The service's address is its public hostname; SLS_ACCOUNTS_URL replaces it for
-// development and tests (https, or http on this computer only – a test can never reach the real service by accident,
-// and a typo can't send tokens elsewhere).
+// The accounts service's HTTP contract as the app uses it (the accounts service's docs/API.md, v1 of 2026-11-17) –
+// every path the app calls, in one place. The service's address comes from ../hosted.mjs: empty (off) unless
+// SLS_ACCOUNTS_URL names one (https, or http on this computer only – a typo can't send tokens elsewhere).
+import { HOSTED, hostedUrl } from '../hosted.mjs';
 
-export const ACCOUNTS_URL = 'https://accounts.souldew.app';
+/** The built-in address ('' – Routebound ships without an accounts service). */
+export const ACCOUNTS_URL = HOSTED.accounts;
 
-/** The address in use: SLS_ACCOUNTS_URL when it is https (or http on loopback), else the service's. */
+/** The address in use: SLS_ACCOUNTS_URL when it is https (or http on loopback), else the built-in one. '' = off. */
 export function accountsBase(env = process.env) {
-  const v = env.SLS_ACCOUNTS_URL;
-  if (v) {
-    try {
-      const u = new URL(v);
-      const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
-      if (!u.username && !u.password && !u.search && !u.hash && (u.protocol === 'https:' || (u.protocol === 'http:' && local))) return u.origin + u.pathname.replace(/\/+$/, '');
-    } catch {
-      // not a URL – the default
-    }
-  }
-  return ACCOUNTS_URL;
+  return hostedUrl('accounts', env);
 }
 
 const seg = (v) => encodeURIComponent(v);

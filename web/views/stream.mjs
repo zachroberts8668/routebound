@@ -293,7 +293,7 @@ function ApiCard({ run, stream, saveStream }) {
       <span class="api-k">${t('stream.apiBase', 'Address')}</span>
       <span class="code sm-ok ellipsis grow" title=${base}>${base}</span>
       <button type="button" class="btn small" onClick=${() => copy(base)}>${t('common.copy', 'Copy')}</button>
-      <button type="button" class="btn small ghost" onClick=${() => openExternal(stream?.docs || LINKS.streamApiDocs)}><${Icon} name="external" size=${14} />${t('stream.apiDocs', 'Docs & examples')}</button>
+      ${(stream?.docs || LINKS.streamApiDocs) && html`<button type="button" class="btn small ghost" onClick=${() => openExternal(stream?.docs || LINKS.streamApiDocs)}><${Icon} name="external" size=${14} />${t('stream.apiDocs', 'Docs & examples')}</button>`}
     </div>
     <div class="api-rows">${rows.map(([label, u]) => html`<div class="ov-url"><span class="api-k small muted">${label}</span>
       <span class=${`code ellipsis grow ${tok ? '' : 'sm-ok'}`} title=${u}>${u.replace(base, '…')}</span>

@@ -14,7 +14,6 @@ import { registerHooks } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { ownSeat, resolveSeat, pickSeat, loadPicks, partnerBuildRequest, extractTarget, seatBaseOf, cleanSeatBase, seatRomFor } from '../server/lib/linkroms.mjs';
 import { cleanIceServers, linkIceServers, resetLinkIce } from '../server/lib/linkice.mjs';
-import { LIVE_RUNS_URL } from '../server/lib/liveruns.mjs';
 import { linkArgs, checkLinkCommands, LCMD, LINK_SYSTEMS } from '../server/lib/native.mjs';
 import { command } from '../server/lib/ctr.mjs';
 import { readLocation } from '../shared/live/location.mjs';
@@ -157,19 +156,24 @@ test('linkice: the bot\'s /link/ice, cached while the credentials are young; STU
   const calls = [];
   const answer = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'u', credential: 'c' }], ttl: 7200, turn: true };
   const fetchImpl = async (url) => (calls.push(url), { ok: true, json: async () => answer });
-  const a = await linkIceServers({ fetchImpl, env: {}, now: 1000 });
+  const env = { ROUTEBOUND_LIVE_URL: 'https://bot.example' }; // a bot of the test's own (Routebound ships none)
+  const a = await linkIceServers({ fetchImpl, env, now: 1000 });
   assert.equal(a.turn, true);
   assert.equal(a.iceServers.length, 2);
-  assert.equal(calls[0], `${LIVE_RUNS_URL}/link/ice`);
-  await linkIceServers({ fetchImpl, env: {}, now: 1000 + 3600_000 });
+  assert.equal(calls[0], 'https://bot.example/link/ice');
+  await linkIceServers({ fetchImpl, env, now: 1000 + 3600_000 });
   assert.equal(calls.length, 1, 'cached');
-  await linkIceServers({ fetchImpl, env: {}, now: 1000 + 7000_000 });
+  await linkIceServers({ fetchImpl, env, now: 1000 + 7000_000 });
   assert.equal(calls.length, 2, 'renewed before the credentials run out');
   resetLinkIce();
-  const down = await linkIceServers({ fetchImpl: async () => { throw new Error('offline'); }, env: {}, now: 5 });
+  const down = await linkIceServers({ fetchImpl: async () => { throw new Error('offline'); }, env, now: 5 });
   assert.deepEqual(down, { iceServers: [], turn: false, ttl: 0 });
   resetLinkIce();
-  assert.equal((await linkIceServers({ fetchImpl, env: { SOULDEW_LINK_ICE: 'off' } })).turn, false);
+  assert.equal((await linkIceServers({ fetchImpl, env: { ...env, ROUTEBOUND_LINK_ICE: 'off' } })).turn, false);
+  resetLinkIce();
+  const n = calls.length;
+  assert.deepEqual(await linkIceServers({ fetchImpl, env: {} }), { iceServers: [], turn: false, ttl: 0 }, 'no bot: STUN only');
+  assert.equal(calls.length, n, 'and nothing asked');
   resetLinkIce();
 });
 

@@ -151,9 +151,9 @@ async function crossMain() {
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_E2E: '1', SLS_LINK_TEST_SCRIPT: script,
     SLS_LINK_TEST_RTC: opt('rtc', '1763200000000') };
   // (TURN as the app has it: direct first, relayed when that fails; --relay: relayed only; --no-turn: never relayed)
-  if (flag('relay')) env.SOULDEW_LINK_ICE = 'relay';
-  else if (flag('no-turn')) env.SOULDEW_LINK_ICE = 'off';
-  else delete env.SOULDEW_LINK_ICE;
+  if (flag('relay')) env.ROUTEBOUND_LINK_ICE = 'relay';
+  else if (flag('no-turn')) env.ROUTEBOUND_LINK_ICE = 'off';
+  else delete env.ROUTEBOUND_LINK_ICE;
   const server = spawn(process.execPath, [join(root, 'server', 'index.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => process.stderr.write(`[server] ${d}`));
   const base = `http://127.0.0.1:${port}`;
@@ -423,7 +423,7 @@ async function main() {
       SLS_LINK_TEST_RTC: id === 'B' && flag('desync') ? String(Number(rtc) + 86400000 * 3) : rtc,
       // --relay: every peer connection through Cloudflare TURN (credentials from souldew's bot), never direct; else no
       // TURN at all (both players are on this computer – the bot isn't asked)
-      SOULDEW_LINK_ICE: flag('relay') ? 'relay' : 'off' };
+      ROUTEBOUND_LINK_ICE: flag('relay') ? 'relay' : 'off' };
     const p = spawn(process.execPath, [join(root, 'server', 'index.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     p.stderr.on('data', (d) => process.stderr.write(`[${id}] ${d}`));
     servers.push(p);

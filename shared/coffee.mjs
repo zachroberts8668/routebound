@@ -1,7 +1,8 @@
 // The coffee pop-up: when a player meets a legendary or mythical Pokémon while live tracking runs, the stream
 // overlay (web/overlay.html) may show a small corner toast with a joke about THAT Pokémon and the "Buy me a coffee"
 // link + QR code. The server decides (server/lib/streamapi.mjs) with the pure rules below, so they can be tested:
-// one deterministic 25 % roll per species and run, at most one pop-up every 20 minutes, never while switched off.
+// one deterministic 25 % roll per species and run, at most one pop-up every 20 minutes, never while switched off – and
+// never at all without a coffee link (LINKS.coffee '').
 
 import { legendaryKind, isLegendary } from './legendaries.mjs';
 import { LINKS } from './links.mjs';
@@ -15,7 +16,7 @@ export const COFFEE = Object.freeze({
 export const COFFEE_CORNERS = ['tl', 'tr', 'bl', 'br'];
 export const DEFAULT_CORNER = 'bl';
 export const COFFEE_URL = LINKS.coffee;
-/** "buymeacoffee.com/souldew" – the link as the pop-up prints it. */
+/** The link as the pop-up prints it (without https://). */
 export const COFFEE_SHORT = COFFEE_URL.replace(/^https?:\/\/(www\.)?/, '');
 
 /** FNV-1a (32 bit) of a string, with MurmurHash3's finalizer so every bit depends on every character. */
@@ -41,10 +42,10 @@ export const coffeeRoll = (seed) => hash32(seed) / 0x100000000;
  * runs: { [runId]: [species already rolled for] } }. Every species gets one roll per run (the same one on every
  * computer: the dice are runId + species); a lucky roll inside the 20-minute cooldown waits for the next encounter.
  * → { show, reason: 'off' | 'notLegendary' | 'seen' | 'unlucky' | 'cooldown' | 'ok', roll?, record }
- * `record`: remember the species as rolled (see recordCoffee).
+ * `record`: remember the species as rolled (see recordCoffee). `link`: the coffee link ('' → never, reason 'off').
  */
-export function decideCoffee({ enabled = true, history = {}, runId, species, now = Date.now(), chance = COFFEE.chance, roll = null } = {}) {
-  if (!enabled) return { show: false, reason: 'off', record: false };
+export function decideCoffee({ enabled = true, history = {}, runId, species, now = Date.now(), chance = COFFEE.chance, roll = null, link = COFFEE_URL } = {}) {
+  if (!enabled || !link) return { show: false, reason: 'off', record: false };
   if (!isLegendary(species)) return { show: false, reason: 'notLegendary', record: false };
   const seen = history?.runs?.[runId];
   if (Array.isArray(seen) && seen.includes(species)) return { show: false, reason: 'seen', record: false };

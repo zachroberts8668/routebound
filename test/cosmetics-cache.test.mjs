@@ -18,8 +18,8 @@ afterEach(() => K.PRODUCTION_KEYS.splice(0, K.PRODUCTION_KEYS.length, ...PINNED)
 
 const enc = new TextEncoder();
 const DAY = 86400e3;
-const BASE = 'https://accounts.souldew.app/v1/packs/souldew-plus';
-const NO_ENV = {}; // no SLS_ACCOUNTS_URL: the production service
+const BASE = 'https://accounts.example/v1/packs/souldew-plus';
+const NO_ENV = { SLS_ACCOUNTS_URL: 'https://accounts.example' }; // the accounts service (Routebound ships none: server/lib/hosted.mjs)
 
 const FILES = (css = '--shell: #1f2a20;') => [
   { path: 'contents.json', bytes: enc.encode(JSON.stringify({ skins: [{ id: 'moss', css: 'skins/moss.css' }], banners: 'banners.json', launch: { module: 'launch.mjs', ids: ['gust'] } })) },
@@ -53,8 +53,9 @@ const fakeFetch = (packs, log = []) => async (url) => {
 // ------------------------------------------------------------------ server cache
 test('pack URLs: the accounts service origin only, or the configured local service (no SSRF)', () => {
   assert.ok(packUrlAllowed(`${BASE}/1.0.0/file?path=a`, { env: NO_ENV }));
-  for (const u of ['https://packs.souldew.app/x', 'https://souldew.app/x', 'https://evil.souldew.app/x', 'http://accounts.souldew.app/x', 'https://souldew.app.evil.com/x', 'https://evil.com/souldew.app', 'https://127.0.0.1/x', 'http://127.0.0.1:8788/x',
-    'https://user:pw@accounts.souldew.app/x', 'https://accounts.souldew.app:8443/x', 'file:///etc/passwd', 'souldew-dev:pack/a.css', '', null]) {
+  assert.equal(packUrlAllowed(`${BASE}/1.0.0/file?path=a`, { env: {} }), false, 'no accounts service: nothing is allowed');
+  for (const u of ['https://packs.example/x', 'https://example/x', 'https://evil.example/x', 'http://accounts.example/x', 'https://example.evil.com/x', 'https://evil.com/example', 'https://127.0.0.1/x', 'http://127.0.0.1:8788/x',
+    'https://user:pw@accounts.example/x', 'https://accounts.example:8443/x', 'file:///etc/passwd', 'souldew-dev:pack/a.css', '', null]) {
     assert.equal(packUrlAllowed(u, { env: NO_ENV }), false, String(u));
   }
   // a test service on this computer (SLS_ACCOUNTS_URL): exactly its origin, nothing else on loopback
@@ -173,7 +174,7 @@ test('dev key: only with a dev pack, or a test service on this computer – neve
   const dir = mkdtempSync(join(tmpdir(), 'souldew-plus-'));
   const k = b64url(new Uint8Array(32).fill(7));
   assert.throws(() => createPlusPack({ dir, devDir: '', env: { SLS_PLUS_DEV_KEY: k } }).devKey(), { code: 'plusNoDev' });
-  assert.throws(() => createPlusPack({ dir, devDir: '', env: { SLS_PLUS_DEV_KEY: k, SLS_ACCOUNTS_URL: 'https://accounts.souldew.app' } }).devKey(), { code: 'plusNoDev' });
+  assert.throws(() => createPlusPack({ dir, devDir: '', env: { SLS_PLUS_DEV_KEY: k, SLS_ACCOUNTS_URL: 'https://accounts.example' } }).devKey(), { code: 'plusNoDev' });
   assert.equal(createPlusPack({ dir, devDir: '', env: { SLS_PLUS_DEV_KEY: k, SLS_ACCOUNTS_URL: 'http://127.0.0.1:8790' } }).devKey().publicKey, k);
 });
 

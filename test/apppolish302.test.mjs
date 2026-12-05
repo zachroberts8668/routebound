@@ -174,5 +174,6 @@ test('#56 the session entry of "Save diagnostics": the game file\'s SHA-1 and wh
 });
 
 test('account at start: "Find a partner" waits until the saved sign-in is read – no "Sign in" for a moment', () => {
-  assert.match(src('web/views/findpartner.mjs'), /if \(!acct\.known\) return null;/);
+  // (and not at all without an accounts service – server/lib/hosted.mjs)
+  assert.match(src('web/views/findpartner.mjs'), /if \(!acct\.known \|\| !acct\.available\) return null;/);
 });

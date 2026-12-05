@@ -3509,6 +3509,8 @@
   "acctErr.notFound": "Niemand gefunden – prüf das Handle oder den Freundescode.",
   "acctErr.notFriends": "Das geht nur mit Freunden.",
   "acctErr.offline": "Der souldew-Kontodienst ist nicht erreichbar. Prüf deine Internetverbindung.",
+  "acctErr.unavailable": "In dieser Version gibt es keinen Kontodienst.",
+  "acctErr.coffeeOff": "In dieser Version gibt es keinen Kaffee-Link.",
   "acctErr.optIn": "Schalte zuerst „Meine Runs auf meinem Profil zeigen“ ein.",
   "acctErr.other": "Der Kontodienst hatte ein Problem – versuch es später noch mal.",
   "acctErr.rate": "Zu viele Versuche – versuch es etwas später noch mal.",

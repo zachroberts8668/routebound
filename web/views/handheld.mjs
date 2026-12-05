@@ -40,6 +40,7 @@ import { wrapThumb, wrapReady } from '../lib/handheld/wrap.mjs';
 import { launchNames } from './settings/launch.mjs';
 import { LaunchPreview } from './launchstage.mjs';
 import { coverOf } from './library.mjs';
+import { accountAvailable } from '../lib/account.mjs';
 
 export const DEVICE_TABS = ['gba', 'nds', '3ds', 'gb'];
 export const devName = (id) => ({ gba: 'GBA', nds: 'DS', '3ds': '3DS', gb: 'GB', gbc: 'GB Color' })[id] || id;
@@ -94,7 +95,7 @@ function HandheldFree() {
         <span class="hh-earn-t"><b>${u.name}${u.kind === 'banner' ? html` <span class="tiny faint">· ${t('hh.aBanner', 'a banner')}</span>` : ''}</b><span class=${`tiny ${ok ? 'faint' : ''}`}>${ok ? t('hh.earnedByT', 'Earned by {trophy}', { trophy: trophyName(u.trophy) }) : `${trophyName(u.trophy)}: ${trophyHow(u.trophy)}`}</span>
           <span class="tiny faint">${u.kind === 'banner' ? t('hh.earnedBannerAll', 'On your profile – for everyone.') : t('hh.earned3d', 'Shows in the 3D launch – with Supporter or souldew+.')}</span></span>
         <span class=${`hh-earn-k ${ok ? 'ok' : ''}`}>${ok ? t('hh.yours', 'Yours') : t('hh.locked', 'locked')}</span></div>`; })}</div>
-      <div class="row"><a class="btn" href="#/plus">${t('launch.seeTiers', 'What each tier gets')}</a></div>
+      ${accountAvailable() && html`<div class="row"><a class="btn" href="#/plus">${t('launch.seeTiers', 'What each tier gets')}</a></div>`}
     </div>
   </div>`;
 }

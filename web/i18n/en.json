@@ -132,6 +132,8 @@
   "acctErr.notFound": "Nobody found – check the handle or friend code.",
   "acctErr.notFriends": "You can only do that with friends.",
   "acctErr.offline": "Can’t reach the souldew account service. Check your internet connection.",
+  "acctErr.unavailable": "There is no account service in this version.",
+  "acctErr.coffeeOff": "There is no coffee link in this version.",
   "acctErr.optIn": "Turn on “Show my runs on my profile” first.",
   "acctErr.other": "The account service had a problem – try again later.",
   "acctErr.rate": "Too many tries – try again a bit later.",

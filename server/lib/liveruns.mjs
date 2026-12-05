@@ -11,35 +11,34 @@ import { join, dirname } from 'node:path';
 import { DATA_DIR, DEV, APP_ROOT } from './paths.mjs';
 import { writeFileAtomic, httpError } from './fsutil.mjs';
 import { buildMeta, metaProblem, normalizeCode, pngProblem } from '../../shared/liveruns.mjs';
+import { HOSTED, hostedUrl } from './hosted.mjs';
 
-/** The bot's public address (the contract's base URL). SOULDEW_LIVE_URL replaces it – for tests against a mock bot. */
-export const LIVE_RUNS_URL = 'https://api.souldew.app';
+/** The bot's built-in address (the contract's base URL) – ../hosted.mjs; '' (off) in Routebound. */
+export const LIVE_RUNS_URL = HOSTED.live;
 /**
- * The same bot under its workers.dev address (the base URL up to 2.6). Some DNS filters block *.workers.dev, others may
- * not know api.souldew.app yet – so a request goes here only when LIVE_RUNS_URL can't be reached at all (no answer:
- * DNS, connection, TLS, timeout – status 0). An answer with any HTTP status, also an error, is the bot's answer.
+ * The same bot under a second address. Some DNS filters block one host or don't know the other yet – so a request
+ * goes here only when LIVE_RUNS_URL can't be reached at all (no answer: DNS, connection, TLS, timeout – status 0). An
+ * answer with any HTTP status, also an error, is the bot's answer.
  */
-export const LIVE_RUNS_FALLBACK_URL = 'https://souldew-discord-bot.sweeparena.workers.dev';
+export const LIVE_RUNS_FALLBACK_URL = HOSTED.liveFallback;
 
-/** The address in use: the variable when it is a valid https URL (or http on this computer, for tests), else the bot's. */
+/**
+ * The address in use: ROUTEBOUND_LIVE_URL when it is a valid https URL (or http on this computer, for tests), else the
+ * built-in one. '' = no bot.
+ */
 export function liveBase(env = process.env) {
-  const v = env.SOULDEW_LIVE_URL;
-  if (v) {
-    try {
-      const u = new URL(v);
-      const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
-      if (u.protocol === 'https:' || (u.protocol === 'http:' && local)) return u.origin + u.pathname.replace(/\/+$/, '');
-    } catch {
-      // not a URL – the default
-    }
-  }
-  return LIVE_RUNS_URL;
+  return hostedUrl('live', env);
 }
 
-/** The addresses a request tries, in order: SOULDEW_LIVE_URL alone (a test never reaches the real bot), else the bot's. */
-export function liveBases(env = process.env) {
-  const base = liveBase(env);
-  return base === LIVE_RUNS_URL ? [LIVE_RUNS_URL, LIVE_RUNS_FALLBACK_URL] : [base];
+/**
+ * The addresses a request tries, in order: ROUTEBOUND_LIVE_URL alone (a test never reaches a real bot), else the
+ * built-in address and its fallback. No bot: [] – nothing is requested at all. (`hosted`: for tests.)
+ */
+export function liveBases(env = process.env, hosted = HOSTED) {
+  const own = hostedUrl('live', env);
+  if (own && own !== HOSTED.live) return [own];
+  if (!hosted.live) return [];
+  return hosted.liveFallback ? [hosted.live, hosted.liveFallback] : [hosted.live];
 }
 
 /** Where the token lives: the data folder (in development the ignored runs/ folder, like config.json). */
@@ -104,15 +103,15 @@ function forget() {
 }
 
 /**
- * One request to the bot: api.souldew.app, and the workers.dev address only when that gives no answer at all (see
- * LIVE_RUNS_FALLBACK_URL). Network trouble on every address → { status: 0 }. The body is parsed JSON or {}.
+ * One request to the bot: its address, and the fallback address only when that gives no answer at all (see
+ * LIVE_RUNS_FALLBACK_URL). Network trouble on every address – or no bot at all – → { status: 0 }. The body is parsed JSON or {}.
  */
-async function botFetch(path, { method = 'GET', token, json, form, timeout = 20000, fetchImpl = fetch, env = process.env } = {}) {
+async function botFetch(path, { method = 'GET', token, json, form, timeout = 20000, fetchImpl = fetch, env = process.env, hosted } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (json) headers['Content-Type'] = 'application/json';
   let r = null;
-  for (const base of liveBases(env)) {
+  for (const base of liveBases(env, hosted)) {
     try {
       r = await fetchImpl(`${base}${path}`, {
         method, headers, redirect: 'error', signal: AbortSignal.timeout(timeout),

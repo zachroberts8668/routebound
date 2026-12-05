@@ -137,7 +137,7 @@ function SupportCta({ signedIn, listed, navigate }) {
       <p class="small muted">${t('thanks.ctaText', 'souldew stays free either way. If you’d like to chip in – monthly or a single coffee – it goes into the servers, the signing certificates and the time. Your name appears here only if you say so.')}</p>
     </div>
     <div class="ty-cta-actions">
-      <button type="button" class="btn" onClick=${() => openExternal(LINKS.membership)}><${Icon} name="external" size=${14} />${t('thanks.ctaBtn', 'Support souldew')}</button>
+      ${LINKS.membership && html`<button type="button" class="btn" onClick=${() => openExternal(LINKS.membership)}><${Icon} name="external" size=${14} />${t('thanks.ctaBtn', 'Support souldew')}</button>`}
       <button type="button" class="btn ghost" onClick=${() => navigate('plus')}>${t('thanks.ctaPlus', 'What souldew+ adds')}</button>
       ${signedIn && html`<a href="#" class="small" onClick=${(e) => { e.preventDefault(); navigate('settings', settingsLink('account-privacy')); }}>${listed ? t('thanks.manageMine', 'Your name is on this page – change it in Settings') : t('thanks.showMine', 'Supporting already? Show your name here')}</a>`}
     </div>

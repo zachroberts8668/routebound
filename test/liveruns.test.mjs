@@ -150,29 +150,31 @@ test('bot answers → what the page shows', async () => {
   assert.deepEqual(outcome(405, {}), { ok: false, error: 'server' });
 });
 
-test('the base URL: the bot by default, SOULDEW_LIVE_URL only as https or on this computer', async () => {
+test('the base URL: no bot by default, ROUTEBOUND_LIVE_URL only as https or on this computer', async () => {
   const { liveBase, LIVE_RUNS_URL } = await import('../server/lib/liveruns.mjs');
-  assert.equal(liveBase({}), LIVE_RUNS_URL);
-  assert.equal(liveBase({ SOULDEW_LIVE_URL: 'http://127.0.0.1:5555/' }), 'http://127.0.0.1:5555');
-  assert.equal(liveBase({ SOULDEW_LIVE_URL: 'https://staging.example/bot/' }), 'https://staging.example/bot');
-  assert.equal(liveBase({ SOULDEW_LIVE_URL: 'http://evil.example' }), LIVE_RUNS_URL, 'no plain http to another host');
-  assert.equal(liveBase({ SOULDEW_LIVE_URL: 'nonsense' }), LIVE_RUNS_URL);
+  assert.equal(LIVE_RUNS_URL, '', 'Routebound ships without a bot (server/lib/hosted.mjs)');
+  assert.equal(liveBase({}), '');
+  assert.equal(liveBase({ ROUTEBOUND_LIVE_URL: 'http://127.0.0.1:5555/' }), 'http://127.0.0.1:5555');
+  assert.equal(liveBase({ ROUTEBOUND_LIVE_URL: 'https://staging.example/bot/' }), 'https://staging.example/bot');
+  assert.equal(liveBase({ ROUTEBOUND_LIVE_URL: 'http://evil.example' }), '', 'no plain http to another host');
+  assert.equal(liveBase({ ROUTEBOUND_LIVE_URL: 'nonsense' }), '');
 });
 
-// ---------------------------------------------------------------------------------------------------------------
-// The card model from a run doc (the fixtures scripts/render-live-cards.mjs paints)
-test('the base URL: the bot’s own domain first, the workers.dev address only as the fallback, never for SOULDEW_LIVE_URL', async () => {
-  const { liveBases, LIVE_RUNS_URL, LIVE_RUNS_FALLBACK_URL } = await import('../server/lib/liveruns.mjs');
-  assert.equal(LIVE_RUNS_URL, `https://${['api', 'souldew', 'app'].join('.')}`);
-  // (the addresses are built here, so that server/lib/liveruns.mjs stays the only file naming them – test/secrets.test.mjs)
-  assert.equal(LIVE_RUNS_FALLBACK_URL, `https://${['souldew-discord-bot', 'sweeparena', 'workers', 'dev'].join('.')}`);
-  assert.deepEqual(liveBases({}), [LIVE_RUNS_URL, LIVE_RUNS_FALLBACK_URL]);
-  assert.deepEqual(liveBases({ SOULDEW_LIVE_URL: 'http://evil.example' }), [LIVE_RUNS_URL, LIVE_RUNS_FALLBACK_URL]);
-  assert.deepEqual(liveBases({ SOULDEW_LIVE_URL: 'http://127.0.0.1:5555/' }), ['http://127.0.0.1:5555'], 'a mock bot alone');
+// a built-in bot with a fallback address, as a release with its own bot would have it
+const BOT = { live: 'https://bot.example', liveFallback: 'https://bot-fallback.example' };
+
+test('the base URLs: the bot’s own address first, the fallback only after it, never for ROUTEBOUND_LIVE_URL; no bot → none', async () => {
+  const { liveBases } = await import('../server/lib/liveruns.mjs');
+  assert.deepEqual(liveBases({}), [], 'nothing to ask');
+  assert.deepEqual(liveBases({}, BOT), [BOT.live, BOT.liveFallback]);
+  assert.deepEqual(liveBases({}, { live: BOT.live, liveFallback: '' }), [BOT.live]);
+  assert.deepEqual(liveBases({ ROUTEBOUND_LIVE_URL: 'http://evil.example' }, BOT), [BOT.live, BOT.liveFallback]);
+  assert.deepEqual(liveBases({ ROUTEBOUND_LIVE_URL: 'http://127.0.0.1:5555/' }, BOT), ['http://127.0.0.1:5555'], 'a mock bot alone');
 });
 
 test('the fallback: only when the bot’s own domain gives no answer at all – same request, still no redirects', async () => {
-  const { link, unlink, status, LIVE_RUNS_URL, LIVE_RUNS_FALLBACK_URL } = await import('../server/lib/liveruns.mjs');
+  const { link, unlink, status } = await import('../server/lib/liveruns.mjs');
+  const { live: LIVE_RUNS_URL, liveFallback: LIVE_RUNS_FALLBACK_URL } = BOT;
   const token = 'ab'.repeat(32);
   const reply = (code, body) => ({ status: code, json: async () => body });
   const mock = (answer) => {
@@ -183,13 +185,13 @@ test('the fallback: only when the bot’s own domain gives no answer at all – 
     };
     return { calls, fetchImpl };
   };
-  const env = {}; // (not process.env: the server tests below point SOULDEW_LIVE_URL at their mock bot)
+  const env = {}; // (not process.env: the server tests below point ROUTEBOUND_LIVE_URL at their mock bot)
   // 1. blocked or unknown host (DNS, connection, TLS – fetch throws): the same POST again at workers.dev
   const blocked = mock((url) => {
     if (url.startsWith(LIVE_RUNS_URL)) throw new TypeError('fetch failed');
     return reply(200, { token, user: { id: '1', name: 'Lou' } });
   });
-  const linked = await link('ABC-234', { fetchImpl: blocked.fetchImpl, env });
+  const linked = await link('ABC-234', { fetchImpl: blocked.fetchImpl, env, hosted: BOT });
   assert.equal(linked.ok, true);
   assert.deepEqual(blocked.calls.map((c) => c.url), [`${LIVE_RUNS_URL}/live/link`, `${LIVE_RUNS_FALLBACK_URL}/live/link`]);
   for (const c of blocked.calls) {
@@ -199,32 +201,32 @@ test('the fallback: only when the bot’s own domain gives no answer at all – 
   }
   // 2. the bot's own domain answers – also with an error status: that's the bot's answer, no second request
   const down = mock(() => reply(503, {}));
-  const st = await status({ fetchImpl: down.fetchImpl, env });
+  const st = await status({ fetchImpl: down.fetchImpl, env, hosted: BOT });
   assert.equal(down.calls.length, 1);
   assert.equal(down.calls[0].url, `${LIVE_RUNS_URL}/live/me`);
   assert.equal(down.calls[0].init.headers.Authorization, `Bearer ${token}`);
   assert.equal(st.linked, true);
   const ok = mock(() => reply(200, { user: { id: '1', name: 'Lou' }, limits: { perDay: 20, usedToday: 1 } }));
-  assert.equal((await status({ fetchImpl: ok.fetchImpl, env })).limits.left, 19);
+  assert.equal((await status({ fetchImpl: ok.fetchImpl, env, hosted: BOT })).limits.left, 19);
   assert.equal(ok.calls.length, 1);
   // 3. a timeout counts as no answer, too; both addresses silent → offline
   const silent = mock(() => {
     throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
   });
-  assert.equal((await status({ fetchImpl: silent.fetchImpl, env })).offline, true);
+  assert.equal((await status({ fetchImpl: silent.fetchImpl, env, hosted: BOT })).offline, true);
   assert.deepEqual(silent.calls.map((c) => c.url), [`${LIVE_RUNS_URL}/live/me`, `${LIVE_RUNS_FALLBACK_URL}/live/me`]);
-  // 4. a mock bot (SOULDEW_LIVE_URL) is the only address – a test never falls through to the real bot
+  // 4. a mock bot (ROUTEBOUND_LIVE_URL) is the only address – a test never falls through to the real bot
   const mockBot = mock(() => {
     throw new TypeError('fetch failed');
   });
-  assert.equal((await status({ fetchImpl: mockBot.fetchImpl, env: { SOULDEW_LIVE_URL: 'http://127.0.0.1:9' } })).offline, true);
+  assert.equal((await status({ fetchImpl: mockBot.fetchImpl, env: { ROUTEBOUND_LIVE_URL: 'http://127.0.0.1:9' }, hosted: BOT })).offline, true);
   assert.deepEqual(mockBot.calls.map((c) => c.url), ['http://127.0.0.1:9/live/me']);
   // unlinking through the fallback as well; the token is gone afterwards
   const bye = mock((url) => {
     if (url.startsWith(LIVE_RUNS_URL)) throw new TypeError('fetch failed');
     return reply(204, {});
   });
-  const out = await unlink({ fetchImpl: bye.fetchImpl, env });
+  const out = await unlink({ fetchImpl: bye.fetchImpl, env, hosted: BOT });
   assert.equal(out.reached, true);
   assert.equal(out.linked, false);
   assert.equal(bye.calls.length, 2);
@@ -436,7 +438,7 @@ let starting;
 before(() => (starting = (async () => {
   bot = mockBot();
   await new Promise((r) => bot.server.listen(0, '127.0.0.1', r));
-  process.env.SOULDEW_LIVE_URL = `http://127.0.0.1:${bot.server.address().port}`;
+  process.env.ROUTEBOUND_LIVE_URL = `http://127.0.0.1:${bot.server.address().port}`;
   for (const k of ['log', 'warn', 'error']) console[k] = (...a) => { logs.push(a.map(String).join(' ')); };
   const { startServer } = await import('../server/app.mjs');
   app = await startServer({ port: 0, background: false });

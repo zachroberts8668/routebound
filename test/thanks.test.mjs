@@ -14,7 +14,7 @@ const lib = await import('../web/lib/thanks.mjs');
 
 after(() => fake.close());
 
-const SVC = 'https://accounts.souldew.app';
+const SVC = 'https://accounts.example';
 const WALL = {
   updated: '2026-11-19T18:00:00Z', total: 9, counts: { legend: 1, plus: 2, supporter: 3, coffee: 3 },
   people: [

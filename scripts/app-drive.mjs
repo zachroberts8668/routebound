@@ -54,7 +54,7 @@ async function main() {
   mkdirSync(lib, { recursive: true });
   copyFileSync(rom, join(lib, basename(rom)), fsConstants.COPYFILE_FICLONE);
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ onboarded: true, lang: 'en', playerName: 'Sam', libraryFolders: [lib], bootAnimation: false, sounds: false, nativeCore: true, nativeEngine: flag('engine') }));
-  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_E2E: '1', SOULDEW_LINK_ICE: 'off' };
+  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_E2E: '1', ROUTEBOUND_LINK_ICE: 'off' };
   const server = spawn(process.execPath, [join(root, 'server', 'index.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => process.stderr.write(`[server] ${d}`));
   const base = `http://127.0.0.1:${port}`;

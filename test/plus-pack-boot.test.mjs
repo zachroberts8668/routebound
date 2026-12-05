@@ -37,7 +37,7 @@ afterEach(async () => {
 
 const enc = new TextEncoder();
 const DAY = 86400e3;
-const BASE = 'https://accounts.souldew.app/v1/packs/souldew-plus';
+const BASE = 'https://accounts.example/v1/packs/souldew-plus';
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const FILES = [
   { path: 'contents.json', bytes: enc.encode(JSON.stringify({ skins: [{ id: 'moss', css: 'skins/moss.css' }] })) },
@@ -77,7 +77,7 @@ function localServer(p) {
     if (!b) return { ok: false, status: 404, headers: new Map() };
     return { ok: true, status: 200, headers: new Map([['content-length', String(b.length)]]), body: (async function* chunks() { yield b; })() };
   };
-  const cache = createPlusPack({ dir: mkdtempSync(join(tmpdir(), 'souldew-plus-boot-')), devDir: '', fetchImpl, env: {} });
+  const cache = createPlusPack({ dir: mkdtempSync(join(tmpdir(), 'souldew-plus-boot-')), devDir: '', fetchImpl, env: { SLS_ACCOUNTS_URL: 'https://accounts.example' } });
   const account = { loaded: false, signedIn: true, tier: 'plus', until: Date.now() + 30 * DAY };
   const log = [];
   globalThis.fetch = async (url, opts = {}) => {
@@ -87,7 +87,7 @@ function localServer(p) {
     try {
       if (url === '/api/account') {
         const signedIn = account.loaded && account.signedIn;
-        return json({ session: { signedIn, loaded: account.loaded, persistent: true, condition: null, pending: false, account: signedIn ? { id: 'u_kim', handle: 'kimchi' } : null }, me: null, brief: null, pending: null, service: 'accounts.souldew.app' });
+        return json({ session: { signedIn, loaded: account.loaded, persistent: true, condition: null, pending: false, account: signedIn ? { id: 'u_kim', handle: 'kimchi' } : null }, me: null, brief: null, pending: null, service: 'accounts.example' });
       }
       if (url === '/api/account/entitlements') {
         const plus = account.tier === 'plus';

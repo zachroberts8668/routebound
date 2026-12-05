@@ -207,7 +207,7 @@ function Room({ channel, thread = null, threadTitle = '', bridge, posting, me, o
   return html`<section class="hb-room" aria-label=${`#${channel.name}`}>
     <div class="hb-room-head">${onBack ? html`<button type="button" class="btn ghost small" onClick=${onBack} aria-label=${t('hub.back', 'Back')}><${HubIcon} name="reply" size=${14} /></button>` : html`<span class="hb-hash px" aria-hidden="true">#</span>`}
       <div class="grow"><h2>${thread ? threadTitle || t('hub.chn.post', 'Post') : channel.name}</h2><span class="small muted">${thread ? `#${channel.name}` : channel.topic || ''}</span></div>
-      <button type="button" class="btn ghost small" onClick=${() => openExternal(LINKS.discord)}><${Icon} name="external" size=${14} />${t('hub.chn.openDiscord', 'Open in Discord')}</button></div>
+      ${LINKS.discord && html`<button type="button" class="btn ghost small" onClick=${() => openExternal(LINKS.discord)}><${Icon} name="external" size=${14} />${t('hub.chn.openDiscord', 'Open in Discord')}</button>`}</div>
     <div class="hb-msgs" ref=${box} role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label=${t('hub.chn.messages', 'Messages')}
       onScroll=${(e) => { const el = e.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
       ${(hasMore ?? res.data?.has_more) && html`<button type="button" class="btn ghost small hb-older" onClick=${loadOlder}>${t('hub.chn.older', 'Older messages')}</button>`}

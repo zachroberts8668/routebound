@@ -83,7 +83,8 @@ export function LicenseNag({ open, launches = 5, onClose }) {
     return undefined;
   }, [open]);
   useEffect(() => () => ref.current?.open && ref.current.close(), []);
-  if (!open) return null;
+  // the whole window is a coffee pitch: without a coffee link (shared/links.mjs) it never shows
+  if (!open || !LINKS.coffee) return null;
   const close = () => onClose?.();
   const buy = () => {
     openExternal(LINKS.coffee);

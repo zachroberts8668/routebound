@@ -9,13 +9,18 @@
 // closed, crashed, a browser tab of `npm start` went away) clear the activity.
 import { createHash } from 'node:crypto';
 import { createDiscordIpc } from './discordipc.mjs';
+import { HOSTED } from './hosted.mjs';
 
-/** The souldew Discord application (the bot's) – its client id is public: it names the app in "Playing souldew". */
-export const DISCORD_CLIENT_ID = '1570874857993019533';
-export const SOULDEW_URL = 'https://souldew.app';
-/** The pictures, served by the souldew website (site/assets/img/discord/, published by .github/workflows/pages.yml). */
-export const ART_BASE = 'https://souldew.app/assets/img/discord/';
-export const LARGE_IMAGE = `${ART_BASE}souldew.png`;
+/**
+ * The Discord application (./hosted.mjs) – its client id is public: it names the app in "Playing …". '' (Routebound
+ * ships none): the activity is off and Discord is never contacted.
+ */
+export const DISCORD_CLIENT_ID = HOSTED.discordClientId;
+/** The website the activity's button opens ('' – no button). */
+export const WEB_URL = HOSTED.web;
+/** Where the pictures are served, ending with / ('' – no pictures). */
+export const ART_BASE = HOSTED.discordArtBase;
+const LARGE_ART = 'logo.png';
 /**
  * The small picture next to the logo: the console. (3.1's challenge modes can add their own keys here – the page then
  * sends `small: '<mode>'` with its own `smallText`; anything not listed is ignored.)
@@ -41,7 +46,7 @@ export const partyId = (run) => `souldew-${createHash('sha256').update(`souldew-
  * The page's report → the Discord activity, or null (nothing to show / not a report).
  * report: { details, state?, system?, small?, smallText?, start?, party?: { size, max }, run?, button? }
  */
-export function activityFromReport(report, { now = Date.now() } = {}) {
+export function activityFromReport(report, { now = Date.now(), art = ART_BASE, web = WEB_URL } = {}) {
   if (!report || typeof report !== 'object' || Array.isArray(report)) return null;
   const details = cleanText(report.details);
   if (!details) return null;
@@ -51,12 +56,15 @@ export function activityFromReport(report, { now = Date.now() } = {}) {
   const start = Number(report.start);
   // (a start from the future or from more than a week ago is a clock mix-up, not a session)
   if (Number.isFinite(start) && start <= now + 60_000 && start >= now - 7 * 86_400_000) a.timestamps = { start: Math.floor(start) };
-  a.assets = { large_image: LARGE_IMAGE, large_text: 'souldew' };
-  const small = typeof report.small === 'string' && Object.hasOwn(SMALL_ART, report.small) ? report.small
-    : typeof report.system === 'string' && Object.hasOwn(SMALL_ART, report.system) ? report.system : null;
-  if (small) {
-    a.assets.small_image = `${ART_BASE}${small}.png`;
-    a.assets.small_text = cleanText(report.smallText) || SMALL_ART[small] || small;
+  // the pictures and the button only from this server's own addresses – never from the page
+  if (art) {
+    a.assets = { large_image: `${art}${LARGE_ART}`, large_text: 'souldew' };
+    const small = typeof report.small === 'string' && Object.hasOwn(SMALL_ART, report.small) ? report.small
+      : typeof report.system === 'string' && Object.hasOwn(SMALL_ART, report.system) ? report.system : null;
+    if (small) {
+      a.assets.small_image = `${art}${small}.png`;
+      a.assets.small_text = cleanText(report.smallText) || SMALL_ART[small] || small;
+    }
   }
   const size = Number(report.party?.size);
   const max = Number(report.party?.max);
@@ -64,7 +72,7 @@ export function activityFromReport(report, { now = Date.now() } = {}) {
   if (run && Number.isInteger(size) && Number.isInteger(max) && max >= 2 && max <= 4 && size >= 1 && size <= max) {
     a.party = { id: partyId(run), size: [size, max] };
   }
-  a.buttons = [{ label: cleanText(report.button, MAX_BUTTON) || 'Get souldew', url: SOULDEW_URL }];
+  if (web) a.buttons = [{ label: cleanText(report.button, MAX_BUTTON) || 'Get souldew', url: web }];
   a.instance = false;
   return a;
 }
@@ -72,15 +80,16 @@ export function activityFromReport(report, { now = Date.now() } = {}) {
 /**
  * The server's side. `enabled()` reads the setting on every call (off → cleared at once). report(body): the page's
  * report ({ off: true } or null → nothing to show). `allowed`: false → the checks run, Discord is never contacted.
- * `ipc` / `timers` / `now` are for the tests.
+ * `clientId`: the Discord application ('' → off). `ipc` / `timers` / `now` / `art` / `web` are for the tests.
  */
-export function createDiscordActivity({ enabled = () => true, allowed = true, ipc = null, env = process.env, timers = globalThis, now = Date.now } = {}) {
-  // not `allowed` (a server started by a test or a script) or SOULDEW_NO_DISCORD=1: the Discord app is never touched
-  const off = !allowed || env.SOULDEW_NO_DISCORD === '1';
-  let client = ipc;
+export function createDiscordActivity({ enabled = () => true, allowed = true, clientId = DISCORD_CLIENT_ID, ipc = null, env = process.env, timers = globalThis, now = Date.now, art = ART_BASE, web = WEB_URL } = {}) {
+  // no Discord application, not `allowed` (a server started by a test or a script) or SOULDEW_NO_DISCORD=1: the
+  // Discord app is never touched, and nothing is shown
+  const off = !clientId || !allowed || env.SOULDEW_NO_DISCORD === '1';
+  let client = off ? null : ipc;
   let quiet = null;
   const getClient = () => {
-    if (!client && !off) client = createDiscordIpc({ clientId: DISCORD_CLIENT_ID });
+    if (!client && !off) client = createDiscordIpc({ clientId });
     return client;
   };
   const clearQuiet = () => {
@@ -93,7 +102,7 @@ export function createDiscordActivity({ enabled = () => true, allowed = true, ip
     client?.setActivity(null);
   }
   function report(body) {
-    const activity = enabled() && body && !body.off ? activityFromReport(body, { now: now() }) : null;
+    const activity = !off && enabled() && body && !body.off ? activityFromReport(body, { now: now(), art, web }) : null;
     if (!activity) {
       clear();
       return { shown: false };

@@ -1,7 +1,8 @@
 // The souldew account on the page: one shared store (signed in or not, the own profile, the pending counters) fed by
 // the local server (/api/account – server/lib/accounts/index.mjs), plus the friends and invite lists while a screen
 // shows them. The page never holds a token: every call goes to the local server, which talks to the service.
-// Signed out, nothing here polls or reports anything.
+// Signed out, nothing here polls or reports anything. Without an accounts service (server/lib/hosted.mjs – Routebound
+// ships none) the server says { available: false }: accountAvailable() stays false and every account entry hides.
 import { useState, useEffect, useRef } from '/vendor/htm-preact.mjs';
 import { api } from './api.mjs';
 import { openExternal } from './ui.mjs';
@@ -10,7 +11,8 @@ import { ACCENTS } from '/shared/social.mjs';
 // loaded: the local server answered once. known: its answer is final – the server has read the saved sign-in
 // (session.loaded). Until then "signed out" only means "not read yet" (the keychain may still be asking), and nothing
 // may act on it: no souldew+ pack is removed, no "signed out" decision is made (cosmeticsPackAccess waits for it).
-let state = { loaded: false, known: false, session: { signedIn: false, persistent: true, condition: null, pending: false, account: null }, me: null, pending: null, service: '' };
+// available: the local server has an accounts service (false until its answer says so)
+let state = { loaded: false, known: false, available: false, session: { signedIn: false, persistent: true, condition: null, pending: false, account: null }, me: null, pending: null, service: '' };
 let inflight = null;
 let again = null; // a reload asked for while one was on its way – its answer may be older than what changed
 let recheck = 0;
@@ -37,8 +39,13 @@ export function reloadAccount() {
     return again;
   }
   inflight = api.get('/api/account').then((r) => {
+    // no accounts service: signed out for good – known, nothing more to ask
+    if (r?.available === false) {
+      set({ loaded: true, known: true, available: false });
+      return state;
+    }
     // a server without the flag (older) has read it before it answered
-    set({ loaded: true, known: r.session?.loaded !== false, session: r.session, me: r.me, brief: r.brief, pending: r.pending, service: r.service });
+    set({ loaded: true, known: r.session?.loaded !== false, available: true, session: r.session, me: r.me, brief: r.brief, pending: r.pending, service: r.service });
     return state;
   }).catch(() => {
     set({ loaded: true }); // no answer: still not known
@@ -72,6 +79,8 @@ export function whenAccountKnown() {
 }
 
 export const accountState = () => state;
+/** Whether there is an accounts service at all – false until the local server said so (every account entry hides). */
+export const accountAvailable = () => state.available === true;
 /** fn(state) whenever the account store changes (signed in or out, the verified tier); returns the unsubscribe. */
 export function onAccount(fn) {
   subs.add(fn);

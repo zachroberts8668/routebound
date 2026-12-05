@@ -21,6 +21,7 @@ import { CartInsert } from '../cartinsert.mjs';
 import { LaunchPreview } from '../launchstage.mjs';
 import { DEVICE_TABS, devName, lookName } from '../handheld.mjs';
 import { HandheldStillImg } from '../handheldtile.mjs';
+import { accountAvailable } from '../../lib/account.mjs';
 
 export const launchNames = () => ({
   'your-colours': [t('launch.yourColours', 'Your colours'), t('launch.yourColoursHint', 'Your handheld in your theme’s colours – or its skin')],
@@ -66,7 +67,7 @@ function LaunchSetting2D({ cfg, save }) {
         <span class="small faint">${animsOff ? t('launch.off', 'Animations are switched off (General › Play animations) – the game starts without one.')
           : !on ? t('launch.offHint', 'Off: the game starts without an animation.') : t('launch.reduced2d', 'With reduced motion (your system’s setting) it doesn’t play – the module just clicks in when the game appears.')}</span>
         <span class="small faint plus-note"><${PlusMark} /> ${t('launch.threeFree', 'Your own handheld in 3D as the launch animation comes with Supporter or souldew+.')}
-          ${' '}<a href="#/plus" onClick=${(e) => { e.preventDefault(); navigate('plus'); }}>${t('launch.seeTiers', 'What each tier gets')}</a></span>
+          ${accountAvailable() && html`${' '}<a href="#/plus" onClick=${(e) => { e.preventDefault(); navigate('plus'); }}>${t('launch.seeTiers', 'What each tier gets')}</a>`}</span>
       </div>
       <div class="launch-stage">
         <div class="launch-screen" aria-hidden="true"><canvas ref=${screen}></canvas>

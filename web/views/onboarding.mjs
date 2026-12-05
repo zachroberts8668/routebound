@@ -104,9 +104,9 @@ export function Onboarding({ onDone }) {
       </div>
       <div class="stack-s onb-online">
         <span class="small muted">${t('onb.onlineText', 'souldew collects no personal data. Only what is ticked here goes out by itself – you can switch it off here or later in Settings.')}
-          ${' '}<a href=${LINKS.privacyPolicy} onClick=${(e) => { e.preventDefault(); openExternal(LINKS.privacyPolicy); }}>${t('onb.privacyLink', 'Privacy policy')}</a></span>
-        <label class="check"><input type="checkbox" checked=${presence} onChange=${(e) => { setPresence(e.target.checked); save({ presence: e.target.checked }); }} /><span>${t('set.presence', 'Count me in “playing now” (anonymous)')}</span></label>
-        <label class="check"><input type="checkbox" checked=${usageCount} onChange=${(e) => { setUsageCount(e.target.checked); save({ usageCount: e.target.checked }); }} /><span>${t('set.usageCount', 'Help with anonymous daily usage statistics')}<span class="hint">${t('onb.usageCountHint', 'Optional. Once a day “souldew was used today”, with a small list of dates kept on this computer.')}</span></span></label>
+          ${LINKS.privacyPolicy && html`${' '}<a href=${LINKS.privacyPolicy} onClick=${(e) => { e.preventDefault(); openExternal(LINKS.privacyPolicy); }}>${t('onb.privacyLink', 'Privacy policy')}</a>`}</span>
+        ${status?.hosted?.live && html`<label class="check"><input type="checkbox" checked=${presence} onChange=${(e) => { setPresence(e.target.checked); save({ presence: e.target.checked }); }} /><span>${t('set.presence', 'Count me in “playing now” (anonymous)')}</span></label>
+        <label class="check"><input type="checkbox" checked=${usageCount} onChange=${(e) => { setUsageCount(e.target.checked); save({ usageCount: e.target.checked }); }} /><span>${t('set.usageCount', 'Help with anonymous daily usage statistics')}<span class="hint">${t('onb.usageCountHint', 'Optional. Once a day “souldew was used today”, with a small list of dates kept on this computer.')}</span></span></label>`}
         ${window.sls?.update && html`<label class="check"><input type="checkbox" checked=${updateCheck} onChange=${(e) => { setUpdateCheck(e.target.checked); save({ updateCheck: e.target.checked }); }} /><span>${t('upd.auto', 'Check for updates automatically')}</span></label>`}
       </div>
     </div>` },

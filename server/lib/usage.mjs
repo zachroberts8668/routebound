@@ -17,7 +17,7 @@
 // dates (no times) souldew was used in the last 28 days. Nothing is recorded while the switch is off, and switching it
 // off (or never switching it on) deletes the file (`forgetUsage`). Offline, or when
 // the bot can't be reached: nothing happens (the next hour tries again; no queue, no log line).
-// Only a packaged app sends (a development or test server never reaches the real bot; SOULDEW_LIVE_URL points a test at
+// Only a packaged app sends (a development or test server never reaches the real bot; ROUTEBOUND_LIVE_URL points a test at
 // a mock).
 import { randomBytes } from 'node:crypto';
 import { readFileSync, statSync, mkdirSync, rmSync } from 'node:fs';
@@ -121,7 +121,7 @@ export function forgetUsage(file) {
   }
 }
 
-/** One per local server. `allowed`: a packaged app (or a test pointing SOULDEW_LIVE_URL at a mock). */
+/** One per local server. `allowed`: a packaged app (or a test pointing ROUTEBOUND_LIVE_URL at a mock). */
 export function createUsage({ enabled = () => true, allowed = false, file, configPath, fetchImpl = fetch, env = process.env, version = souldewVersion, now = () => new Date(), platform = process.platform, arch = process.arch, timers = globalThis } = {}) {
   let dayId = null; // { day, id } – memory only
   const onboardedAtStart = isOnboarded(configPath); // (see firstUseOf)

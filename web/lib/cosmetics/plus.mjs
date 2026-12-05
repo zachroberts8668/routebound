@@ -12,6 +12,7 @@ export function setPlusHandler(fn) {
 
 export async function openPlus(info = {}) {
   if (handler) return handler(info);
+  if (!LINKS.membership) return null; // no membership page (shared/links.mjs: none in Routebound)
   const { openExternal } = await import('../ui.mjs');
   return openExternal(LINKS.membership); // where souldew+ is joined
 }

@@ -252,12 +252,16 @@ test('moderation answers keep what the page needs: who decided, the appeal link,
   await a.signIn(robin);
   hub.setup(robin);
   hub.notices = [
-    { id: 'n_1', at: '2026-12-01T10:00:00Z', action: 'held', by: 'automatic', target: { kind: 'message', excerpt: 'hi' }, reason_code: 'new_account', reason: 'New accounts are checked first.', appeal_url: 'https://souldew.app/hub-rules.html#appeal', seen: false },
+    { id: 'n_1', at: '2026-12-01T10:00:00Z', action: 'held', by: 'automatic', target: { kind: 'message', excerpt: 'hi' }, reason_code: 'new_account', reason: 'New accounts are checked first.', appeal_url: 'https://web.example/hub-rules.html#appeal', seen: false },
     { id: 'n_2', at: '2026-12-01T11:00:00Z', action: 'removed', by: 'robot overlord', target: { kind: 'comment', excerpt: 'x' }, reason_code: 'spam', reason: 'Spam', appeal_url: 'https://evil.example/#appeal', seen: true },
-    { id: 'n_3', at: '2026-12-01T12:00:00Z', action: 'removed', by: 'moderator', target: { kind: 'comment', excerpt: 'y' }, reason_code: 'spam', reason: 'Spam', appeal_url: 'https://souldew.app/hub-rules.html#a b', seen: true },
+    { id: 'n_3', at: '2026-12-01T12:00:00Z', action: 'removed', by: 'moderator', target: { kind: 'comment', excerpt: 'y' }, reason_code: 'spam', reason: 'Spam', appeal_url: 'https://web.example/hub-rules.html#a b', seen: true },
   ];
   const n = (await a.get('/api/account/hub/notices')).body;
-  assert.deepEqual(n.notices.map((x) => [x.by, x.appeal_url]), [['automatic', 'https://souldew.app/hub-rules.html#appeal'], [null, null], ['moderator', null]]);
+  // no website (server/lib/hosted.mjs): no appeal link at all
+  assert.deepEqual(n.notices.map((x) => [x.by, x.appeal_url]), [['automatic', null], [null, null], ['moderator', null]]);
+  // with one: only a page there, well-formed
+  const { cleanNotices } = await import('../server/lib/accounts/hub-clean.mjs');
+  assert.deepEqual(cleanNotices({ notices: hub.notices }, 'https://web.example').notices.map((x) => x.appeal_url), ['https://web.example/hub-rules.html#appeal', null, null]);
   assert.equal(n.unseen, 1);
   // a held lobby (only its host gets it): its state and the flag
   hub.lobbies.set('l_held', { id: 'l_held', source: 'app', host: null, title: 'Late night Emerald', game: 'Emerald', game_id: 'pokemon-emerald', mode: 'soullink', seats: 2, taken: 1, langs: ['en'], state: 'held', held: true, at: '2026-12-01T12:00:00Z' });
@@ -300,15 +304,16 @@ test('lobbies: the service’s camelCase discordMirror reaches the page as disco
   await a.post('/api/account/logout');
 });
 
-test('the public profile link: souldew.app, the accounts Worker, or the service this app talks to – nothing else', async () => {
+test('the public profile link: only on the service this app talks to – nothing else', async () => {
   const { cleanHubMe } = await import('../server/lib/accounts/hub-clean.mjs');
-  const url = (u, service = 'https://accounts.souldew.app') => cleanHubMe({ profile_url: u }, service).profile_url;
-  assert.equal(url('https://souldew.app/u/robin'), 'https://souldew.app/u/robin');
-  assert.equal(url('https://accounts.souldew.app/u/robin'), 'https://accounts.souldew.app/u/robin');
+  const url = (u, service = 'https://accounts.example') => cleanHubMe({ profile_url: u }, service).profile_url;
+  assert.equal(url('https://accounts.example/u/robin'), 'https://accounts.example/u/robin');
+  assert.equal(url('https://web.example/u/robin'), null, 'another host – also a website of the same project');
   assert.equal(url('http://127.0.0.1:8788/u/robin', 'http://127.0.0.1:8788'), 'http://127.0.0.1:8788/u/robin');
   assert.equal(url('http://127.0.0.1:8788/u/robin'), null, 'another origin than the service');
   assert.equal(url('https://evil.example/u/robin'), null);
-  assert.equal(url('https://souldew.app/u/robin?x=1'), null);
+  assert.equal(url('https://accounts.example/u/robin?x=1'), null);
+  assert.equal(url('https://accounts.example/u/robin', ''), null, 'no service: no link');
   assert.equal(url('javascript:alert(1)'), null);
 });
 

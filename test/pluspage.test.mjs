@@ -111,7 +111,8 @@ test('“Get souldew+” without the page wired up yet opens the Buy Me a Coffee
   assert.match(src, /openExternal\(LINKS\.membership\)/);
   assert.doesNotMatch(src, /LINKS\.coffee/);
   const links = readFileSync(new URL('../shared/links.mjs', import.meta.url), 'utf8');
-  assert.match(links, /membership: 'https:\/\/buymeacoffee\.com\/souldew\/membership'/);
+  assert.match(links, /membership: ''/, 'none in Routebound – then nothing opens (web/lib/cosmetics/plus.mjs)');
+  assert.match(src, /if \(!LINKS\.membership\) return null;/);
 });
 
 test('the 7-day trial: offered only while available; a running trial-only souldew+ is its own state – the looks, no thanks', () => {

@@ -68,7 +68,8 @@ export function createPlusPreviews({ dir, devDir = process.env.SLS_PLUS_DEV_PACK
   /** a throwaway key for a local service (e2e: SLS_PLUS_DEV_KEY with SLS_ACCOUNTS_URL on this computer) – never packaged */
   const envKey = () => {
     const k = env.SLS_PLUS_DEV_KEY;
-    const host = new URL(accountsBase(env)).hostname;
+    const base = accountsBase(env);
+    const host = base ? new URL(base).hostname : '';
     return k && !packaged && /^[A-Za-z0-9_-]{43}$/.test(k) && ['127.0.0.1', 'localhost', '[::1]'].includes(host) ? k : null;
   };
   function fromAnswer(a, base) {
@@ -83,6 +84,7 @@ export function createPlusPreviews({ dir, devDir = process.env.SLS_PLUS_DEV_PACK
       return fromAnswer(JSON.parse(readFileSync(f, 'utf8')), null);
     }
     const base = accountsBase(env);
+    if (!base) return null; // no accounts service: no previews
     const r = await fetchImpl(`${base}/v1/previews`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     if (r.status === 404) return null;
     if (!r.ok) throw httpError(502, 'Previews unavailable', 'plusPreviews');
@@ -139,7 +141,8 @@ export function createPlusPreviews({ dir, devDir = process.env.SLS_PLUS_DEV_PACK
         bytes = readFileSync(join(dev, 'previews', ...path.split('/')));
       } else {
         const url = `${p.base}/v1/previews/${p.version}/${path}`;
-        if (new URL(url).origin !== new URL(accountsBase(env)).origin) throw httpError(400, 'Preview URL not allowed', 'plusUrl');
+        const service = accountsBase(env);
+        if (!service || new URL(url).origin !== new URL(service).origin) throw httpError(400, 'Preview URL not allowed', 'plusUrl');
         const r = await fetchImpl(url, { signal: AbortSignal.timeout(20000) });
         if (!r.ok) throw httpError(502, 'Preview unavailable', 'plusPreviews');
         bytes = Buffer.from(await r.arrayBuffer());

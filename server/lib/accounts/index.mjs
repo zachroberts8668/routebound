@@ -122,6 +122,10 @@ export async function readCapped(r, max) {
 export function createAccounts({ secure = null, port, emit = () => {}, openExternal = null, focus = () => {}, lang = () => 'en', onPackKeyChange = () => {}, fetchImpl = fetch, env = process.env, now = Date.now, stats = currentStats, choices = editorChoices, numbers = trustedNumbers, packaged = isPackagedBuild(), entKeys = null,
   hubDir = join(DATA_DIR, DEV ? 'runs' : ''), hubSources = null } = {}) {
   const service = accountsBase(env);
+  // no accounts service (../hosted.mjs: Routebound ships without one): GET /api/account says { available: false }, no
+  // sign-in starts, and nothing here can reach the network – whatever a route would ask fails as "can't be reached"
+  const available = !!service;
+  if (!available) fetchImpl = () => Promise.reject(new TypeError('No account service'));
   const trusted = entKeys || entitlementKeys({ env, packaged });
   const store = createTokenStore(secure);
   let me = null;
@@ -464,11 +468,13 @@ export function createAccounts({ secure = null, port, emit = () => {}, openExter
   };
 
   route('GET', '', async () => {
+    if (!available) return { available: false };
     let m = null;
     if (session.signedIn) m = (await loadMe().catch(() => null)) || null;
-    return { session: session.publicState(), me: self(m), brief: session.publicState().account, pending, service: new URL(service).host };
+    return { available: true, session: session.publicState(), me: self(m), brief: session.publicState().account, pending, service: new URL(service).host };
   });
   route('POST', '/login', () => {
+    if (!available) throw httpError(503, 'No account service', 'acctUnavailable');
     // signed in: no second sign-in on top (it would replace this session without ending it) – sign out first
     if (session.signedIn) throw httpError(409, 'Already signed in', 'acct', { code: 'signed_in' });
     const { url } = session.startLogin();

@@ -16,6 +16,7 @@ import { GamesSection } from './settings/games.mjs';
 import { OnlineSection } from './settings/online.mjs';
 import { AboutSection } from './settings/about.mjs';
 import { AccountSection } from './settings/account.mjs';
+import { useAccount, accountAvailable } from '../lib/account.mjs';
 
 // what other screens use from here (the welcome tour, the play dock, the app's notices)
 export { ThemePicker } from './settings/general.mjs';
@@ -127,7 +128,12 @@ function SearchBox({ value, onInput, inputRef, total, onEnter }) {
 export function SettingsView() {
   const { status, reloadStatus, toast, library, reloadLibrary, route, navigate } = useApp();
   const cfg = status?.config || {};
-  const { section, setting } = settingsRoute(route.params, remembered());
+  // the Account tab only with an accounts service (server/lib/hosted.mjs – none in Routebound)
+  useAccount();
+  const sections = VISIBLE_SECTIONS.filter((id) => id !== 'account' || accountAvailable());
+  const routed = settingsRoute(route.params, remembered());
+  const section = sections.includes(routed.section) ? routed.section : sections[0];
+  const { setting } = routed;
   const names = SECTION_NAMES();
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState([]);
@@ -246,7 +252,7 @@ export function SettingsView() {
     <div class="topbar"><h1>${t('nav.settings', 'Settings')}</h1></div>
     <div class="set-bar">
       <div class="tabs set-tabs" role="tablist" aria-label=${t('nav.settings', 'Settings')} data-pad-tabs>
-        ${VISIBLE_SECTIONS.map((id) => {
+        ${sections.map((id) => {
           const on = !searching && id === section;
           return html`<button type="button" role="tab" id=${`set-tab-${id}`} aria-controls=${`set-panel-${id}`} aria-selected=${on}
             class=${`${on ? 'on' : ''} ${searching && !counts[id] ? 'dim' : ''}`} onClick=${() => go(id)}>${names[id]}${searching && counts[id] > 0
@@ -256,7 +262,7 @@ export function SettingsView() {
       <${SearchBox} value=${query} onInput=${setQuery} inputRef=${input} total=${total} onEnter=${openFirst} />
     </div>
     <div class="set-content" ref=${root}>
-      ${VISIBLE_SECTIONS.map((id) => {
+      ${sections.map((id) => {
         const Body = BODY[id];
         return html`<div key=${id} class=${`set-sec ${shown(id) ? '' : 'set-off'}`} role="tabpanel" id=${`set-panel-${id}`} aria-labelledby=${`set-tab-${id}`} data-sec=${id}>
           ${searching && html`<div class="set-sec-head">

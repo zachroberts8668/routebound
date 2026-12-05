@@ -57,11 +57,11 @@ test('no credentials anywhere in the app, the scripts or the tests', () => {
   assert.deepEqual(hits, []);
 });
 
-test('Live runs: the bot’s address is one public constant, the app has no secret of its own', () => {
-  // (both of its addresses: the bot's own domain, and the workers.dev one it falls back to)
+test('Live runs: no bot address built in (server/lib/hosted.mjs), the app has no secret of its own', () => {
+  // (neither of the forked app's bot addresses – its own domain, and the workers.dev one it fell back to)
   for (const host of [['souldew-discord-bot', 'sweeparena'].join('.'), ['api', 'souldew', 'app'].join('.')]) {
     const holders = files().filter((f) => readFileSync(f, 'utf8').includes(host));
-    assert.deepEqual(holders.map(rel), ['server/lib/liveruns.mjs'], host);
+    assert.deepEqual(holders.map(rel), [], host);
   }
   for (const f of ['server/lib/liveruns.mjs', 'shared/liveruns.mjs', 'web/lib/liveshare.mjs', 'web/lib/livecard.mjs', 'web/views/liveshare.mjs']) {
     const src = readFileSync(join(ROOT, f), 'utf8');

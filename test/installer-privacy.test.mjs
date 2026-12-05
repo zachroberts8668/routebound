@@ -217,7 +217,7 @@ test('"playing now": switched off on the installer page, nothing is sent; switch
   const sent = [];
   const fetchImpl = async (url, o) => { sent.push({ url, body: JSON.parse(o.body) }); return { ok: true, json: async () => ({}) }; };
   // server/app.mjs: presence({ enabled: () => loadConfig().presence !== false })
-  const counter = createPresence({ enabled: () => p.readConfig().presence !== false, fetchImpl, env: { SOULDEW_LIVE_URL: 'http://127.0.0.1:9' }, timers: { setTimeout: () => ({}), clearTimeout() {} } });
+  const counter = createPresence({ enabled: () => p.readConfig().presence !== false, fetchImpl, env: { ROUTEBOUND_LIVE_URL: 'http://127.0.0.1:9' }, timers: { setTimeout: () => ({}), clearTimeout() {} } });
   assert.equal((await counter.beat({ system: 'gba', mode: 'soullink' })).sent, false);
   assert.equal(sent.length, 0, 'not a single request');
   p.patchConfig({ presence: true });
@@ -278,8 +278,10 @@ test('installer: the one-click NSIS installer includes the page, and nothing els
   // written only when the page was left with "Install" (never on /S, where pages don't run)
   assert.match(nsh, /!macro sdWriteChoices\s+\$\{If\} \$sdPrivacyShown == "1"/);
   assert.match(nsh, /!macro customInstall[\s\S]*!insertmacro sdWriteChoices[\s\S]*!macroend/);
-  assert.ok(nsh.includes(`!define SD_POLICY_URL "${LINKS.privacyPolicy}"`), 'the same policy as the app links to');
-  assert.equal(LINKS.privacyPolicy, 'https://souldew.app/privacy.html');
+  // Routebound has no privacy page yet (shared/links.mjs privacyPolicy ''): the app shows no link; the installer's own
+  // link is still the forked app's until the installer is rebranded
+  assert.equal(LINKS.privacyPolicy, '');
+  assert.match(nsh, /!define SD_POLICY_URL "https:\/\/[^"]+"/);
   assert.ok(nsh.includes('!define SD_DATA_DIR "$APPDATA\\SoulLink Studio"'), 'the app’s data folder (electron/main.mjs)');
   assert.ok(nsh.includes(`\\${INSTALLER_CHOICES_FILE}"`));
 });

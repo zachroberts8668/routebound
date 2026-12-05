@@ -38,10 +38,10 @@ const B64URL = (v, max) => typeof v === 'string' && v.length <= max && /^[A-Za-z
 const isLoopback = (host) => ['127.0.0.1', 'localhost', '[::1]'].includes(host);
 
 /**
- * Where a pack file may come from: the accounts service itself – https://accounts.souldew.app, or the address
- * SLS_ACCOUNTS_URL names in development (which accountsBase only takes when it is https or http on this computer).
- * Anything else (another host – other souldew.app hosts too –, http, credentials in the URL, another port) is refused,
- * so a page can't turn this into a request elsewhere (SSRF).
+ * Where a pack file may come from: the accounts service itself – its address from ../hosted.mjs (accountsBase: the
+ * built-in one, or SLS_ACCOUNTS_URL when it is https or http on this computer). Anything else (another host – other
+ * hosts of the same domain too –, http, credentials in the URL, another port) is refused, so a page can't turn this
+ * into a request elsewhere (SSRF). No accounts service: every URL is refused.
  */
 export function packUrlAllowed(raw, { dev = false, env = process.env } = {}) {
   if (typeof raw === 'string' && raw.startsWith(DEV_SCHEME)) {
@@ -55,7 +55,8 @@ export function packUrlAllowed(raw, { dev = false, env = process.env } = {}) {
     return false;
   }
   if (u.username || u.password) return false;
-  return u.origin === new URL(accountsBase(env)).origin;
+  const base = accountsBase(env);
+  return !!base && u.origin === new URL(base).origin;
 }
 
 /**
@@ -272,8 +273,8 @@ export function createPlusPack({ dir, devDir = process.env.SLS_PLUS_DEV_PACK || 
         }
       }
       const k = env.SLS_PLUS_DEV_KEY;
-      const service = new URL(accountsBase(env));
-      if (k && !packaged && /^[A-Za-z0-9_-]{43}$/.test(k) && isLoopback(service.hostname)) return { publicKey: k };
+      const base = accountsBase(env);
+      if (k && !packaged && base && /^[A-Za-z0-9_-]{43}$/.test(k) && isLoopback(new URL(base).hostname)) return { publicKey: k };
       throw httpError(404, 'No dev key', 'plusNoDev');
     },
   };

@@ -203,7 +203,7 @@ test('signed out, the sidebar\'s foot says "Sign in" with the Discord mark – t
   assert.match(fn, /<\$\{Icon\} name="discord"/);
   assert.match(fn, /class="rail-me rail-signin"/, 'the profile chip\'s own class: every skin styles both alike');
   assert.match(fn, /cancelSignIn\(\)/, 'waiting for the browser can be stopped');
-  assert.match(app, /\$\{social\.signedIn && social\.me && html`<a class="rail-me"[\s\S]*?\$\{!social\.signedIn && html`<\$\{RailSignIn\} toast=\$\{toast\} \/>`\}/, 'right where the picture sits');
+  assert.match(app, /\$\{social\.signedIn && social\.me && html`<a class="rail-me"[\s\S]*?\$\{hosted && !social\.signedIn && html`<\$\{RailSignIn\} toast=\$\{toast\} \/>`\}/, 'right where the picture sits – only with an accounts service');
   assert.match(src('web/views/settings/account.mjs'), /acct-discord[^>]*><\$\{Icon\} name="discord"/, 'Settings shows the same mark');
 });
 

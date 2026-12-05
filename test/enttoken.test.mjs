@@ -8,7 +8,7 @@ import {
   verifyEntitlementToken, entitlementKeys, publicKey, PRODUCTION_ENTITLEMENT_KEYS, SKEW_S, isPackagedBuild,
 } from '../server/lib/accounts/enttoken.mjs';
 
-const ISS = 'https://accounts.souldew.app';
+const ISS = 'https://accounts.example';
 const NOW = 1_790_000_000;
 const signer = entitlementSigner();
 const other = entitlementSigner();

@@ -114,11 +114,11 @@ test('#2 (env) an installed app ignores SLS_ACCOUNTS_URL / dev packs / dev keys;
     await new Promise((r) => setTimeout(r, 300));
     assert.equal((await b.call('GET', '/api/account')).body.session.signedIn, false, 'a session kept for another service is dropped');
     assert.deepEqual(got, [], 'not a single request (no refresh token) to the other address');
-    // packaged: the switches are gone – the production service, no dev pack, no dev key
+    // packaged: the switches are gone – the built-in service (none in Routebound: server/lib/hosted.mjs), no dev pack, no dev key
     const c = await start({ packaged: true });
     assert.equal((await c.call('GET', '/api/status')).body.plusDev, false);
     assert.equal((await quiet(() => c.call('GET', '/api/plus/dev/key'))).status, 404);
-    assert.equal((await c.call('GET', '/api/account')).body.service, 'accounts.souldew.app');
+    assert.deepEqual((await c.call('GET', '/api/account')).body, { available: false });
   } finally {
     process.env.SLS_ACCOUNTS_URL = before;
     delete process.env.SLS_PLUS_DEV_PACK;
@@ -251,7 +251,7 @@ test('#8 an unsigned pack is never downloaded or stored; pack URLs only on the a
   assert.ok(!existsSync(join(dir, 'files')) || readdirSync(join(dir, 'files')).length === 0);
   assert.ok(!existsSync(join(dir, 'pack.json')));
   const prod = createPlusPack({ dir: mkdtempSync(join(tmpdir(), 'souldew-plus-')), devDir: '', env: {} });
-  await assert.rejects(prod.fetchOne({ url: 'https://cdn.souldew.app/x' }), { code: 'plusUrl' }, 'another souldew.app host');
+  await assert.rejects(prod.fetchOne({ url: 'https://cdn.example/x' }), { code: 'plusUrl' }, 'no accounts service: no pack host at all');
 });
 
 test('#9 the release gate: a packaged build stops while a pinned souldew+ key is a placeholder', async () => {

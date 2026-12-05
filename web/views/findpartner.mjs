@@ -20,8 +20,9 @@ import { lobbyPrefill } from '../lib/lfg.mjs';
 export function FindPartnerLink({ game, gameId, partners, mode, rules, class: cls = '' }) {
   const { navigate } = useApp();
   const acct = useAccount();
-  // (until the saved sign-in is read, "signed out" isn't final – no "Sign in to find one" for a moment at start)
-  if (!acct.known) return null;
+  // (until the saved sign-in is read, "signed out" isn't final – no "Sign in to find one" for a moment at start;
+  // no accounts service at all – server/lib/hosted.mjs – no Community to find one in)
+  if (!acct.known || !acct.available) return null;
   const on = !!acct.session?.signedIn;
   const open = (e) => {
     e.preventDefault();

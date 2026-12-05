@@ -3509,6 +3509,8 @@
   "acctErr.notFound": "No se encontró a nadie; revisa el nombre de usuario o el código de amigo.",
   "acctErr.notFriends": "Eso solo se puede hacer con amigos.",
   "acctErr.offline": "No se puede contactar con el servicio de cuentas de souldew. Comprueba tu conexión a internet.",
+  "acctErr.unavailable": "Esta versión no tiene servicio de cuentas.",
+  "acctErr.coffeeOff": "Esta versión no tiene enlace de café.",
   "acctErr.optIn": "Primero activa «Mostrar mis partidas en mi perfil».",
   "acctErr.other": "El servicio de cuentas tuvo un problema; inténtalo más tarde.",
   "acctErr.rate": "Demasiados intentos; inténtalo un poco más tarde.",

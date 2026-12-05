@@ -77,7 +77,7 @@ export function withoutDevSwitches(env) {
 import { createPlusPack, plusRoutes } from './lib/pluspack.mjs';
 import { createPlusPreviews, servePreview } from './lib/pluspreviews.mjs';
 import { presence as presenceCounter } from './lib/presence.mjs';
-import { discordActivity } from './lib/discordactivity.mjs';
+import { discordActivity, DISCORD_CLIENT_ID } from './lib/discordactivity.mjs';
 import { createUsage, forgetUsage } from './lib/usage.mjs';
 
 const MIME = {
@@ -599,7 +599,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   // unless switched on, also for installs from before); only a packaged app (or a test's mock bot) sends. Off: the local
   // record of usage days is deleted, at start and the moment it is switched off.
   const USAGE_FILE = join(dirname(CONFIG_PATH), 'usage.json');
-  const usagePing = createUsage({ enabled: () => loadConfig().usageCount === true, allowed: packaged || !!env.SOULDEW_LIVE_URL, env,
+  const usagePing = createUsage({ enabled: () => loadConfig().usageCount === true, allowed: packaged || !!env.ROUTEBOUND_LIVE_URL, env,
     file: USAGE_FILE, configPath: CONFIG_PATH });
   if (loadConfig().usageCount !== true) forgetUsage(USAGE_FILE);
   usagePing.start();
@@ -1112,6 +1112,8 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       emulators: Object.fromEntries(Object.entries(EMULATORS).map(([id, e]) => [id, { name: e.name, systems: e.systems, live: e.live, ...detectEmulator(id, config.emulatorPaths?.[id]) }])),
       runs: listRuns().map((m) => ({ id: m.id, name: m.name, createdAt: m.createdAt, updatedAt: m.updatedAt, mode: runMode(m), players: m.players, outputs: m.outputs, imported: !!m.imported, game: m.game || null, randomized: m.randomizer?.enabled !== false, summary: runSummary(m.id, m), me: myRunSlot(m) })),
       live: live.status(),
+      // which hosted services there are (lib/hosted.mjs – none in Routebound): the page leaves out what has none
+      hosted: { live: liveRuns.liveBases(env).length > 0, discord: !!DISCORD_CLIENT_ID },
       ctr: (() => {
         const tl = ctrToolsNow();
         // renderer: what the next 3DS game starts with ("auto" may have stepped down for this graphics card)
@@ -1637,6 +1639,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   });
   // "Preview pop-up": a sample coffee pop-up in every overlay of the run (OBS too) and to the API's clients
   route('POST', /^\/api\/runs\/([a-f0-9]{8})\/coffee\/preview$/, (req, m) => {
+    if (!LINKS.coffee) throw httpError(404, 'No coffee link', 'coffeeOff'); // (shared/links.mjs: none in Routebound)
     if (!readManifest(m[1])) throw httpError(404, 'Run not found', 'runNotFound');
     const popup = streamHub.previewCoffee(m[1]);
     const lang = overlayLang(loadConfig().lang);

@@ -25,7 +25,7 @@ export function attachFakeHub(fake) {
     return hub.settings.get(uid);
   };
   hub.setup = (user, s = {}) => Object.assign(settingsOf(user.id), { age_band: '16_plus', rules_accepted: true, ...s });
-  const meOf = (u) => ({ settings: settingsOf(u.id), discord_linked: true, posting: hub.posting, new_account_until: null, notices_unseen: 0, profile_url: settingsOf(u.id).public_profile ? `https://souldew.app/u/${u.handle}` : null });
+  const meOf = (u) => ({ settings: settingsOf(u.id), discord_linked: true, posting: hub.posting, new_account_until: null, notices_unseen: 0, profile_url: settingsOf(u.id).public_profile ? `${fake.base}/u/${u.handle}` : null });
   const tplView = (t, u, card) => ({ ...t, author: t.authorId ? card(fake.users.get(t.authorId)) : null, mine: t.owner === u.id, saved_by_me: false });
 
   fake.extra = async ({ req, res, path, q, body, u, json, err, card }) => {

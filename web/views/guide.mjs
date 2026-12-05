@@ -8,6 +8,7 @@ import { shortcut, IS_MAC } from '../lib/platform.mjs';
 import { ShowFirstStepsButton } from './firststeps.mjs';
 import { WHATS_NEW_EVENT } from '../lib/whatsnew.mjs';
 import { uiScaleKeys } from '../lib/uiscale.mjs';
+import { accountAvailable } from '../lib/account.mjs';
 
 /**
  * A key binding for display, with its modifiers: "Tab", "⇧ Tab" / "⌘+" on a Mac, "Shift+Tab" / "Ctrl+R" elsewhere – "–"
@@ -125,7 +126,7 @@ export function GuideView() {
   const [tab, setTab] = useState(route.params.tab || 'start');
   return html`<div class="stack-l">
     <div class="topbar"><h1>${t('guide.title', 'Help')}</h1>
-      <div class="row tight"><a class="btn small ghost" href="#/thanks"><${Icon} name="heart" size=${14} />${t('thanks.open', 'Thank you')}</a>
+      <div class="row tight">${accountAvailable() && html`<a class="btn small ghost" href="#/thanks"><${Icon} name="heart" size=${14} />${t('thanks.open', 'Thank you')}</a>`}
       <button class="btn small ghost" onClick=${() => dispatchEvent(new Event(WHATS_NEW_EVENT))}><${Icon} name="star" size=${14} />${t('wn.open', 'What’s new in 3.0')}</button></div></div>
     <div class="tabs" role="tablist" data-pad-tabs>
       ${[['start', t('guide.start', 'Getting started')], ['keys', t('guide.keys', 'Controls & shortcuts')], ['faq', t('guide.faq', 'Questions')]]
@@ -165,7 +166,7 @@ export function GuideView() {
       <details><summary>${t('faq.q8', 'Does souldew send anything about me?')}</summary><div class="stack" style="margin-top:8px">
         <div class="prose small muted"><p>${t('faq.a8a', 'No analytics, and an account only if you want one. By itself souldew sends an anonymous “playing now” heartbeat for the player count on the souldew Discord: while a game runs, once a minute, the system (GB, GBA, DS, 3DS), the mode (solo, Nuzlocke, SoulLink or Play together), the app version and a random id that is new for every game. No name, no game title, no run, no ROM – and the IP address isn’t stored. Besides that it only checks for updates. Signed in with a souldew account, your friends see that you’re online and what you play – Settings › Account › Privacy decides how much, and “Appear offline” shares none of it.')}</p>
           <p>${t('faq.a8b', 'Don’t want to be counted? Switch off “Count me in ‘playing now’” in Settings › Online – it stops right away.')}</p></div>
-        <div class="row"><button class="btn small" onClick=${() => openExternal(currentLang() === 'de' ? LINKS.privacy : LINKS.privacyDocs)}><${Icon} name="external" size=${14} />${t('set.presenceMore', 'What exactly is sent')}</button></div></div></details>
+        ${LINKS.privacy && LINKS.privacyDocs && html`<div class="row"><button class="btn small" onClick=${() => openExternal(currentLang() === 'de' ? LINKS.privacy : LINKS.privacyDocs)}><${Icon} name="external" size=${14} />${t('set.presenceMore', 'What exactly is sent')}</button></div>`}</div></details>
     </section>`}
   </div>`;
 }

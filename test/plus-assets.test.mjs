@@ -16,8 +16,8 @@ import * as K from '../web/lib/cosmetics/pack/keys.mjs';
 const PINNED = [...K.PRODUCTION_KEYS];
 afterEach(() => K.PRODUCTION_KEYS.splice(0, K.PRODUCTION_KEYS.length, ...PINNED));
 const enc = new TextEncoder();
-const BASE = 'https://accounts.souldew.app/v1/packs/souldew-plus';
-const NO_ENV = {};
+const BASE = 'https://accounts.example/v1/packs/souldew-plus';
+const NO_ENV = { SLS_ACCOUNTS_URL: 'https://accounts.example' }; // the accounts service (Routebound ships none)
 const SESSION_A = '7_AbCdEfGhIjKlMnOp';
 const SESSION_B = '7_ZyXwVuTsRqPoNmLk';
 

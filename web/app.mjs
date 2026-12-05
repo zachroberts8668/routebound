@@ -72,7 +72,7 @@ import { ThanksView } from './views/thanks.mjs';
 import { ThanksAsk } from './views/thanksask.mjs';
 import { HandheldView } from './views/handheld.mjs';
 import { railGroups, FOOT_SECTIONS } from './lib/railnav.mjs';
-import { accountEvent, useAccount, signIn, cancelSignIn, cosmeticsPackAccess } from './lib/account.mjs';
+import { accountEvent, useAccount, accountAvailable, signIn, cancelSignIn, cosmeticsPackAccess } from './lib/account.mjs';
 import { useSocial } from './lib/socialapp.mjs';
 import { thankedFor } from './lib/pluspage.mjs';
 import { Avatar } from './views/social.mjs';
@@ -1140,6 +1140,10 @@ function App() {
   const warnCount = runDoc ? checkCount + inbox.inbox.length + inbox.alerts.length : 0;
   // the souldew account (lib/socialapp.mjs): presence, notices, the Friends entry – nothing at all while signed out
   const social = useSocial({ ready, route, session, manifest, doc: runDoc, me, linkStatus, toast, navigate });
+  // an accounts service at all (server/lib/hosted.mjs – none in Routebound): without one every account, Community,
+  // profile and souldew+ entry is left out
+  useAccount();
+  const hosted = accountAvailable();
   // the Community entry's badge: channels with something new + notices from the mod team (lib/hubapi.mjs)
   const hubBadge = useHubBadge(!!social.signedIn);
   const ctx = {
@@ -1161,7 +1165,8 @@ function App() {
     return html`<div class="boot"><div class="boot-screen"></div></div>`;
   }
   const showOnboarding = !!status && !status.config?.onboarded;
-  const View = { library: LibraryView, soullink: SoulLinkView, nuzlocke: NuzlockeView, play: PlayView, link: LinkView, stream: StreamView, trophies: TrophiesView, settings: SettingsView, guide: GuideView, friends: FriendsView, community: CommunityView, profile: ProfileView, plus: PlusView, thanks: ThanksView, handheld: HandheldView }[route.route] || LibraryView;
+  const ACCOUNT_ROUTES = ['friends', 'community', 'profile', 'plus', 'thanks'];
+  const View = (!hosted && ACCOUNT_ROUTES.includes(route.route) ? null : { library: LibraryView, soullink: SoulLinkView, nuzlocke: NuzlockeView, play: PlayView, link: LinkView, stream: StreamView, trophies: TrophiesView, settings: SettingsView, guide: GuideView, friends: FriendsView, community: CommunityView, profile: ProfileView, plus: PlusView, thanks: ThanksView, handheld: HandheldView }[route.route]) || LibraryView;
   const names = runDoc ? getPlayers(runDoc, manifest) : null;
   // Fullscreen – the window's (macOS: green button, Windows: F11) or the game's (F): the side rail folds away, the game gets the room
   const [winFs, setWinFs] = useState(false);
@@ -1238,7 +1243,7 @@ function App() {
     ...(social.signedIn ? [{ id: 'friends', label: t('nav.friends', 'Friends'), icon: 'friends', accent: '#6fb39b', online: social.online, count: social.toAnswer, countHint: t('nav.friendsHint', 'Friend requests and invites') }] : []),
     // the Community Hub (views/community): signed in or not – signed out it says what it is; the badge: channels with
     // something new + notices from the mod team
-    { id: 'community', label: t('nav.community', 'Community'), icon: 'community', accent: '#e1b05a', count: hubBadge, countHint: t('nav.communityHint', 'New in the channels and notices') },
+    ...(hosted ? [{ id: 'community', label: t('nav.community', 'Community'), icon: 'community', accent: '#e1b05a', count: hubBadge, countHint: t('nav.communityHint', 'New in the channels and notices') }] : []),
     { id: 'stream', label: t('nav.stream', 'Stream'), icon: 'stream', accent: '#ff5b6e', onAir: streamer },
     { id: 'trophies', label: t('nav.trophies', 'Trophies'), icon: 'trophy', accent: '#e7c24f' },
     { id: 'settings', label: t('nav.settings', 'Settings'), icon: 'gear', accent: '#9a8ee6' },
@@ -1249,7 +1254,7 @@ function App() {
     <div class=${`frame ${native ? 'app-native' : ''} ${folded ? 'rail-folded' : ''} ${folded && peek ? 'rail-peek' : ''}`}>
       ${native && html`<div class="titlebar-drag"></div>`}
       ${folded && html`<div class="rail-edge" aria-hidden="true" onPointerEnter=${peekIn} onPointerLeave=${peekOut}></div>`}
-      ${folded && !fs && !playFold && !peek && html`<${RailPlus} float thanks=${thanks} here=${here === 'plus'} fx=${coffee.fx} onOpen=${coffee.clicked} />`}
+      ${hosted && folded && !fs && !playFold && !peek && html`<${RailPlus} float thanks=${thanks} here=${here === 'plus'} fx=${coffee.fx} onOpen=${coffee.clicked} />`}
       ${(railHidden || playFold) && !fs && !peek && html`<button class="rail-open no-drag" onClick=${() => (playFold ? setPeek(true) : setHidden(false))} title=${`${t('rail.show', 'Show the sidebar')} (${shortcut('Mod+B')})`} aria-label=${t('rail.show', 'Show the sidebar')}><${Icon} name="sidebar" size=${18} /></button>`}
       ${playFold && !fs && !peek && html`<${RailHint} />`}
       <aside class=${`rail ${native ? '' : 'web'} ${native ? 'drag' : ''}`} onPointerEnter=${folded ? peekIn : undefined} onPointerLeave=${folded ? peekOut : undefined}
@@ -1267,9 +1272,9 @@ function App() {
           ${manifest && names && html`<${RailRun} manifest=${manifest} names=${names} me=${me} onlineSlots=${onlineSlots} linkStatus=${linkStatus} session=${session} navigate=${navigate} />`}
           ${social.signedIn && social.me && html`<a class="rail-me" href="#/profile" aria-current=${route.route === 'profile' && !route.params.id ? 'page' : undefined} title=${t('pf.yours', 'Your profile')}>
             <${Avatar} user=${social.me} size=${30} /><span class="stack-s" style="gap:0"><b class="ellipsis">${social.me.name}</b><span class="tiny ellipsis">${social.me.status || `@${social.me.handle || ''}`}</span></span></a>`}
-          ${!social.signedIn && html`<${RailSignIn} toast=${toast} />`}
+          ${hosted && !social.signedIn && html`<${RailSignIn} toast=${toast} />`}
           <div class="nav rail-tools" onPointerOver=${navLight} onPointerMove=${navLight}>
-            <${RailPlus} thanks=${thanks} here=${here === 'plus'} fx=${!folded || peek ? coffee.fx : null} onOpen=${coffee.clicked} />
+            ${hosted && html`<${RailPlus} thanks=${thanks} here=${here === 'plus'} fx=${!folded || peek ? coffee.fx : null} onOpen=${coffee.clicked} />`}
             ${FOOT_SECTIONS.map((id) => NAV.find((n) => n.id === id)).map((n) => html`<a key=${n.id} href=${`#/${n.id}`} class=${`rail-icon ${here === n.id ? 'active' : ''}`}
               aria-current=${here === n.id ? 'page' : undefined} title=${n.label} aria-label=${n.label} style=${`--na:${n.accent}`}><${NavIcon} name=${n.icon} /></a>`)}
           </div>
@@ -1304,7 +1309,7 @@ function App() {
     <${WhoAmI} manifest=${askMe && askMe.id === runId ? askMe : null} doc=${runDoc} onPick=${(slot) => setMe(slot, askMe.id)} onClose=${() => setAskMe(null)} />
     <${LicenseNag} open=${!!nag} launches=${nag?.launches} onClose=${() => setNag(null)} />
     <${WhatsNew} open=${whatsNew} onClose=${closeWhatsNew} />
-    <${ThanksAsk} busy=${boot || playing || showOnboarding || whatsNew} />
+    ${hosted && html`<${ThanksAsk} busy=${boot || playing || showOnboarding || whatsNew} />`}
     ${manifest && linkPlay && !playFold && html`<${LinkBar} />`}
     <${Toasts} toasts=${toasts} dismiss=${(id) => setToasts((ts) => ts.filter((x) => x.id !== id))} />
     <${TrophyToasts} items=${trophyToasts} navigate=${navigate} dismiss=${(key) => setTrophyToasts((ts) => ts.filter((x) => x.key !== key))} />
