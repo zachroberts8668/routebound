@@ -8,7 +8,7 @@
 import { CARD_W, CARD_H } from '/shared/liveruns.mjs';
 import { pixelIconPath } from './icons.mjs';
 
-// ---- colours: the app's (web/styles.css) and the banner's (build/readme/art.html) ----
+// ---- colours: the app's (web/styles.css) ----
 const C = {
   bg: '#121116', shell: '#1b1a1f', panel: '#1d1c24', panelHi: '#24232c', edge: '#393842', edgeHi: '#4a4954',
   ink: '#ebe6da', ink2: '#b4b0a6', ink3: '#8d897f', ink4: '#5f5c66',
