@@ -1,0 +1,107 @@
+name: Tauri
+
+# The Tauri build of Routebound (src-tauri/, docs/DEVELOPMENT.md › "Tauri build") on all three platforms: unsigned
+# release bundles, kept as Actions artifacts for testing by hand. Each job runs the tests first. Electron's own
+# workflows (release.yml, windows.yml, linux.yml) are unchanged: both builds exist until all three platforms pass.
+#
+#   Windows x64            NSIS installer (.exe)
+#   macOS arm64 and x64    .dmg (the x64 one cross-built on the Apple silicon runner)
+#   Linux x64              AppImage and .deb
+#
+# Every bundle carries the Node.js sidecar (scripts/fetch-node.mjs), the server and its production packages, the web
+# UI, the randomizer and the Java runtime (scripts/tauri-build.mjs). Not the fast player and the 3DS part: they are
+# built by native.yml / ctr.yml for the Electron release, and here SLS_NO_NATIVE / SLS_NO_3DS leave them out – the
+# built-in browser emulator plays every game except 3DS.
+#
+# Unsigned: macOS needs right-click › Open (or `xattr -dr com.apple.quarantine Routebound.app`), Windows SmartScreen
+# needs "More info › Run anyway". No release is made and nothing is uploaded anywhere but to the run's artifacts.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tauri-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tauri (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+          - name: macOS arm64
+            os: macos-14
+            target: aarch64-apple-darwin
+            bundles: dmg
+          - name: macOS x64
+            os: macos-14
+            target: x86_64-apple-darwin
+            bundles: dmg
+          - name: Linux x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb
+    env:
+      # the Tauri build needs only the Tauri CLI from node_modules, not the Electron binary (≈100 MB)
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      SLS_NO_NATIVE: '1'
+      SLS_NO_3DS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Linux build dependencies (WebKitGTK 4.1)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential file libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Rust toolchain (1.92, as on the Windows dev PC)
+        shell: bash
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal --target ${{ matrix.target }}
+          rustup default 1.92.0
+          rustc --version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: tauri-${{ matrix.target }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Node.js sidecar binary (this runner's, for cargo test, and the bundle's)
+        shell: bash
+        run: |
+          node scripts/fetch-node.mjs
+          node scripts/fetch-node.mjs --target ${{ matrix.target }}
+      - run: npm ci
+      - run: npm test
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test
+      - name: Build the unsigned bundles
+        run: npm run tauri:build -- --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: routebound-tauri-${{ matrix.target }}
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
+          if-no-files-found: error
+          retention-days: 14

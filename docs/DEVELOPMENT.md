@@ -56,6 +56,60 @@ ROUTEBOUND_CHROMIUM_FLAGS="use_angle=vulkan ignore-gpu-blocklist" npm run app --
 
 New visible text always goes through `t('area.key', 'English default', { vars })`; then translate it for de/fr/es/it – `node scripts/extract-i18n.mjs` must end with "0 missing, 0 stale" for every language. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+## Tauri build
+
+The Tauri shell (`src-tauri/`) is the smaller replacement for the Electron shell, built next to it until all three
+platforms pass (`docs/phase1-results.md`). It runs the same server as a **sidecar**: the official Node.js 22 binary
+(`scripts/fetch-node.mjs` → `src-tauri/binaries/node-<target triple>[.exe]`) starts `server/sidecar.mjs`, and the
+window loads the page from `http://127.0.0.1:47390` (another free port when that one is taken). Both builds share one
+data folder (`%APPDATA%\Routebound`, `~/Library/Application Support/Routebound`, `~/.config/Routebound`).
+
+Requirements on top of the above: Rust (1.92 or newer, `rustup`) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
+of the platform – WebView2 and the Visual Studio C++ build tools on Windows, Xcode command line tools on macOS,
+WebKitGTK 4.1 and friends on Linux (the package list is in [`tauri.yml`](../.github/workflows/tauri.yml)).
+
+```sh
+npm run tauri:dev      # the shell from the checkout (fetches the Node sidecar first); code from the repository
+npm run tauri:build    # release bundles for this machine: Windows NSIS, macOS dmg, Linux AppImage + deb
+npm run tauri:build -- --bundles nsis            # only one bundle type
+npm run tauri:build -- --target x86_64-apple-darwin   # the Intel Mac dmg on an Apple silicon Mac
+(cd src-tauri && cargo test)                     # the shell's unit tests (need the sidecar binary: fetch-node.mjs)
+```
+
+`npm run tauri:build` (`scripts/tauri-build.mjs`) does what `npm run dist*` does for Electron and then calls
+`tauri build`:
+
+- fetches the Node sidecar for the target and the Java runtime (`scripts/fetch-jre.mjs`, only when building for this
+  OS), and runs the 3DS part and fast player checks – `SLS_NO_3DS=1` / `SLS_NO_NATIVE=1` build without them, as for
+  electron-builder;
+- stages what only a bundle carries in `src-tauri/target/bundle-stage/<platform>-<arch>/`: the server's production
+  packages from `package-lock.json` (no Electron, builder, ESLint or Tauri CLI; no source maps, type declarations or
+  package docs) and this platform's `tools/jre`, `tools/ctr` and `tools/native` (with electron-builder's filter);
+- hands those folders to `tauri build --config` as extra `bundle.resources`. The fixed resources (`server/`,
+  `shared/`, `web/`, the randomizer jar and its bridge, `LICENSE`, `THIRD_PARTY_NOTICES.md`) are in
+  `src-tauri/tauri.conf.json`; `test/tauri-config.test.mjs` checks them against the electron-builder config.
+
+Output: `src-tauri/target/release/bundle/nsis/Routebound_<version>_x64-setup.exe` (with `--target`:
+`src-tauri/target/<triple>/release/bundle/…`; `dmg/`, `appimage/`, `deb/` on the other systems). The unpacked app
+is `src-tauri/target/release/` (`routebound.exe`, `node.exe` and the resources next to them).
+
+- **Icons:** `src-tauri/icons/` were made with `npx tauri icon build/icon.png` and are RGBA (a macOS build refuses
+  an icon without an alpha channel). Run it again when `build/icon.svg` changes.
+- **Installer (NSIS):** per user, no admin rights. `src-tauri/nsis/hooks.nsh` adds to Tauri's uninstaller: its
+  "Delete the application data" box (unticked by default) also deletes `%APPDATA%\Routebound`, never during an
+  update. The Electron installer's privacy page and the "safe graphics" shortcut have no counterpart.
+- **macOS:** `src-tauri/Info.plist` is merged into the app's Info.plist (the folder-access texts of
+  `build.mac.extendInfo`). Unsigned: right-click › Open, or `xattr -dr com.apple.quarantine Routebound.app`.
+- **Test data:** debug builds (`tauri dev`, `tauri build --debug`) take `ROUTEBOUND_APPDATA_DIR=<folder>` instead of
+  the system's app-data folder – use it for anything that might change data. A release build always uses the real
+  folder, which the Electron app shares.
+- **CI:** [`tauri.yml`](../.github/workflows/tauri.yml) (run by hand) tests and builds the unsigned bundles on
+  Windows x64, macOS arm64 and x64 and Linux x64, and keeps them as the run's artifacts – no signing, no release.
+  It leaves out the fast player and the 3DS part (`SLS_NO_NATIVE`, `SLS_NO_3DS`).
+
+The end-to-end scripts (`scripts/*-e2e.mjs`, `scripts/app-drive.mjs`) start their servers on plain Node, as the
+sidecar does (`scripts/e2e-node.mjs`); only the pages still open in Electron windows.
+
 ## Fast player (DS, GBA, Game Boy)
 
 DS, GBA and Game Boy games play in the fast player when its part is there: a native host

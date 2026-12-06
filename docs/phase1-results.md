@@ -1,0 +1,107 @@
+# Phase 1 results – the Tauri build next to the Electron build
+
+Phase 1 (`docs/superpowers/plans/2026-12-05-routebound-phase1-tauri.md`) put the existing app into a Tauri 2 shell
+that runs the Node server as a sidecar. This page holds the Windows measurements against the Electron build, the
+hand checks the owner still has to run, and the notes for the macOS and Linux tests. The spike's numbers are in
+`docs/phase1-spike.md`; how to build is in `docs/DEVELOPMENT.md` › "Tauri build".
+
+## Windows measurements (2026-12-06)
+
+Windows 11 Pro 26320, NVIDIA RTX 5070 Ti, WebView2 159.0.4402.43; Tauri 2.12.7 (CLI 2.13.0), Rust 1.92, Node.js
+22.23.5 sidecar; Electron 43.7.0. Both builds from the same tree, both **without the fast player and the 3DS part**
+(`SLS_NO_NATIVE=1 SLS_NO_3DS=1` – neither is built on this PC), both with the Windows Java runtime.
+
+| | Tauri (`npm run tauri:build`) | Electron (`npm run dist:win`) | Tauri vs Electron |
+|---|---|---|---|
+| Installer (NSIS) | **88.6 MB** (84.5 MiB) `Routebound_0.1.0_x64-setup.exe` | 169.8 MB (161.9 MiB) `routebound-0.1.0-win-x64-setup.exe` | −48 % |
+| Installed size | **197.2 MB** (188.1 MiB), 1 739 files | 474.7 MB (452.7 MiB), 1 775 files | −58 % |
+| Idle RAM, Working Set (60 s, library screen, all processes) | **570 MB** (567 / 572 / 570); 553 MB without the debug build's 2 console hosts | 738 MB (699 / 790 / 682 / 782) | −23 % (−25 %) |
+| Idle RAM, Private bytes (≈ Task Manager "Memory") | **336 MB** (340 / 333 / 336); 333 MB without the console hosts | 409 MB (408 / 406 / 415 / 408) | −18 % |
+| Cold start to the library screen, first start (new profile) | **1.9 s** median (1.89 / 1.84 / 2.68) | 2.8 s median (2.91 / 1.69 / 2.62 / 2.89) | ≈ −1 s |
+| Start again (same profile) | 1.2 s | 1.7 s | |
+
+Processes at idle: Tauri 11 – `routebound.exe` 39 MB WS, 7 × `msedgewebview2` 445–452 MB, `node` (the server)
+60–67 MB, 2 × `conhost` 17 MB (debug build only); Electron 6 × `Routebound.exe`. The WebView2 runtime itself is part of
+Windows and not counted in the installed size; the bundled Node binary (84 MB) is the largest part of the Tauri app.
+
+### How it was measured
+
+- **Installer:** the file size of each NSIS installer.
+- **Installed size:** neither installer was installed (that would touch the real data folder, which both builds
+  share). Tauri: the NSIS installer unpacked with 7-Zip (`7z x`), summed without `$PLUGINSDIR` (the installer's own
+  plugins) – these are exactly the files the installer writes, without the uninstaller it generates. Electron:
+  `dist/win-unpacked/`, which electron-builder's one-click installer copies as it is (plus its uninstaller).
+- **Idle RAM and cold start:** a PowerShell script (kept out of the repo) started each app, found its window, and
+  sampled a 40 × 23 grid of the window's pixels every ≈ 80 ms for 15 s. Cold start = the time from `Start-Process`
+  until the first sample from which on the window stays the final picture (at most 2 % of the grid differs); every
+  final picture was checked by screenshot to be the library screen with its one game. At 60 s it summed Working Set
+  and Private bytes over the app's whole process tree (children by parent PID, started after their parent), then
+  stopped that tree – nothing else.
+- **Scratch data only:** each run had a new scratch data folder with `config.json` (onboarded, no boot animation, no
+  sounds) and a library folder holding one Game Boy ROM; "start again" reused the first run's folder. Electron:
+  the unpacked app with `--user-data-dir=<scratch>` (the data folder follows it). Tauri: a release build always uses
+  the real `%APPDATA%\Routebound` (`ROUTEBOUND_APPDATA_DIR` is honoured by debug builds only, `src-tauri/src/paths.rs`),
+  so the Tauri runs used **`npm run tauri:build -- --debug --no-bundle`**: the same bundle layout (resources and
+  sidecar next to `target/debug/routebound.exe`, code from the resources, not the checkout), but an unoptimized Rust
+  shell with a console window. Its `routebound.exe` (39 MB WS, 9 MB private) is the only part a release build changes;
+  the release numbers should be the same or a little lower. The newest file in the real `%APPDATA%\Routebound` was
+  unchanged before and after all runs.
+- Single machine, few runs, not averaged beyond the medians above. One Electron run (window not found within 15 s by
+  the script) was discarded and repeated.
+
+### Found on the way: the bundled sidecar did not start on Windows
+
+The first packaged run stopped at "Routebound could not start": Tauri's resource folder on Windows is a verbatim path
+(`\\?\C:\…`) and Node cannot start a script below one (`EISDIR: lstat 'C:'`). `tauri dev` never showed it (the code
+comes from the checkout there). Fixed in `src-tauri/src/paths.rs` (`without_verbatim_prefix`, with tests); after that
+the bundle layout started its own server and showed the library (the runs above).
+
+## Phase 0 checks on the installed Tauri build (Step 6) – owner
+
+Install `src-tauri/target/release/bundle/nsis/Routebound_0.1.0_x64-setup.exe` (or the Windows artifact of
+`tauri.yml`) and tick each. The installed app uses the real data folder `%APPDATA%\Routebound`, the same as the
+Electron build.
+
+- [ ] (owner) Library and ROM import
+- [ ] (owner) Emulator with sound and controller
+- [ ] (owner) Live tracking on a GBA game
+- [ ] (owner) Sync with a second copy (`PORT=7374 SLS_DATA_DIR=<empty dir> npm start` as the other side)
+- [ ] (owner) Randomizer (needs the bundled Java runtime)
+- [ ] (owner) OBS overlay URL
+- [ ] (owner) Settings
+- [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
+      removes `%APPDATA%\Routebound`
+
+Not in this build: the fast player and the 3DS part (see above) – games play in the built-in browser emulator.
+
+## macOS and Linux
+
+Not built on this PC. `.github/workflows/tauri.yml` (run by hand, after a push) builds the macOS arm64 and x64 dmg
+and the Linux AppImage and deb, runs `npm test` and `cargo test` first and keeps the bundles as artifacts. The macOS
+runners never started for this repository before (`ci.yml`); the Mac mini can build instead
+(`npm run tauri:build` there, see CLAUDE.md for the bundle transfer).
+
+Things to check by hand on macOS:
+
+- **Background:** a covered window drops to ≈ 30 fps with 1 Hz timers after ≈ 1 min, hidden it stops
+  (`docs/phase1-spike.md` item 6). Still open, also whether a game playing sound avoids it.
+- **Quit from the Dock, logout or system shutdown** skips the "unsaved progress" question (only the window close and
+  ⌘Q go through the quit gate, `src-tauri/src/lifecycle.rs`).
+- **Webview data folder:** `data_directory` is ignored by WKWebView, so the page's storage (localStorage,
+  IndexedDB) is in WebKit's own place for the app, not in `<data folder>/webview` – moving the data folder doesn't
+  carry it.
+- The bundle id `gg.routebound.app` ends in `.app` (Tauri warns on every build); consider changing it before a release.
+- Unsigned: right-click › Open, or `xattr -dr com.apple.quarantine Routebound.app`.
+- Gatekeeper/folder access: the Downloads / Desktop / Documents texts come from `src-tauri/Info.plist`.
+
+Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host candidates, gamepad).
+
+## Known differences from the Electron build
+
+- "Stop moving your data?" (data folder move): Enter chooses **Stop the move**; in Electron the default is
+  **Keep copying**. The dialog plugin (rfd 0.16) always makes the first button the default (`nDefaultButton: 0`),
+  and swapping the buttons would make Escape stop the move. Left as it is.
+- The NSIS installer has no privacy page and no "Routebound (safe graphics)" shortcut (no place in Tauri's
+  template; see `src-tauri/nsis/hooks.nsh`).
+- The bundle carries `web/emu-test.html`, which electron-builder leaves out (Tauri's resource list has no excludes;
+  a few KB).

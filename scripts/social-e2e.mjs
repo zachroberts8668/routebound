@@ -13,6 +13,7 @@
 //
 // The join step uses the app's real invite-code relay (public MQTT brokers), so it needs internet.
 import { spawn } from 'node:child_process';
+import { electronEnv, serverNode } from './e2e-node.mjs';
 import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -26,7 +27,7 @@ const opt = (n, d = null) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n
 
 if (!process.versions.electron) {
   const electron = (await import('electron')).default;
-  const p = spawn(electron, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit' });
+  const p = spawn(electron, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit', env: electronEnv() });
   p.on('exit', (c) => process.exit(c ?? 1));
 } else {
   const { app } = await import('electron');
@@ -128,7 +129,7 @@ async function main(scratch) {
     mkdirSync(lib, { recursive: true });
     writeFileSync(join(lib, 'Pokemon Emerald.gba'), fakeEmerald());
     writeFileSync(join(dir, 'config.json'), JSON.stringify({ onboarded: true, lang, playerName: name, libraryFolders: [lib], bootAnimation: false, sounds: false, nagOff: true }));
-    const p = spawn(process.execPath, [join(root, 'server', 'index.mjs')], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_ACCOUNTS_URL: fake.base, SLS_ACCOUNTS_DEV_ENT_KEY: fake.ent.publicKey }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(serverNode(), [join(root, 'server', 'index.mjs')], { env: { ...process.env, SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_ACCOUNTS_URL: fake.base, SLS_ACCOUNTS_DEV_ENT_KEY: fake.ent.publicKey }, stdio: ['ignore', 'pipe', 'pipe'] });
     p.stderr.on('data', (d) => process.stderr.write(`[${id}] ${d}`));
     servers.push(p);
     return { id, name, port, dir, base: `http://127.0.0.1:${port}` };

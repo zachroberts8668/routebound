@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "identifier": "gg.routebound.app",
   "build": {
-    "frontendDist": ["../web/engine-stopped.html"]
+    "frontendDist": [
+      "../web/engine-stopped.html"
+    ]
   },
   "app": {
     "withGlobalTauri": false,
@@ -15,17 +17,77 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "icon": ["../build/icon.png", "../build/icon.icns", "../build/icon.ico"],
-    "externalBin": ["binaries/node"],
+    "targets": [
+      "nsis",
+      "dmg",
+      "appimage",
+      "deb"
+    ],
+    "publisher": "Routebound",
+    "copyright": "Routebound",
+    "homepage": "https://github.com/zachroberts8668/routebound",
+    "license": "GPL-3.0-or-later",
+    "category": "Game",
+    "shortDescription": "Pokémon SoulLinks and Nuzlockes with a built-in emulator",
+    "longDescription": "Pokémon SoulLinks for 2–4 players and solo Nuzlockes: built-in emulator, live tracking from game memory, randomizer, real-time sync and OBS overlays.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/node"
+    ],
     "resources": {
       "../server/": "server/",
       "../shared/": "shared/",
       "../web/": "web/",
       "../electron/maintenance.html": "electron/maintenance.html",
       "../electron/texts.mjs": "electron/texts.mjs",
-      "../tools/": "tools/",
-      "../package.json": "package.json"
+      "../tools/upr/PokeRandoZX.jar": "tools/upr/PokeRandoZX.jar",
+      "../tools/upr/UPR-README.txt": "tools/upr/UPR-README.txt",
+      "../tools/upr-bridge/": "tools/upr-bridge/",
+      "../package.json": "package.json",
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "German",
+          "French",
+          "Spanish",
+          "Italian"
+        ],
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "nsis/hooks.nsh"
+      }
+    },
+    "macOS": {
+      "dmg": {
+        "background": "../build/background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 420
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 214
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 214
+        }
+      }
+    },
+    "linux": {
+      "deb": {
+        "section": "games"
+      }
     }
   }
 }

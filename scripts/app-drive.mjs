@@ -19,6 +19,7 @@
 //   GET /emu?js=…                       with e = the player's __emu
 //   GET /quit
 import { spawn } from 'node:child_process';
+import { electronEnv, serverNode } from './e2e-node.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync, constants as fsConstants } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
@@ -32,7 +33,7 @@ const flag = (n) => args.includes(`--${n}`);
 
 if (!process.versions.electron) {
   const electron = (await import('electron')).default;
-  const p = spawn(electron, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit' });
+  const p = spawn(electron, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit', env: electronEnv() });
   p.on('exit', (c) => process.exit(c ?? 1));
 } else {
   const { app } = await import('electron');
@@ -54,8 +55,8 @@ async function main() {
   mkdirSync(lib, { recursive: true });
   copyFileSync(rom, join(lib, basename(rom)), fsConstants.COPYFILE_FICLONE);
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ onboarded: true, lang: 'en', playerName: 'Sam', libraryFolders: [lib], bootAnimation: false, sounds: false, nativeCore: true, nativeEngine: flag('engine') }));
-  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_E2E: '1', ROUTEBOUND_LINK_ICE: 'off' };
-  const server = spawn(process.execPath, [join(root, 'server', 'index.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const env = { ...process.env, SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1', SLS_E2E: '1', ROUTEBOUND_LINK_ICE: 'off' };
+  const server = spawn(serverNode(), [join(root, 'server', 'index.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => process.stderr.write(`[server] ${d}`));
   const base = `http://127.0.0.1:${port}`;
   const quit = () => {

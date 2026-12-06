@@ -50,6 +50,7 @@
 //
 // Never commit ROMs, saves or the screenshots.
 import { spawn } from 'node:child_process';
+import { electronEnv, serverNode } from './e2e-node.mjs';
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,7 +61,7 @@ const opt = (n, d = null) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n
 
 if (!process.versions.electron) {
   const electron = (await import('electron')).default;
-  const p = spawn(electron, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit' });
+  const p = spawn(electron, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit', env: electronEnv() });
   p.on('exit', (c) => process.exit(c ?? 1));
 } else {
   const { app } = await import('electron');
@@ -1041,7 +1042,7 @@ async function main() {
     const romFile = opt(`rom${i + 1}`) || opt('rom');
     copyFileSync(romFile, join(lib, basename(romFile)));
     writeFileSync(join(dir, 'config.json'), JSON.stringify({ onboarded: true, lang: opt('lang', 'en'), playerName: name, libraryFolders: [lib], bootAnimation: false, sounds: false, nativeCore: !(id === 'A' && args.includes('--browser')), nativeEngine: args.includes('--engine'), ...(opt('look') ? { gbLook: opt('look') } : {}) }));
-    const p = spawn(process.execPath, [join(root, 'server', 'index.mjs')], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(serverNode(), [join(root, 'server', 'index.mjs')], { env: { ...process.env, SLS_DATA_DIR: dir, PORT: String(port), NO_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     p.stderr.on('data', (d) => process.stderr.write(`[${id}] ${d}`));
     servers.push(p);
     return { id, name, port, base: `http://127.0.0.1:${port}` };
