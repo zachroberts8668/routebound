@@ -4,7 +4,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['web/vendor/**', 'node_modules/**', 'dist/**', 'tools/**', 'runs/**', 'library/**', 'research/**', '_ref/**'] },
+  { ignores: ['web/vendor/**', 'node_modules/**', 'dist/**', 'tools/**', 'runs/**', 'library/**', 'research/**', '_ref/**', 'src-tauri/target/**', 'src-tauri/gen/**'] }, // (src-tauri/target holds Tauri's copies of server/, web/, …)
   js.configs.recommended,
   {
     files: ['**/*.mjs'],

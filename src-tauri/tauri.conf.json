@@ -4,33 +4,26 @@
   "version": "0.1.0",
   "identifier": "gg.routebound.app",
   "build": {
-    "beforeDevCommand": "node scripts/tauri-dev-server.mjs",
-    "devUrl": "http://127.0.0.1:7373",
-    "frontendDist": "http://127.0.0.1:7373"
+    "frontendDist": ["../web/engine-stopped.html"]
   },
   "app": {
     "withGlobalTauri": false,
-    "windows": [
-      {
-        "label": "main",
-        "title": "Routebound",
-        "url": "http://127.0.0.1:7373",
-        "width": 1280,
-        "height": 800,
-        "minWidth": 960,
-        "minHeight": 600,
-        "center": true,
-        "backgroundColor": "#1b1a1f",
-        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows"
-      }
-    ],
+    "windows": [],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["../build/icon.png", "../build/icon.icns", "../build/icon.ico"]
+    "icon": ["../build/icon.png", "../build/icon.icns", "../build/icon.ico"],
+    "externalBin": ["binaries/node"],
+    "resources": {
+      "../server/": "server/",
+      "../shared/": "shared/",
+      "../web/": "web/",
+      "../tools/": "tools/",
+      "../package.json": "package.json"
+    }
   }
 }

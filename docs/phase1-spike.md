@@ -8,6 +8,10 @@ permissions, no sidecar. `npm run tauri dev` starts the server first (`scripts/t
 `NO_OPEN=1 node server/index.mjs`). The manual CI build is `.github/workflows/tauri-spike.yml` (unsigned debug
 bundles; start the server from a checkout before opening one).
 
+Since Phase 1 Task 3 the shell starts the server itself as a sidecar (`src-tauri/src/sidecar.rs`,
+`server/sidecar.mjs`), so `scripts/tauri-dev-server.mjs` and the port-7373 `devUrl` are gone; the notes below
+describe the spike as it was.
+
 ## Results
 
 Windows: Windows 11 Pro 26320, WebView2 159.0.4402.43, Tauri 2.13.0, NVIDIA RTX 5070 Ti. Checked over the Chrome
@@ -100,7 +104,7 @@ Single run; Electron was not measured on the Mac (not installed there).
 ## Notes for later tasks
 
 - `beforeDevCommand` runs through `cmd /S /C` on Windows: `NO_OPEN=1 node …` fails there, and so does
-  `node -e "…"` (the quotes arrive escaped). Hence the small `scripts/tauri-dev-server.mjs`.
+  `node -e "…"` (the quotes arrive escaped). Hence the small `scripts/tauri-dev-server.mjs` (removed in Task 3).
 - Stopping `npm run tauri dev` from outside (killing the npm process) left both the Tauri window and the
   `node` server running – a first look at Review Focus 3 (no orphan `node`); the sidecar must exit when its stdin
   closes.

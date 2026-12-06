@@ -4,9 +4,8 @@ name: Tauri spike
 # macOS (arm64), Linux (x64) and Windows (x64) and keeps them as Actions artifacts, so the WKWebView and WebKitGTK
 # checks can be run by hand on real machines.
 #
-# The Node server is NOT bundled yet (the sidecar comes in a later task). The spike build only opens a window on
-# http://127.0.0.1:7373, so before starting a downloaded bundle, start the server from a checkout of the same
-# commit:  NO_OPEN=1 npm start   (or  npm start  and close the browser tab). Without it the window stays blank.
+# The shell starts the Node server itself as a sidecar (the Node binary from scripts/fetch-node.mjs). Packaging is
+# not finished (Task 7): the bundle doesn't carry node_modules yet, so a downloaded bundle can't start its server.
 #
 # Unsigned: macOS needs right-click › Open (or `xattr -dr com.apple.quarantine Routebound.app`), Windows SmartScreen
 # needs "More info › Run anyway". Debug builds keep the devtools (right-click › Inspect).
@@ -66,6 +65,8 @@ jobs:
             src-tauri/target
           key: tauri-spike-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci
+      - name: Node.js sidecar binary
+        run: node scripts/fetch-node.mjs
       - name: cargo test
         working-directory: src-tauri
         run: cargo test

@@ -52,3 +52,6 @@ tools/native/
 # Tauri shell (src-tauri/): Cargo build output and the schemas tauri-build generates
 src-tauri/target/
 src-tauri/gen/
+
+# Tauri sidecar: the Node.js binary scripts/fetch-node.mjs downloads
+src-tauri/binaries/
