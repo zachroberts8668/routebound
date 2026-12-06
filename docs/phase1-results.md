@@ -130,3 +130,53 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
   template; see `src-tauri/nsis/hooks.nsh`).
 - The bundle carries `web/emu-test.html`, which electron-builder leaves out (Tauri's resource list has no excludes;
   a few KB).
+
+## Deferred review findings (for the next plan)
+
+Minor findings from the Phase 1 task reviews that were deferred. Some were fixed later in Phase 1: the final review's triage marked those as fixed (CSP, icon alpha, port fallback, placeholder maintenance server, `force_kill /T`, the stacked "Stop?" dialogs, mojibake).
+
+- **Task 1:** webview-probe.mjs header suggests ignored WEBVIEW2 env var; should say add flag to config temporarily.
+- **Task 1:** tauri.conf.json csp null — set in Task 3.
+- **Task 1:** build/icon.png has no alpha → macOS tauri build fails; generate RGBA icons (npx tauri icon) into src-tauri/icons.
+- **Task 2:** falls-back-when-47390-taken test passes vacuously if 47390 already held elsewhere.
+- **Task 2:** port-fallback logic twice in sidecar (listenWithFallback + startServer retry) — unify when Task 6 replaces placeholder.
+- **Task 2:** move/missing ready-line boot token is ignored by placeholder; placeholder skips hostAllowed — Task 6 must wire both.
+- **Task 2:** archive.mjs worker stdout is piped to parent stdout by default — check it never logs, or set stdout:true on the Worker.
+- **Task 3:** PID-reuse window in force_kill fallback (comment overclaims) — hold own process handle or recheck exited + soften comment.
+- **Task 3:** force_kill lacks /T — sidecar's own children (JRE, native hosts) orphaned when fallback fires; needs decision. Unix uses PATH `kill`.
+- **Task 3:** mojibake en dash in sidecar.rs:94 comment.
+- **Task 3:** AppState.data_dir is Some("") in missing mode — use None.
+- **Task 3:** DRY — hard-coded "20 seconds"; repeated parse→window→fail chain in main.rs.
+- **Task 3:** sidecar death while maintenance window open exits silently.
+- **Task 3:** engine-stopped.html uses private __TAURI_INTERNALS__.invoke.
+- **Task 3:** fetch-node mac/linux up-to-date check trusts .sha256 stamp only.
+- **Task 3:** no automated tests for watch/stop lifecycle state machine.
+- **Task 3:** second launch during startup (no window yet) does nothing visible.
+- **Task 4:** dialog titles/filter names English only (Electron uses app language).
+- **Task 4:** core:event:allow-listen lets page listen to any event; sls.on allowlist cosmetic vs direct internals — keep shell emits scoped.
+- **Task 4:** sidecar grant buffer 1 MiB cap silently drops huge grants.
+- **Task 4:** no ordering guarantee between stdin grant and page's next HTTP request.
+- **Task 4:** reveal/open_external sync on main thread — make async.
+- **Task 4:** dialog_title surrogate split → U+FFFD (cosmetic).
+- **Task 5:** menu differences — no shortcut text on emulator/interface-size items; English labels until page sends; no Edit menu on win/linux; Linux menubar hidden (no show-on-Alt).
+- **Task 5:** patch_config read-modify-write races sidecar saveConfig (cross-process).
+- **Task 5:** concurrent overview_open → duplicate-label build error (noisy, harmless).
+- **Task 5:** overview bounds saved as outer pos + inner size (Electron saved outer bounds) — drift if config shared.
+- **Task 5:** element requestFullscreen doesn't fullscreen the window as Electron does.
+- **Task 5:** no tests for run/ask/finish glue and fullscreen/ui-scale debouncing.
+- **Task 5:** windows.rs 732 lines mixes nav guards, overview, ui scale, fullscreen, config IO — split.
+- **Task 5:** full npm test not rerun clean after port-held failure; clippy not run.
+- **Task 5:** own-page check ignores userinfo (tauri://user@localhost/engine-stopped.html allowed; same asset) — add username()=="" check.
+- **Task 6:** "Stop moving your data?" — Enter = Stop (default), Escape = keep copying; compare with Electron.
+- **Task 6:** some new dialog texts English only.
+- **Task 6:** "Stop moving?" default is Stop (Electron: Keep copying, defaultId 1) — rfd limit; check TaskDialog default.
+- **Task 6:** English-only folder-picker title and engine-stopped dialog — sidecar could send words.
+- **Task 6:** no in-flight guard on ask_and_stop → stacked "Stop?" dialogs (maybe related to the one unexplained close-without-dialog).
+- **Task 6:** duplicated send/jsonBody helpers sidecar.mjs vs maintenanceapi.mjs.
+- **Task 6:** createMaintenance treats any non-'move' start as missing — make explicit.
+- **Task 6:** fixed 120 s read timeout in server.rs.
+- **Task 6:** move starts before maintenance window opens (Electron starts after show).
+- **Task 7:** DEVELOPMENT.md:281 says test checks against electron-builder config; it hard-codes list — reword or derive from PKG.build.
+- **Task 7:** CI bundles set SLS_NO_NATIVE/SLS_NO_3DS → mac/linux test artifacts lack fast player + 3DS part.
+- **Task 7:** tauri-build.mjs --target=X form not parsed; run() ignores spawn error; copyTree skips symlinks silently.
+- **Task 7:** paths.rs without_verbatim_prefix uses to_string_lossy (strip on OsStr instead).
