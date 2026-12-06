@@ -22,10 +22,11 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
-**Phase 1 – Tauri shell: Task 1 (spike) DONE, stopped at its gate.** Local commits 8c1791d, 43957a8 and 83dcd04 are **not pushed yet**.
+**Phase 1 – Tauri shell: Task 1 (spike) DONE, stopped at its gate.** Local commits 8c1791d, 43957a8, 83dcd04 and later are **not pushed yet**.
 - Windows (WebView2): emulator engine (SharedArrayBuffer), WebGL, sound with no click and running in the background all ✅. Sound needs `--autoplay-policy=no-user-gesture-required` in `additionalBrowserArgs`. RAM is 632 MB, against Electron's 789 MB.
 - macOS (WKWebView, on the Mac mini): emulator engine, WebGL, sound and the MQTT connection ✅. **Background ❌**: covered, the page drops to ~30 fps with 1 Hz timers after ~60 s; hidden, it runs at 0 fps. `backgroundThrottling: "disabled"` and turning off App Nap did not help. Still to check: whether a game playing sound avoids the slowdown. RAM is 495 MB.
-- Still needs the owner: a real controller, two-player sync (Windows: `npm run tauri dev`, plus a second copy with `PORT=7374 npm start` in a browser), and a ROM on the Mac for the background test with sound.
+- Owner checks on Windows ✅ (2026-12-05): a real Xbox 360 controller works in the emulator, and two-copy SoulLink sync works (catches sync both ways). A second local copy needs its own data folder: `PORT=7374 SLS_DATA_DIR=<empty dir> npm start`.
+- Still needs the owner: a ROM on the Mac for the background test with sound.
 - Known fix for later: `build/icon.png` has no alpha channel, so the macOS Tauri build fails. Generate RGBA icons with `npx tauri icon` into `src-tauri/icons` (Task 3 or Task 7).
 
 **Next step:** the owner decides whether to continue with Phase 1 Task 2 (`server/sidecar.mjs` plus the one-time boot cookie route) and whether to add a task for the macOS background slowdown. Execution style: subagent-driven, using superpowers:subagent-driven-development. The ledger is in the git-ignored folder `.superpowers/sdd/2026-12-05-routebound-phase1-tauri/progress.md`. It is local only; read it on resume if it still exists.
