@@ -15,15 +15,23 @@ DevTools Protocol (`scripts/webview-probe.mjs`) with the browser arguments below
 The game test used `web/emu-test.html?core=gb&threads=1` with a Game Boy ROM the owner has (Pokémon Yellow, mGBA
 core) – no GBA ROM was at hand; the same mGBA core runs GBA.
 
+macOS: macOS 26.3.1, Apple M4 (Mac mini), WebKit 21623.2.7, Tauri 2.13.0, Rust 1.100, unsigned debug `.app`
+(`npx tauri build --debug --bundles app`). WKWebView has no CDP, so a throwaway probe page (not committed) was
+served on 127.0.0.1:7373 with the server's COOP/COEP headers; it ran the checks on load and posted the results and a
+2-second heartbeat (rAF frames, timer ticks, visibility, audio clock) back to its server. Then the real server ran on
+7373 and the app loaded the real UI (WebKit's network process connected, `/api/plus/dev/access` was requested); no
+screenshot (`screencapture` over SSH lacks the Screen Recording permission) and no ROM on the Mac, so nothing
+in the emulator was checked there.
+
 | # | Check | Windows (WebView2) | macOS (WKWebView) | Linux / Steam Deck (WebKitGTK) |
 |---|---|---|---|---|
-| 1 | `crossOriginIsolated`, `SharedArrayBuffer` | ✅ `true`, `function` (server's COOP/COEP headers work unchanged) | not tested | not tested |
-| 2 | WebGL draws | ✅ WebGL 2 via ANGLE/D3D11; the emulator draws into a WebGL canvas (screenshot over CDP shows the title screen) | not tested | not tested |
-| 3 | Gamepad seen | ⚠️ API present (`navigator.getGamepads` is a function); no pad was connected, so a real pad is **not tested** | not tested | not tested |
-| 4 | Audio without a click | ✅ with `--autoplay-policy=no-user-gesture-required`: `AudioContext` and the emulator's OpenAL context are `running`, `userActivation.hasBeenActive === false`. ❌ without it: `suspended`, and the emulator does not advance a single frame | not tested | not tested |
-| 5 | Two-instance sync (Tauri + browser on `PORT=7374`, catch on both) | **not tested** (needs a person). Building blocks ✅: in-page WebRTC loopback data channel delivers a message; the MQTT relay WebSocket opens from the webview under the app's CSP (`test.mosquitto.org` open; `broker.emqx.io` and `broker.hivemq.com` failed from this network in Node too, so not a webview issue) | not tested | not tested |
-| 6 | Keeps running when covered / minimized | ✅ 57 emulator frames/s visible, fully covered by a topmost window, minimized for 4 s and minimized for 6 min (20 535 frames in 360 s); `setInterval` unthrottled; `visibilityState` stays `visible` | not tested | not tested |
-| 7 | WebRTC or MQTT path used | **not tested** (needs the sync of item 5) | not tested | not tested |
+| 1 | `crossOriginIsolated`, `SharedArrayBuffer` | ✅ `true`, `function` (server's COOP/COEP headers work unchanged) | ✅ `true`, `function`, `new SharedArrayBuffer()` works | not tested |
+| 2 | WebGL draws | ✅ WebGL 2 via ANGLE/D3D11; the emulator draws into a WebGL canvas (screenshot over CDP shows the title screen) | ✅ WebGL 2 ("Apple GPU"), red clear + `readPixels` = `[255,0,0,255]`; emulator canvas **not tested** (no ROM on the Mac) | not tested |
+| 3 | Gamepad seen | ⚠️ API present (`navigator.getGamepads` is a function); no pad was connected, so a real pad is **not tested** | ⚠️ API present (`getGamepads` is a function, no pads); real pad **not tested** | not tested |
+| 4 | Audio without a click | ✅ with `--autoplay-policy=no-user-gesture-required`: `AudioContext` and the emulator's OpenAL context are `running`, `userActivation.hasBeenActive === false`. ❌ without it: `suspended`, and the emulator does not advance a single frame | ✅ (probe) no browser switch needed: a new `AudioContext` starts `suspended`, but `resume()` without any click resolves and it runs (`currentTime` advances, 48 kHz), `userActivation.hasBeenActive === false`. Emulator frames **not tested** (no ROM) | not tested |
+| 5 | Two-instance sync (Tauri + browser on `PORT=7374`, catch on both) | **not tested** (needs a person). Building blocks ✅: in-page WebRTC loopback data channel delivers a message; the MQTT relay WebSocket opens from the webview under the app's CSP (`test.mosquitto.org` open; `broker.emqx.io` and `broker.hivemq.com` failed from this network in Node too, so not a webview issue) | **not tested** (needs a person). Building blocks: ⚠️ in-page WebRTC loopback **fails** – WKWebView gathers **no host candidates** (none at all without STUN; with `stun:stun.l.google.com` only `srflx`, and the same-machine pair then fails, no NAT hairpin). The app's sync uses STUN (Cloudflare/Google), so peers on different networks should still connect; peers behind the same NAT may fall back to MQTT. ✅ MQTT WebSocket to `test.mosquitto.org` opens; emqx/hivemq fail from this network in Node too | not tested |
+| 6 | Keeps running when covered / minimized | ✅ 57 emulator frames/s visible, fully covered by a topmost window, minimized for 4 s and minimized for 6 min (20 535 frames in 360 s); `setInterval` unthrottled; `visibilityState` stays `visible` | ❌ **Covered**: `visibilityState` stays `visible`, full speed for ≈ 45–60 s, then `requestAnimationFrame` drops to 30 fps and timers to 1 Hz. **Hidden** (app hidden, ⌘H equivalent): `visibilityState` `hidden`, rAF **0**, timers 1 Hz. `AudioContext` keeps running in both. Neither `backgroundThrottling: "disabled"` nor `NSAppSleepDisabled` changed this. Minimized **not tested** (needs Accessibility permission; expected like hidden) | not tested |
+| 7 | WebRTC or MQTT path used | **not tested** (needs the sync of item 5) | **not tested** (needs the sync of item 5) | not tested |
 
 Owner steps for items 3, 5, 7 on Windows (and all items on macOS / Linux with the CI artifacts):
 
@@ -61,7 +69,8 @@ Chromium honours only one `--disable-features`, so all features go into that one
   `--remote-debugging-port` from the environment never reached the browser process). For CDP checks, add
   `--remote-debugging-port=9222` to `additionalBrowserArgs` temporarily – never commit it.
 
-macOS and Linux have no such arguments. Tauri's `backgroundThrottling` window option works on macOS 14+ only;
+macOS and Linux have no such arguments (item 4 needs none on macOS: `AudioContext.resume()` works without a
+click). Tauri's `backgroundThrottling` window option works on macOS 14+ only;
 record the WKWebView and WebKitGTK behaviour (autoplay, covered window) in the table when the owner runs them.
 
 ## Idle RAM (Windows)
@@ -77,6 +86,17 @@ record the WKWebView and WebKitGTK behaviour (autoplay, covered window) in the t
 Tauri + Node uses about 20 % less working set and 24 % less private memory. The Tauri figure is a debug build with
 a console; a release build mostly saves the console hosts (≈ 27 MB working set). Single runs, not averaged.
 
+## Idle RAM (macOS)
+
+60 s after start, on the start screen (`/`), real server, no game. The WebKit helpers are the XPC processes that
+appeared when the app started (WebKit processes of other apps excluded).
+
+| Build | Processes | RSS (`ps`) | Footprint (`footprint`, ≈ Activity Monitor "Memory") |
+|---|---|---|---|
+| Tauri (debug) + WebKit WebContent, GPU, Networking + Node server | 5 | 495 MB (app 105, WebContent 136, GPU 61, Networking 43, node 151) | 364 MB (app 29, WebContent 91, GPU 107, Networking 21, node 116) |
+
+Single run; Electron was not measured on the Mac (not installed there).
+
 ## Notes for later tasks
 
 - `beforeDevCommand` runs through `cmd /S /C` on Windows: `NO_OPEN=1 node …` fails there, and so does
@@ -84,6 +104,20 @@ a console; a release build mostly saves the console hosts (≈ 27 MB working set
 - Stopping `npm run tauri dev` from outside (killing the npm process) left both the Tauri window and the
   `node` server running – a first look at Review Focus 3 (no orphan `node`); the sidecar must exit when its stdin
   closes.
+- **macOS build fails with the committed icons**: `generate_context!()` panics with `icon …/build/icon.png is not
+  RGBA` – `build/icon.png` is 8-bit RGB (Windows only reads the `.ico`, so it passed there). The spike build on the
+  Mac used RGBA icons from `npx tauri icon build/icon.png` via `--config`; the CI macOS job will fail the same way
+  until `build/icon.png` gets an alpha channel (or the bundle uses generated icons).
+- Tauri warns that the identifier `gg.routebound.app` ends in `.app`, which clashes with the macOS bundle
+  extension; consider changing it before release.
+- **Covered / hidden throttling on macOS (item 6)** needs work before the emulator can be trusted to run in the
+  background there: WebKit throttles the page (rAF 30 fps after ≈ 1 min covered, 0 fps hidden; timers 1 Hz).
+  Tauri's `backgroundThrottling: "disabled"` and `NSAppSleepDisabled` did not help. Candidates: WKWebView's private
+  preferences (hidden-page DOM timer throttling, page-visibility-based process suppression) via the webview handle,
+  or an emulator loop that is not driven by `requestAnimationFrame` (the `AudioContext` keeps running).
+- WKWebView exposes no host ICE candidates (item 5): WebRTC between two instances on one machine or behind the
+  same NAT without hairpinning will not connect directly; the MQTT relay covers it.
+- macOS debug build: ≈ 32 s cold for 216 crates on the M4 (`--bundles app`, 29 MB `.app`), 4 s rebuild.
 - `tauri build --debug --bundles nsis` works locally: `src-tauri/target/debug/bundle/nsis/Routebound_0.1.0_x64-setup.exe`
   (2.45 MB, without Node or server). The macOS and Linux jobs of the workflow have not run yet; CI notes that macOS
   runners never started for this repository before (`.github/workflows/ci.yml`).
