@@ -12,24 +12,45 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 
 - Spec (all phases): `docs/superpowers/specs/2026-12-05-routebound-rebrand-and-tauri-design.md`
 - Phase 0 plan (done): `docs/superpowers/plans/2026-12-05-routebound-phase0-rebrand.md`
-- Phase 1 plan (in progress): `docs/superpowers/plans/2026-12-05-routebound-phase1-tauri.md`
+- Phase 1 plan (all tasks done, waiting at the Task 7 gate): `docs/superpowers/plans/2026-12-05-routebound-phase1-tauri.md`
 - Spike results (Windows and macOS tables, RAM): `docs/phase1-spike.md`
+- Phase 1 results (measurements, owner checklist, known differences from Electron): `docs/phase1-results.md`. How to build the Tauri version: `docs/DEVELOPMENT.md`, "Tauri build".
 - Product and design context: `PRODUCT.md`. The approved "Stamp Rally" design prototype is in `design/run-board/`, and its design contract is in `.impeccable/surfaces/web-index-html.md`.
 
-## Where we are (2026-12-05)
+## Where we are (2026-12-06)
 
 **Phase 0 – rebrand: DONE.** It is pushed to `origin/routebound`.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
-**Phase 1 – Tauri shell: Task 1 (spike) DONE, stopped at its gate.** Local commits 8c1791d, 43957a8, 83dcd04 and later are **not pushed yet**.
-- Windows (WebView2): emulator engine (SharedArrayBuffer), WebGL, sound with no click and running in the background all ✅. Sound needs `--autoplay-policy=no-user-gesture-required` in `additionalBrowserArgs`. RAM is 632 MB, against Electron's 789 MB.
-- macOS (WKWebView, on the Mac mini): emulator engine, WebGL, sound and the MQTT connection ✅. **Background ❌**: covered, the page drops to ~30 fps with 1 Hz timers after ~60 s; hidden, it runs at 0 fps. `backgroundThrottling: "disabled"` and turning off App Nap did not help. Still to check: whether a game playing sound avoids the slowdown. RAM is 495 MB.
-- Owner checks on Windows ✅ (2026-12-05): a real Xbox 360 controller works in the emulator, and two-copy SoulLink sync works (catches sync both ways). A second local copy needs its own data folder: `PORT=7374 SLS_DATA_DIR=<empty dir> npm start`.
-- Still needs the owner: a ROM on the Mac for the background test with sound.
-- Known fix for later: `build/icon.png` has no alpha channel, so the macOS Tauri build fails. Generate RGBA icons with `npx tauri icon` into `src-tauri/icons` (Task 3 or Task 7).
+**Phase 1 – Tauri shell: Tasks 1–7 DONE and reviewed; waiting at the Task 7 gate (owner checks).** All Phase 1 commits since `f165271`, up to and including the final-review fixes, are **local and not pushed yet**.
+- What's built:
+  - The Tauri shell (`src-tauri/`) runs the Node server as a sidecar (`server/sidecar.mjs`), with a one-time boot cookie and a per-launch shell token.
+  - The `window.sls` bridge, window behaviours, the engine-stopped page and the data-folder move. The data-folder code is shared with Electron.
+  - NSIS/dmg/AppImage/deb packaging (`npm run tauri:build`, via `scripts/tauri-build.mjs`) and the e2e scripts on plain Node.
+  - The CI workflow `.github/workflows/tauri.yml` (manual `workflow_dispatch`, never run yet).
+- Electron still works (`npm run app`, the `dist*` scripts). It is removed in a later plan, once all three platforms pass.
+- Windows measurements, Tauri vs Electron:
+  - Installer 88.6 vs 169.8 MB; installed 197 vs 475 MB.
+  - Idle RAM 570 vs 738 MB working set.
+  - Cold start 1.9 vs 2.8 s.
+  - The Tauri RAM and start numbers come from a debug build. Re-measure on the installed release build.
+- Both builds refuse to start while the other is running on port 47390 ("already running"). Never run both on one data folder.
+- Still needs the owner (the Step 6 checklist is in `docs/phase1-results.md`):
+  - Install the Tauri NSIS build and run the hand checks. Among them: WebView2 browser keys and the context menu are off, importing games works with no 403, and the uninstaller leaves the data folder.
+  - Decide on pushing, so CI builds the macOS and Linux versions.
+  - The Mac background test with game sound.
+- Known gaps:
+  - macOS Dock Quit, logout and shutdown skip the unsaved-progress question. tao 0.37.3 sends no ExitRequested for them; the fix needs a newer tao or our own app-delegate hook.
+  - The CI macOS and Linux bundles are built without the native hosts or the 3DS part (`SLS_NO_NATIVE`, `SLS_NO_3DS`).
+  - The "Stop moving?" dialog defaults to Stop, because rfd always makes the first button the default.
+- Incident (2026-12-06): a measurement script that walked processes by parent PID killed an unrelated Taskmgr process through PID reuse. Never pick processes by parent PID alone.
+- Spike findings:
+  - Windows (WebView2): emulator engine (SharedArrayBuffer), WebGL, sound with no click and running in the background all ✅. Sound needs `--autoplay-policy=no-user-gesture-required` in `additionalBrowserArgs`.
+  - macOS (WKWebView, on the Mac mini): emulator engine, WebGL, sound and the MQTT connection ✅. **Background ❌**: covered, the page drops to ~30 fps with 1 Hz timers after ~60 s; hidden, it runs at 0 fps. `backgroundThrottling: "disabled"` and turning off App Nap did not help. Still to check: whether a game playing sound avoids the slowdown.
+  - Owner checks on Windows ✅ (2026-12-05): a real Xbox 360 controller works in the emulator, and two-copy SoulLink sync works (catches sync both ways). A second local copy needs its own data folder: `PORT=7374 SLS_DATA_DIR=<empty dir> npm start`.
 
-**Next step:** the owner decides whether to continue with Phase 1 Task 2 (`server/sidecar.mjs` plus the one-time boot cookie route) and whether to add a task for the macOS background slowdown. Execution style: subagent-driven, using superpowers:subagent-driven-development. The ledger is in the git-ignored folder `.superpowers/sdd/2026-12-05-routebound-phase1-tauri/progress.md`. It is local only; read it on resume if it still exists.
+**Next step:** the owner runs the Step 6 checks and decides on pushing and on CI. After that comes the next plan: remove Electron once all three platforms pass, fix the macOS background slowdown and the Dock quit gap, put a data-folder lock in both shells, and route config patches through the sidecar. Phase 1 used subagent-driven development; its ledger was deleted after the final review, and the git history is the record.
 
 **Later phases:**
 - 0b: Cloudflare TURN relay worker. Needs the owner's Cloudflare login.
@@ -50,4 +71,5 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 
 - `npm test`: the T93 test in `test/sync.test.mjs` is flaky and also fails on souldew's own code.
 - `npm run lint`, `npm run brand:check`, and `cargo test` in `src-tauri/`.
-- Never kill all `node` processes. Stop only the processes you started.
+- Never kill all `node` processes. Stop only the processes you started, by their own PID.
+- If git says "dubious ownership" (the repo folder belongs to Administrators), run `git -c safe.directory=C:/Users/Zachr/dev/pokelink …`, or set `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=C:/Users/Zachr/dev/pokelink` for scripts. Don't change the global config without asking.
