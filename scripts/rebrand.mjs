@@ -16,7 +16,7 @@ const REPO = 'zachroberts8668/routebound';
 
 // (PRODUCT.md, design/ and .impeccable/ are Routebound's own product and design notes: they name souldew on purpose)
 const EXCLUDED_DIRS = ['.git/', 'node_modules/', 'web/vendor/', 'docs/superpowers/', 'design/', '.impeccable/'];
-const EXCLUDED_FILES = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'PRODUCT.md', 'scripts/rebrand.mjs', 'test/rebrand.test.mjs'];
+const EXCLUDED_FILES = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'PRODUCT.md', 'CLAUDE.md', 'scripts/rebrand.mjs', 'test/rebrand.test.mjs'];
 
 /** Paths the codemod never touches and never reports. */
 export function isExcluded(path) {
