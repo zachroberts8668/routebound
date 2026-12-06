@@ -141,7 +141,10 @@ pub enum Nav {
 /// The app window stays on the sidecar's exact origin (electron/main.mjs will-navigate / will-redirect), or the shell's
 /// own engine-stopped page (`own_page`); anything else is refused and handed to the system browser.
 pub fn main_navigation(url: &str, server_url: &str, own_page: &str) -> Nav {
-    let own = matches!((parse(url), parse(own_page)), (Some(a), Some(b)) if a.origin().is_tuple() && a.origin() == b.origin() && a.path() == b.path());
+    // scheme, host, port and path compared one by one: `tauri://localhost/…` (macOS / Linux) has an opaque origin,
+    // which never equals itself
+    let own = matches!((parse(url), parse(own_page)), (Some(a), Some(b))
+        if a.scheme() == b.scheme() && a.host_str().is_some() && a.host_str() == b.host_str() && a.port() == b.port() && a.path() == b.path());
     if same_origin(url, server_url) || own {
         Nav::Allow
     } else {
@@ -688,6 +691,12 @@ mod tests {
         assert_eq!(main_navigation("http://127.0.0.1:47390/__boot?t=abc", APP, own), Nav::Allow);
         assert_eq!(main_navigation("http://127.0.0.1:47390/#/settings", APP, own), Nav::Allow);
         assert_eq!(main_navigation(own, APP, own), Nav::Allow);
+        // macOS / Linux: the app assets' own scheme (an opaque origin for the url crate)
+        let mac = "tauri://localhost/engine-stopped.html";
+        assert_eq!(main_navigation(mac, APP, mac), Nav::Allow);
+        for other in ["tauri://localhost/other.html", "tauri://evil/engine-stopped.html", "http://tauri.localhost/engine-stopped.html"] {
+            assert_eq!(main_navigation(other, APP, mac), Nav::External, "{other}");
+        }
         for other in [
             "http://127.0.0.1:47391/",
             "http://127.0.0.1:8080/evil",
