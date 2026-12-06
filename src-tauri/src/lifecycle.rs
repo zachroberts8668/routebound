@@ -15,8 +15,9 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, Me
 
 use crate::{sidecar, windows};
 
-/// How long a quitting app waits for the page's `quit_ready` after it sent `quitting`.
-pub const QUIT_READY_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a quitting app waits for the page's `quit_ready` after it sent `quitting` (electron/main.mjs
+/// LAST_MOMENT_MS: the page itself takes up to 3 s for the state and 5 s for its uploads).
+pub const QUIT_READY_TIMEOUT: Duration = Duration::from_secs(9);
 
 /// The texts of the "unsaved progress" question, in the UI language (sls.setUnsaved).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -430,8 +431,9 @@ mod tests {
         let mut g = QuitGate::default();
         g.set_playing(true);
         assert_eq!(g.request(t0), Step::SendQuitting);
-        assert_eq!(QUIT_READY_TIMEOUT, Duration::from_secs(5));
-        assert_eq!(g.poll(t0 + Duration::from_millis(4999)), Step::Wait);
+        assert_eq!(QUIT_READY_TIMEOUT, Duration::from_secs(9));
+        assert_eq!(g.poll(t0 + Duration::from_secs(5)), Step::Wait);
+        assert_eq!(g.poll(t0 + Duration::from_millis(8999)), Step::Wait);
         assert_eq!(g.poll(t0 + QUIT_READY_TIMEOUT), Step::Close);
         // once quitting is final, another close goes straight through
         assert_eq!(g.request(t0), Step::Close);
