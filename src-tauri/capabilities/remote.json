@@ -21,6 +21,13 @@
     "allow-update-restart",
     "allow-update-show",
     "allow-set-menu-labels",
-    "allow-set-titlebar-colors"
+    "allow-set-titlebar-colors",
+    "allow-overview-open",
+    "allow-overview-close",
+    "allow-overview-state",
+    "allow-ui-scale",
+    "allow-set-unsaved",
+    "allow-set-playing",
+    "allow-quit-ready"
   ]
 }

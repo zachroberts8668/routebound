@@ -199,3 +199,32 @@ test('window.sls cannot be replaced or changed by the page', () => {
   const { sls } = tauriSls();
   assert.ok(Object.isFrozen(sls) && Object.isFrozen(sls.update) && Object.isFrozen(sls.dataFolder) && Object.isFrozen(sls.overview));
 });
+
+// ---- the run overview window: src-tauri/bridge/overview.js as electron/overview-preload.cjs ----------------------------
+
+const OVERVIEW_PRELOAD = readFileSync(join(ROOT, 'electron', 'overview-preload.cjs'), 'utf8');
+const OVERVIEW = readFileSync(join(ROOT, 'src-tauri', 'bridge', 'overview.js'), 'utf8');
+
+function electronOverviewSls(platform) {
+  const exposed = {};
+  const electron = { contextBridge: { exposeInMainWorld: (k, v) => { exposed[k] = v; } } };
+  vm.runInNewContext(OVERVIEW_PRELOAD, { require: (m) => (m === 'electron' ? electron : null), process: { platform } });
+  return exposed.sls;
+}
+
+function tauriOverviewSls(os, { iframe = false } = {}) {
+  const window = {};
+  window.top = iframe ? {} : window;
+  vm.runInNewContext(OVERVIEW.split(OS_PLACEHOLDER).join(os), { window });
+  return window.sls;
+}
+
+test('the overview window gets the same window.sls as the Electron overview preload – and no commands', () => {
+  for (const [os, platform] of [['windows', 'win32'], ['macos', 'darwin'], ['linux', 'linux']]) {
+    const t = tauriOverviewSls(os);
+    assert.deepEqual({ ...t }, { ...electronOverviewSls(platform) }, os);
+    assert.ok(Object.isFrozen(t));
+    assert.ok(Object.values(t).every((v) => typeof v !== 'function'), 'no methods');
+  }
+  assert.equal(tauriOverviewSls('windows', { iframe: true }), undefined, 'not in iframes');
+});

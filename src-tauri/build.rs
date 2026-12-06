@@ -16,6 +16,13 @@ const COMMANDS: &[&str] = &[
     "update_show",
     "set_menu_labels",
     "set_titlebar_colors",
+    "overview_open",
+    "overview_close",
+    "overview_state",
+    "ui_scale",
+    "set_unsaved",
+    "set_playing",
+    "quit_ready",
 ];
 
 fn main() {

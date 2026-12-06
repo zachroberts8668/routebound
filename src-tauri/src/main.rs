@@ -6,12 +6,15 @@
 
 mod commands;
 mod guards;
+mod lifecycle;
+mod menu;
 mod paths;
 mod sidecar;
+mod windows;
 
 use sidecar::{AppState, Lifecycle, StartMode};
-use tauri::webview::Color;
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::webview::{Color, PermissionResponse};
+use tauri::{AppHandle, Manager, RunEvent, Theme, Url, WebviewUrl, WebviewWindowBuilder, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 /// WebView2 browser arguments (docs/phase1-spike.md › "WebView2 browser arguments"): wry's default features again
@@ -35,6 +38,18 @@ fn main() {
         // only its Rust API (commands.rs): no link-click script in the page, and the page gets none of its commands
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .manage(AppState::default())
+        .manage(lifecycle::LifeState::default())
+        .manage(windows::WindowState::default())
+        .manage(menu::MenuState::default())
+        // Webview permissions: every request is denied (camera, microphone, notifications, geolocation, MIDI, …). The
+        // two the app uses (electron/guards.mjs APP_PERMISSIONS) are no permission requests in the system webviews:
+        // fullscreen and writing to the clipboard work without one.
+        .on_permission_request(|_, kind| {
+            eprintln!("webview permission denied: {kind}");
+            PermissionResponse::Deny
+        })
+        .on_window_event(windows::on_window_event)
+        .on_menu_event(menu::on_event)
         .invoke_handler(tauri::generate_handler![
             commands::pick_files,
             commands::reveal,
@@ -50,8 +65,16 @@ fn main() {
             commands::update_show,
             commands::set_menu_labels,
             commands::set_titlebar_colors,
+            commands::overview_open,
+            commands::overview_close,
+            commands::overview_state,
+            commands::ui_scale,
+            commands::set_unsaved,
+            commands::set_playing,
+            commands::quit_ready,
         ])
         .setup(|app| {
+            menu::install(app.handle())?;
             sidecar::start(app.handle(), on_sidecar);
             Ok(())
         })
@@ -59,6 +82,7 @@ fn main() {
         .expect("error while building Routebound");
     app.run(|app, event| {
         if let RunEvent::Exit = event {
+            lifecycle::release(app);
             sidecar::stop(app);
         }
     });
@@ -70,7 +94,7 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
             // the boot route sets the renderer cookie once, then redirects to /
             let result = Url::parse(&format!("{url}/__boot?t={boot}"))
                 .map_err(|e| e.to_string())
-                .and_then(|u| window(app, "main", WebviewUrl::External(u), data_dir.join("webview"), Some(sls_script())).map_err(|e| e.to_string()));
+                .and_then(|u| windows::open_main(app, &url, u, data_dir.join("webview"), sls_script()).map_err(|e| e.to_string()));
             if let Err(e) = result {
                 fail(app, format!("Routebound could not open its window: {e}"));
             }
@@ -82,7 +106,14 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
             let result = Url::parse(&url)
                 .map_err(|e| e.to_string())
                 .and_then(|u| dir.map_err(|e| e.to_string()).map(|d| (u, d)))
-                .and_then(|(u, d)| window(app, "maintenance", WebviewUrl::External(u), d, None).map_err(|e| e.to_string()));
+                .and_then(|(u, d)| {
+                    window_builder(app, "maintenance", WebviewUrl::External(u), d)
+                        .inner_size(1280.0, 800.0)
+                        .min_inner_size(960.0, 600.0)
+                        .center()
+                        .build()
+                        .map_err(|e| e.to_string())
+                });
             if let Err(e) = result {
                 fail(app, format!("Routebound could not open its window: {e}"));
             }
@@ -90,7 +121,7 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
         Lifecycle::Failed(message) => fail(app, message),
         Lifecycle::Stopped => {
             if let Some(main) = app.get_webview_window("main") {
-                let page = format!("{}{ENGINE_STOPPED}", app_asset_origin());
+                let page = own_page();
                 if let Err(e) = Url::parse(&page).map_err(|e| e.to_string()).and_then(|u| main.navigate(u).map_err(|e| e.to_string())) {
                     eprintln!("could not show {ENGINE_STOPPED}: {e}");
                 }
@@ -107,28 +138,24 @@ fn sls_script() -> String {
     include_str!("../bridge/sls.js").replace("__ROUTEBOUND_OS__", std::env::consts::OS)
 }
 
-/// A Routebound window. Webview storage lives in `data_directory` (ruling P1-4: `<data folder>/webview`).
-/// `init_script` runs in the main frame of every page it loads, before the page's own scripts.
-fn window(
-    app: &AppHandle,
-    label: &str,
-    url: WebviewUrl,
-    data_directory: std::path::PathBuf,
-    init_script: Option<String>,
-) -> tauri::Result<WebviewWindow> {
-    let mut builder = WebviewWindowBuilder::new(app, label, url)
+/// A Routebound window, not built yet: the title, the dark theme and background, and its webview storage in
+/// `data_directory` (ruling P1-4: `<data folder>/webview`). Windows that share one storage folder must also share
+/// the browser arguments (WebView2 runs them in one browser process): every window gets the same.
+pub fn window_builder<'a>(app: &'a AppHandle, label: &str, url: WebviewUrl, data_directory: std::path::PathBuf) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
+    let builder = WebviewWindowBuilder::new(app, label, url)
         .title("Routebound")
-        .inner_size(1280.0, 800.0)
-        .min_inner_size(960.0, 600.0)
-        .center()
+        // nativeTheme.themeSource = 'dark' in electron/main.mjs: a dark title bar and dark native controls
+        .theme(Some(Theme::Dark))
         .background_color(Color(0x1b, 0x1a, 0x1f, 0xff))
         .data_directory(data_directory);
-    if let Some(script) = init_script {
-        builder = builder.initialization_script(script);
-    }
     #[cfg(windows)]
     let builder = builder.additional_browser_args(BROWSER_ARGS);
-    builder.build()
+    builder
+}
+
+/// The shell's own engine-stopped page (an app asset): the one place window `main` may show besides the app.
+pub fn own_page() -> String {
+    format!("{}{ENGINE_STOPPED}", app_asset_origin())
 }
 
 /// Where Tauri serves the embedded app assets.

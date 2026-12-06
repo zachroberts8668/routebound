@@ -2,8 +2,7 @@
 // of the Electron shell (electron/main.mjs, electron/updater.mjs). Allowed for the app's own origin only
 // (capabilities/remote.json); `relaunch` also for the engine-stopped page (capabilities/default.json).
 //
-// Window behaviours (overview window, UI scale, keep awake, unsaved quit, the menu) come with Task 5, the data folder
-// with Task 6: sls.js already calls those commands, which answer "not found" until then.
+// The data folder comes with Task 6: sls.js already calls its commands, which answer "not found" until then.
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -13,6 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::guards;
 use crate::sidecar::{self, AppState};
+use crate::{lifecycle, menu, windows};
 
 /// The longest dialog title the page may set (as electron/main.mjs).
 const TITLE_MAX: usize = 200;
@@ -97,7 +97,14 @@ pub fn reveal(app: AppHandle, path: Option<Value>) {
 /// Opens an https link in the system browser (guards.rs); anything else is ignored.
 #[tauri::command]
 pub fn open_external(app: AppHandle, url: Option<Value>) {
-    if let Some(safe) = guards::safe_external_url(url.as_ref().and_then(Value::as_str)) {
+    if let Some(url) = url.as_ref().and_then(Value::as_str) {
+        open_safe(&app, url);
+    }
+}
+
+/// electron/main.mjs openExternalSafe: `url` in the system browser if it is an https link (guards.rs).
+pub fn open_safe(app: &AppHandle, url: &str) {
+    if let Some(safe) = guards::safe_external_url(Some(url)) {
         if let Err(e) = app.opener().open_url(safe, None::<&str>) {
             eprintln!("open_external failed: {e}");
         }
@@ -138,22 +145,25 @@ fn webview_name() -> &'static str {
     }
 }
 
-/// The graphics backend: the system webview decides; `webview` names it with its version.
+/// The graphics backend. The system webview draws the app, so the Chromium backend switch of the Electron shell
+/// (shared/gpu.mjs) changes nothing here. `backend` is therefore the one saved in config.json – what Settings
+/// (web/views/settings/about.mjs) compares with the saved choice, so it shows no "restart needed" note that a restart
+/// would not resolve; `webview` names the webview with its version.
 #[tauri::command]
-pub fn gpu_info() -> Value {
+pub fn gpu_info(app: AppHandle) -> Value {
     let webview = match tauri::webview_version() {
         Ok(v) => format!("{} {v}", webview_name()),
         Err(_) => webview_name().to_string(),
     };
-    json!({ "backend": "webview", "webview": webview })
+    let backend = windows::valid_backend(windows::read_config(&app).get("gpuBackend"), platform());
+    json!({ "backend": backend, "safe": false, "webview": webview })
 }
 
-/// Restarts the whole app, sidecar included (Settings' "Restart now", the engine-stopped page's Restart button).
-/// Async: off the main thread, so the up to 3 s a running sidecar gets to exit don't freeze the window.
+/// Quits and starts again, sidecar included (Settings' "Restart now", the engine-stopped page's Restart button) – as a
+/// quit: unsaved progress asks first, a running game's last moment is saved (lifecycle.rs).
 #[tauri::command]
-pub async fn relaunch(app: AppHandle) {
-    sidecar::stop(&app);
-    app.request_restart();
+pub fn relaunch(app: AppHandle) {
+    lifecycle::relaunch(&app);
 }
 
 /// The updater's state when no update feed is configured – what electron/updater.mjs answers then: updates are off.
@@ -205,10 +215,51 @@ pub fn update_show() -> Option<()> {
     None
 }
 
-/// The menu bar's labels in the UI language. TODO(Task 5): the native menu uses them.
+/// The menu bar's labels in the UI language: { settings, file, addGames, … } (menu.rs).
 #[tauri::command]
-pub fn set_menu_labels(labels: Option<Value>) {
-    let _ = labels;
+pub fn set_menu_labels(app: AppHandle, labels: Option<Value>) {
+    menu::set_labels(&app, labels.as_ref());
+}
+
+/// The run overview window (windows.rs): open it or bring it forward – false while there is no app to show.
+/// Async: a window built in a synchronous command deadlocks on Windows (WebView2 waits for the main thread).
+#[tauri::command]
+pub async fn overview_open(app: AppHandle) -> bool {
+    windows::overview_open(&app)
+}
+
+#[tauri::command]
+pub fn overview_close(app: AppHandle) {
+    windows::overview_close(&app);
+}
+
+#[tauri::command]
+pub fn overview_state(app: AppHandle) -> bool {
+    windows::overview_state(&app)
+}
+
+/// The interface size: `v` to show from now on, none to just ask. Answers { chosen, applied, fit, display, win }.
+#[tauri::command]
+pub fn ui_scale(app: AppHandle, v: Option<Value>) -> Value {
+    windows::ui_scale(&app, v)
+}
+
+/// Progress since the last in-game save: { title, text, keep, quit } or null – closing asks first.
+#[tauri::command]
+pub fn set_unsaved(app: AppHandle, info: Option<Value>) {
+    lifecycle::set_unsaved(&app, info.as_ref());
+}
+
+/// A game runs: the display stays awake, and quitting saves its last moment first.
+#[tauri::command]
+pub fn set_playing(app: AppHandle, on: Option<bool>) {
+    lifecycle::set_playing(&app, on.unwrap_or(false));
+}
+
+/// The running game's last moment is saved: the quit goes on.
+#[tauri::command]
+pub fn quit_ready(app: AppHandle) {
+    lifecycle::quit_ready(&app);
 }
 
 /// Windows' title bar button colours: nothing to do while the window has native decorations.
