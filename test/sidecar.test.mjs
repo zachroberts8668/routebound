@@ -83,7 +83,8 @@ test('boot route sets the cookie once through the real server', async () => {
 
 test('falls back when 47390 is taken', async () => {
   const dir = tmp();
-  const blocker = createServer();
+  // (it reads what comes in – and so sees the probe hang up, server/lib/portprobe.mjs – but never answers)
+  const blocker = createServer((socket) => socket.resume());
   const free = await new Promise((res) => blocker.listen(47390, '127.0.0.1', () => res(true))).catch(() => false);
   // if something else already holds 47390 that is just as good for this test
   const r = run(opts(dir));
@@ -245,6 +246,94 @@ test('a grant line on stdin approves what was picked in the native dialog', asyn
     assert.equal((await add(j.url, other)).status, 403, 'only what was picked');
   } finally {
     await stop(r);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- Routebound already on the fixed port (the Electron build on the same data folder) ------------------------------
+
+/** An HTTP server on a free port answering every request with `answer(req, res)`; resolves with { port, close }. */
+async function httpOn(answer) {
+  const { createServer: createHttp } = await import('node:http');
+  const server = createHttp(answer);
+  await new Promise((res) => server.listen(0, '127.0.0.1', res));
+  return { port: server.address().port, close: () => new Promise((res) => { server.closeAllConnections?.(); server.close(res); }) };
+}
+const optsOn = (appData, port) => JSON.stringify({ appData, toolsDir: join(appData, 'tools'), userDirs: [], port, packaged: false });
+
+test('Routebound already on the port: the start fails with "already running"', async () => {
+  const dir = tmp();
+  // answers as Routebound's open stream API does (server/lib/streamapi.mjs GET /api/v1/legendaries)
+  const fake = await httpOn((req, res) => {
+    res.writeHead(req.url === '/api/v1/legendaries' ? 200 : 404, { 'content-type': 'application/json' });
+    res.end(req.url === '/api/v1/legendaries' ? '{"legendary":[144,145],"mythical":[151]}' : '{}');
+  });
+  const r = run(optsOn(dir, fake.port));
+  try {
+    assert.equal(await r.exited, 1);
+    const l = r.stdout().trimEnd();
+    assert.match(l, /^ROUTEBOUND_FAILED \{/);
+    assert.match(JSON.parse(l.slice('ROUTEBOUND_FAILED '.length)).message, /Routebound is already running/);
+  } finally {
+    r.child.kill();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a foreign program on the port: the random-port fallback, silently', async () => {
+  const dir = tmp();
+  const foreign = await httpOn((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end('<h1>someone else</h1>');
+  });
+  // and one that accepts the connection but never answers (the probe gives up after its timeout)
+  const mute = createServer((socket) => socket.resume());
+  await new Promise((res) => mute.listen(0, '127.0.0.1', res));
+  const runs = [];
+  try {
+    for (const port of [foreign.port, mute.address().port]) {
+      const r = run(optsOn(join(dir, String(port)), port));
+      runs.push(r);
+      const l = await r.line;
+      assert.match(l, /^ROUTEBOUND_READY \{/, `port ${port}: ${l}`);
+      assert.notEqual(new URL(ready(l).url).port, String(port));
+    }
+  } finally {
+    for (const r of runs) await stop(r);
+    await foreign.close();
+    await new Promise((res) => mute.close(res));
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the probe recognises a real sidecar, normal and maintenance mode, and nothing else', async () => {
+  const { routeboundAt } = await import('../server/lib/portprobe.mjs');
+  const { writePointer } = await import('../server/lib/datamove.mjs');
+  const dir = tmp();
+  const normal = run(optsOn(join(dir, 'a'), 0));
+  mkdirSync(join(dir, 'b'));
+  writePointer(join(dir, 'b'), { dir: join(dir, 'gone') });
+  const missing = run(optsOn(join(dir, 'b'), 0));
+  const other = await httpOn((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end('{"ok":true}');
+  });
+  try {
+    const n = ready(await normal.line);
+    const m = ready(await missing.line);
+    assert.equal(m.mode, 'missing');
+    assert.equal(await routeboundAt(Number(new URL(n.url).port)), true, 'the app server');
+    assert.equal(await routeboundAt(Number(new URL(m.url).port)), true, 'the maintenance server');
+    assert.equal(await routeboundAt(other.port), false, 'another JSON server');
+    // a second sidecar on the first one's port: already running
+    const second = run(optsOn(join(dir, 'a'), Number(new URL(n.url).port)));
+    assert.equal(await second.exited, 1);
+    assert.match(second.stdout(), /Routebound is already running/);
+  } finally {
+    await stop(normal);
+    await stop(missing);
+    await other.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });

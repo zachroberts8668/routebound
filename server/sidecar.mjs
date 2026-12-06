@@ -14,6 +14,7 @@ import { startMode } from './lib/datamove.mjs';
 import { createMaintenanceApi, createDataFolder } from './lib/maintenanceapi.mjs';
 import { createBoot } from './lib/boot.mjs';
 import { hostAllowed, apiRequestError, hasRendererCookie, sameSecret } from './lib/guard.mjs';
+import { routeboundAt, ALREADY_RUNNING } from './lib/portprobe.mjs';
 
 // stdout carries exactly one line (the ready or failed line): anything the server logs through console.log / info /
 // debug (e.g. server/lib/upgrade.mjs on a version upgrade) goes to stderr instead
@@ -29,14 +30,16 @@ function fail(e) {
 }
 
 /**
- * `listen(port)` on the fixed port; if it is taken, on a random one (the same rule as electron/main.mjs). For the
- * maintenance server and the app server alike.
+ * `listen(port)` on the fixed port; if it is taken, on a random one (the same rule as electron/main.mjs) – unless it is
+ * Routebound itself that holds it (the Electron build, sharing this data folder): then the start fails with "already
+ * running" (server/lib/portprobe.mjs). For the maintenance server and the app server alike.
  */
 async function withPortFallback(port, listen) {
   try {
     return await listen(port);
   } catch (e) {
     if (e.code !== 'EADDRINUSE') throw e;
+    if (await routeboundAt(port)) throw new Error(ALREADY_RUNNING);
     return listen(0);
   }
 }

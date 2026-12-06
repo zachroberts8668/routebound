@@ -10,6 +10,7 @@ import { appImageFromEnv, appImageRelaunch, autoCheckOn } from './update-core.mj
 import { applyInstallerChoices } from './installerchoices.mjs';
 import { writeFileAtomic } from '../server/lib/fsutil.mjs';
 import { RENDERER_COOKIE } from '../server/lib/guard.mjs';
+import { routeboundAt, ALREADY_RUNNING } from '../server/lib/portprobe.mjs';
 import { randomBytes } from 'node:crypto';
 import { grantPicked } from '../server/lib/grants.mjs';
 import { chromiumSwitches, startDecision, crashDecision, gpuInfoSummary, safeGraphicsRequested, withoutSafeGraphics } from '../shared/gpu.mjs';
@@ -176,8 +177,10 @@ async function boot() {
   // (development only: ROUTEBOUND_PORT runs a second copy beside the installed app without taking its port – and with it
   // the origin its page storage belongs to)
   const port = (!app.isPackaged && Number(process.env.ROUTEBOUND_PORT)) || 47390;
-  const started = await startServer({ port, ...accountHelpers }).catch((e) => {
+  const started = await startServer({ port, ...accountHelpers }).catch(async (e) => {
     if (e.code !== 'EADDRINUSE') throw e;
+    // Routebound itself on the port (the Tauri build, on this same data folder): don't run beside it
+    if (await routeboundAt(port)) throw Object.assign(new Error(ALREADY_RUNNING), { plain: true });
     return startServer({ port: 0, ...accountHelpers });
   });
   serverUrl = started.url;
@@ -839,7 +842,7 @@ app.whenReady().then(async () => {
   } catch (e) {
     gpuStartOk(); // not the graphics backend's fault – it doesn't count as a failed start
     const t = mainTexts();
-    dialog.showErrorBox(t('app.startFailed', 'Routebound couldn’t start'), String(e?.stack || e));
+    dialog.showErrorBox(t('app.startFailed', 'Routebound couldn’t start'), String(e?.plain ? e.message : e?.stack || e));
     app.quit();
   }
 });
