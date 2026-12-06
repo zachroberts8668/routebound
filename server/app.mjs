@@ -52,6 +52,7 @@ import { pageHeaders } from './lib/csp.mjs';
 import { gpuBackends, validBackend, fallbackNotice } from '../shared/gpu.mjs';
 import { validUiScale } from '../shared/uiscale.mjs';
 import { hostAllowed, apiRequestError, privateRequestError, rendererSecretError } from './lib/guard.mjs';
+import { createBoot } from './lib/boot.mjs';
 import { acceptStream, refuse } from './lib/wsstream.mjs';
 import { overlaySnapshot, TEST_SPECIES, currentRunId } from '../shared/overlay.mjs';
 import { startPokelinkBridge, pokelinkPlayers, POKELINK_PORT } from './lib/pokelink.mjs';
@@ -514,7 +515,7 @@ export function errorBody(e) {
  * keychain a password prompt): right after listen, or – deferAccount – when the caller calls loadAccount() (the
  * desktop app: once its window is open). An account route that comes earlier starts it itself.
  */
-export function startServer({ port = 7373, host = '127.0.0.1', background = true, secureStore = null, openExternal = null, focus = () => {}, packaged = isPackagedBuild(), rendererSecret = null, deferAccount = false, discord = false } = {}) {
+export function startServer({ port = 7373, host = '127.0.0.1', background = true, secureStore = null, openExternal = null, focus = () => {}, packaged = isPackagedBuild(), rendererSecret = null, deferAccount = false, discord = false, bootToken = null } = {}) {
   // An installed app never takes the account service, a dev pack or a dev key from the environment (only development
   // and tests do) – otherwise a changed environment could send the tokens elsewhere or make the app trust another key.
   const env = packaged ? withoutDevSwitches(process.env) : process.env;
@@ -2398,8 +2399,11 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   }
 
   // ---- request handling ------------------------------------------------------------
+  // the Tauri shell's one-time cookie route (server/lib/boot.mjs) – exists only when the sidecar passes a bootToken
+  const boot = bootToken && rendererSecret ? createBoot({ secret: rendererSecret, token: bootToken }) : null;
   const server = createServer(async (req, res) => {
     if (!hostAllowed(req.headers.host)) return send(res, 403, 'Forbidden host');
+    if (boot?.handle(req, res)) return;
     let url;
     let path;
     try {
