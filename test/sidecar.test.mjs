@@ -47,6 +47,8 @@ test('prints one ready line', async () => {
     assert.ok(j.boot && j.boot.length >= 16);
     assert.equal(j.mode, 'normal');
     assert.equal(j.dataDir, join(dir, 'Routebound'));
+    await new Promise((res) => setTimeout(res, 500)); // anything else the server prints would show up by now
+    assert.equal(r.stdout().trimEnd().split('\n').length, 1, `stdout: ${r.stdout()}`);
   } finally {
     await stop(r);
     rmSync(dir, { recursive: true, force: true });

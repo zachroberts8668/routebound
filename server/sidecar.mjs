@@ -9,10 +9,16 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startMode } from './lib/datamove.mjs';
 
+// stdout carries exactly one line (the ready or failed line): anything the server logs through console.log / info /
+// debug (e.g. server/lib/upgrade.mjs on a version upgrade) goes to stderr instead
+for (const k of ['log', 'info', 'debug']) console[k] = console.error;
+const out = (line) => process.stdout.write(`${line}
+`);
+
 const FIXED_PORT = 47390; // a stable page origin keeps localStorage / EmulatorJS' IndexedDB across restarts
 
 function fail(e) {
-  console.log(`ROUTEBOUND_FAILED ${JSON.stringify({ message: String(e?.message || e) })}`);
+  out(`ROUTEBOUND_FAILED ${JSON.stringify({ message: String(e?.message || e) })}`);
   process.exit(1);
 }
 
@@ -69,7 +75,7 @@ try {
     console.warn('data folder pointer unreadable:', e.message);
   }
   const boot = randomBytes(24).toString('base64url');
-  const ready = (url, mode, dataDir) => console.log(`ROUTEBOUND_READY ${JSON.stringify({ url, boot, mode, dataDir })}`);
+  const ready = (url, mode, dataDir) => out(`ROUTEBOUND_READY ${JSON.stringify({ url, boot, mode, dataDir })}`);
 
   if (start.mode !== 'normal') {
     // Maintenance (a pending data move, or a data folder that isn't there): the real maintenance API is Task 6.
