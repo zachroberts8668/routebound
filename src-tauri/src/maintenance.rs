@@ -28,6 +28,24 @@ pub struct MaintenanceState {
     last: Mutex<Value>,
     /// The start is over: an `exit` was acted on, or the sidecar stopped.
     over: AtomicBool,
+    /// "Stop moving your data?" is up: closing or quitting again opens no second one.
+    asking: AtomicBool,
+}
+
+/// Holds an in-flight flag while it lives: `begin` takes it unless it is held already, dropping the guard frees it.
+struct InFlight<'a>(&'a AtomicBool);
+
+impl<'a> InFlight<'a> {
+    fn begin(flag: &'a AtomicBool) -> Option<InFlight<'a>> {
+        // (`then`, not `then_some`: an InFlight built and dropped for nothing would free a flag held elsewhere)
+        (!flag.swap(true, Ordering::SeqCst)).then(|| InFlight(flag))
+    }
+}
+
+impl Drop for InFlight<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 /// What the shell does about a state.
@@ -76,7 +94,9 @@ fn heard(app: &AppHandle, state: &Value) {
         }
         eprintln!("[maintenance] done: {exit:?}");
         match exit {
-            Exit::Relaunch => lifecycle::relaunch(app),
+            Exit::Relaunch => {
+                lifecycle::relaunch(app);
+            }
             Exit::Quit => lifecycle::request_quit(app),
         }
     }
@@ -143,6 +163,7 @@ fn open_window(app: &AppHandle, url: &str, boot: &str, title: &str) -> Result<()
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .build()
         .map_err(|e| e.to_string())?;
+    crate::lock_down_webview(&win);
     // (no menu bar, as electron/maintenance.mjs)
     #[cfg(not(target_os = "macos"))]
     if let Err(e) = win.hide_menu() {
@@ -178,7 +199,10 @@ pub async fn action(app: &AppHandle, name: &str) -> Result<Value, String> {
 pub fn ask_and_stop(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let last = app.state::<MaintenanceState>().last.lock().unwrap().clone();
+        let ms = app.state::<MaintenanceState>();
+        // (already asking: the dialog that is up answers this close too)
+        let Some(_asking) = InFlight::begin(&ms.asking) else { return };
+        let last = ms.last.lock().unwrap().clone();
         if !ask_stop(&app, &last).await || !active(&app) {
             return;
         }
@@ -287,6 +311,17 @@ finished and every copy has been checked. Restart Routebound to go on.",
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_stop_question_at_a_time() {
+        let flag = AtomicBool::new(false);
+        let first = InFlight::begin(&flag).expect("the first one asks");
+        assert!(InFlight::begin(&flag).is_none(), "no second dialog while one is up");
+        assert!(InFlight::begin(&flag).is_none());
+        drop(first);
+        assert!(InFlight::begin(&flag).is_some(), "answered: the next close asks again");
+        assert!(!flag.load(Ordering::SeqCst), "and that guard freed it again");
+    }
 
     #[test]
     fn exit_and_progress_from_the_state() {

@@ -302,6 +302,8 @@ pub fn hook_webview_keys(main: &tauri::WebviewWindow) {
             let down = |k: ::windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
             let mods = Mods { ctrl: down(VK_CONTROL), shift: down(VK_SHIFT), alt: down(VK_MENU), win: down(VK_LWIN) || down(VK_RWIN) };
             let Some(id) = key_item(vk, mods) else { return Ok(()) };
+            // (release: no dev items – and WebView2's own browser keys are off there (main.rs lock_down_webview), so
+            // Ctrl+R / Ctrl+Shift+I reach the page as plain keys and reload nothing)
             if id.starts_with("dev:") && !tauri::is_dev() {
                 return Ok(());
             }

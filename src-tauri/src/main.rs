@@ -89,11 +89,22 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while building Routebound");
-    app.run(|app, event| {
-        if let RunEvent::Exit = event {
+    app.run(|app, event| match event {
+        // an exit the quit flow didn't decide (the last window gone, an exit from elsewhere): through the gate instead,
+        // as the window's close button and Quit – the unsaved-progress question and the game's last moment. Once
+        // quitting is final, finish() exits or restarts and that goes through. (macOS: the Dock's Quit, logging out and
+        // shutting down don't come here with tao 0.37 – it has no applicationShouldTerminate; docs/phase1-results.md.)
+        RunEvent::ExitRequested { api, .. } => {
+            if lifecycle::exit_needs_gate(lifecycle::finishing(app)) {
+                api.prevent_exit();
+                lifecycle::request_quit(app);
+            }
+        }
+        RunEvent::Exit => {
             lifecycle::release(app);
             sidecar::stop(app);
         }
+        _ => {}
     });
 }
 
@@ -148,6 +159,41 @@ pub fn window_builder<'a>(app: &'a AppHandle, label: &str, url: WebviewUrl, data
     builder
 }
 
+/// Release builds on Windows: WebView2's own browser keys (Ctrl+R / F5 reload, Alt+Left back, Ctrl+P print, Ctrl+F
+/// find, …) and its default context menu (Refresh, Save as, Print, Inspect) are off, as in the packaged Electron app –
+/// a reload or a step back would throw away the running game past the unsaved-progress question. The app's own
+/// shortcuts still work: WebView2 raises AcceleratorKeyPressed for every accelerator key whether its browser keys are
+/// on or not (menu.rs hook_webview_keys), and the page still gets its keys. Development builds keep both (devtools,
+/// reload). Every Routebound window calls this once it is built.
+pub fn lock_down_webview(window: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        if tauri::is_dev() {
+            return;
+        }
+        let result = window.with_webview(|webview| {
+            use ::windows::core::Interface;
+            use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
+            let set = || -> ::windows::core::Result<()> {
+                unsafe {
+                    let settings: ICoreWebView2Settings3 = webview.controller().CoreWebView2()?.Settings()?.cast()?;
+                    settings.SetAreBrowserAcceleratorKeysEnabled(false)?;
+                    settings.SetAreDefaultContextMenusEnabled(false)?;
+                }
+                Ok(())
+            };
+            if let Err(e) = set() {
+                eprintln!("could not turn off the webview's browser keys and context menu: {e}");
+            }
+        });
+        if let Err(e) = result {
+            eprintln!("could not turn off the webview's browser keys and context menu: {e}");
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
 /// The shell's own engine-stopped page (an app asset): the one place window `main` may show besides the app.
 pub fn own_page() -> String {
     format!("{}{ENGINE_STOPPED}", app_asset_origin())
@@ -170,7 +216,7 @@ fn fail(app: &AppHandle, message: String) {
         .message(message)
         .title("Routebound could not start")
         .kind(MessageDialogKind::Error)
-        .show(move |_| handle.exit(1));
+        .show(move |_| lifecycle::exit_now(&handle, 1));
 }
 
 /// Brings the running window to the front (a second launch).

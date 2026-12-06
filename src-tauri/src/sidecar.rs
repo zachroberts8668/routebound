@@ -93,7 +93,7 @@ pub fn stop(app: &AppHandle) {
     let child = state.child.lock().unwrap().take();
     let Some(child) = child else { return };
     let pid = child.pid();
-    // CommandChild can't close stdin on its own: dropping it does (it doesn't kill â€“ kill_on_drop is off). The
+    // CommandChild can't close stdin on its own: dropping it does (it doesn't kill – kill_on_drop is off). The
     // plugin's wait thread keeps the process handle open, so the pid can't be reused until the exit is seen.
     drop(child);
     let started = Instant::now();
@@ -122,7 +122,8 @@ fn force_kill(pid: u32) {
     let mut cmd = {
         use std::os::windows::process::CommandExt;
         let mut c = std::process::Command::new("taskkill");
-        c.args(["/F", "/PID", &pid.to_string()]).creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        // /T: its children too (the JRE, a native host) – none is left behind
+        c.args(["/F", "/T", "/PID", &pid.to_string()]).creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         c
     };
     #[cfg(not(windows))]

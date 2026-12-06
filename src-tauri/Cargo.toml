@@ -6,7 +6,7 @@ authors = ["Routebound"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/zachroberts8668/routebound"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.90"
 default-run = "routebound"
 
 [build-dependencies]

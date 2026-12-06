@@ -73,12 +73,14 @@ pub struct QuitGate {
     playing: bool,
     /// The player answered "quit" (electron/main.mjs `closeOk`).
     close_ok: bool,
+    /// The quit going on is a relaunch (sls.relaunch): start again once it is final.
+    relaunching: bool,
     phase: Phase,
 }
 
 impl Default for QuitGate {
     fn default() -> Self {
-        QuitGate { unsaved: None, playing: false, close_ok: false, phase: Phase::Idle }
+        QuitGate { unsaved: None, playing: false, close_ok: false, relaunching: false, phase: Phase::Idle }
     }
 }
 
@@ -118,6 +120,22 @@ impl QuitGate {
         }
     }
 
+    /// sls.relaunch: a quit (as `request`) that starts the app again once it is final. Only a quit this call really
+    /// starts or carries on counts: while another quit is already asking or waiting (`Wait`) it changes nothing – that
+    /// quit stays what it was – and "keep playing" (`answer(false)`) calls the relaunch off with the quit.
+    pub fn request_relaunch(&mut self, now: Instant) -> Step {
+        let step = self.request(now);
+        if step != Step::Wait {
+            self.relaunching = true;
+        }
+        step
+    }
+
+    /// Is the quit going on a relaunch?
+    pub fn relaunching(&self) -> bool {
+        self.relaunching
+    }
+
     /// electron/main.mjs lastMomentFirst: with a game running, `quitting` first; else close.
     fn last_moment(&mut self, now: Instant) -> Step {
         if self.playing {
@@ -136,6 +154,7 @@ impl QuitGate {
         }
         self.phase = Phase::Idle;
         if !quit {
+            self.relaunching = false;
             return Step::Cancelled;
         }
         self.close_ok = true;
@@ -201,8 +220,6 @@ pub struct LifeState {
     /// The keep-awake guard. Created and dropped on the main thread only: on Windows it is the thread's execution
     /// state (SetThreadExecutionState), which belongs to the thread that set it.
     awake: Mutex<KeepAwake<keepawake::KeepAwake>>,
-    /// The quit is a relaunch (sls.relaunch): start again once it is final.
-    relaunching: AtomicBool,
     /// Quitting is final: the windows may close.
     finishing: AtomicBool,
     /// The relaunch is for a new data folder (data_folder_apply): a quit called off puts the pointer back.
@@ -276,16 +293,52 @@ pub fn request_quit(app: &AppHandle) {
 /// sls.relaunch(): quit as usual – the unsaved-progress question may still keep the game open – and start again once
 /// quitting is final (electron/main.mjs handle('relaunch')). The engine-stopped page's Restart goes the same way: its
 /// page reported nothing, so it quits at once.
-pub fn relaunch(app: &AppHandle) {
-    app.state::<LifeState>().relaunching.store(true, Ordering::SeqCst);
-    request_quit(app);
+///
+/// Returns false when it changed nothing: another quit was already asking or waiting, and goes on as it was.
+pub fn relaunch(app: &AppHandle) -> bool {
+    if maintenance::active(app) {
+        // "stop the move?" – a stopped move ends in a relaunch of its own (maintenance.rs heard → Exit::Relaunch)
+        maintenance::ask_and_stop(app);
+        return true;
+    }
+    let step = app.state::<LifeState>().gate.lock().unwrap().request_relaunch(Instant::now());
+    let took = step != Step::Wait;
+    run(app, step);
+    took
 }
 
 /// data_folder_apply: the pointer names the new data folder – start again (as relaunch). If that quit is called off,
 /// the sidecar puts the pointer back (electron/main.mjs 'sls-quit-cancelled').
 pub fn relaunch_for_data_folder(app: &AppHandle) {
-    app.state::<LifeState>().pointer_scheduled.store(true, Ordering::SeqCst);
-    relaunch(app);
+    let state = app.state::<LifeState>();
+    let scheduled_before = state.pointer_scheduled.swap(true, Ordering::SeqCst);
+    // another quit was under way (it isn't a relaunch for this pointer): the pointer goes back now
+    if !relaunch(app) && !scheduled_before && state.pointer_scheduled.swap(false, Ordering::SeqCst) {
+        unapply_pointer(app);
+    }
+}
+
+/// The data folder pointer back to what it was (the relaunch for the new folder is off).
+fn unapply_pointer(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = server::post(&app, "/__shell/data-folder/unapply", serde_json::json!({})).await {
+            eprintln!("[quit] could not put the data folder pointer back: {e}");
+        }
+    });
+}
+
+/// What `RunEvent::ExitRequested` does: an exit the quit flow didn't decide (the last window gone, an exit from outside
+/// the gate) is stopped and goes through the gate (`request_quit`) instead; once quitting is final (`finish`, which
+/// then calls exit / restart itself) it goes through. True: prevent it and ask the gate.
+pub fn exit_needs_gate(finishing: bool) -> bool {
+    !finishing
+}
+
+/// Exits at once with `code`, past the gate (a start that failed: nothing to save yet).
+pub fn exit_now(app: &AppHandle, code: i32) {
+    app.state::<LifeState>().finishing.store(true, Ordering::SeqCst);
+    app.exit(code);
 }
 
 /// sls.quitReady(): the game's last moment is saved.
@@ -313,15 +366,9 @@ fn run(app: &AppHandle, step: Step) {
         Step::Wait => {}
         Step::Close => finish(app),
         Step::Cancelled => {
-            let state = app.state::<LifeState>();
-            state.relaunching.store(false, Ordering::SeqCst);
-            if state.pointer_scheduled.swap(false, Ordering::SeqCst) {
-                let app = app.clone();
-                tauri::async_runtime::spawn(async move {
-                    if let Err(e) = server::post(&app, "/__shell/data-folder/unapply", serde_json::json!({})).await {
-                        eprintln!("[quit] could not put the data folder pointer back: {e}");
-                    }
-                });
+            // (the gate called the relaunch off with the quit)
+            if app.state::<LifeState>().pointer_scheduled.swap(false, Ordering::SeqCst) {
+                unapply_pointer(app);
             }
         }
         Step::Ask(u) => ask(app, u),
@@ -370,7 +417,7 @@ fn finish(app: &AppHandle) {
     for w in app.webview_windows().values() {
         let _ = w.hide();
     }
-    let relaunching = state.relaunching.load(Ordering::SeqCst);
+    let relaunching = state.gate.lock().unwrap().relaunching();
     let app = app.clone();
     std::thread::spawn(move || {
         sidecar::stop(&app);
@@ -471,6 +518,54 @@ mod tests {
         assert_eq!(g.poll(t0 + QUIT_READY_TIMEOUT), Step::Close);
         // once quitting is final, another close goes straight through
         assert_eq!(g.request(t0), Step::Close);
+    }
+
+    #[test]
+    fn relaunch_only_when_its_quit_goes_through() {
+        let t0 = Instant::now();
+        // nothing to ask: a relaunch at once
+        let mut g = QuitGate::default();
+        assert_eq!(g.request_relaunch(t0), Step::Close);
+        assert!(g.relaunching());
+        // unsaved progress, "keep playing": the relaunch is off, and a later plain quit only quits
+        let mut k = QuitGate::default();
+        k.set_unsaved(Some(question()));
+        assert!(matches!(k.request_relaunch(t0), Step::Ask(_)));
+        assert!(k.relaunching(), "still a relaunch while the question is up");
+        assert_eq!(k.answer(false, t0), Step::Cancelled);
+        assert!(!k.relaunching());
+        k.set_unsaved(None);
+        assert_eq!(k.request(t0), Step::Close);
+        assert!(!k.relaunching(), "a normal quit later doesn't relaunch");
+        // "quit anyway": relaunched
+        let mut q = QuitGate::default();
+        q.set_unsaved(Some(question()));
+        assert!(matches!(q.request_relaunch(t0), Step::Ask(_)));
+        assert_eq!(q.answer(true, t0), Step::Close);
+        assert!(q.relaunching());
+        // a relaunch while a plain quit is already asking (Wait) changes nothing: that quit stays a plain quit …
+        let mut w = QuitGate::default();
+        w.set_unsaved(Some(question()));
+        assert!(matches!(w.request(t0), Step::Ask(_)));
+        assert_eq!(w.request_relaunch(t0), Step::Wait);
+        assert!(!w.relaunching());
+        assert_eq!(w.answer(true, t0), Step::Close);
+        assert!(!w.relaunching());
+        // … and the same while the last moment is being saved
+        let mut s = QuitGate::default();
+        s.set_playing(true);
+        assert_eq!(s.request(t0), Step::SendQuitting);
+        assert_eq!(s.request_relaunch(t0), Step::Wait);
+        assert_eq!(s.quit_ready(), Step::Close);
+        assert!(!s.relaunching());
+    }
+
+    #[test]
+    fn exit_requested_goes_through_the_gate_until_quitting_is_final() {
+        // the last window gone, an exit from outside the gate: stopped, and the gate asked
+        assert!(exit_needs_gate(false));
+        // finish() itself exits / restarts once quitting is final: never stopped again (no loop)
+        assert!(!exit_needs_gate(true));
     }
 
     #[test]

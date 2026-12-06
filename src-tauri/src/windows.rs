@@ -254,6 +254,7 @@ pub fn open_main(app: &AppHandle, server_url: &str, boot: Url, data_dir: PathBuf
     if let Err(e) = main.hide_menu() {
         eprintln!("could not hide the menu bar: {e}");
     }
+    crate::lock_down_webview(&main);
     #[cfg(windows)]
     crate::menu::hook_webview_keys(&main);
     apply_ui_scale(app);
@@ -489,6 +490,7 @@ pub fn overview_open(app: &AppHandle) -> bool {
     }
     match builder.build() {
         Ok(o) => {
+            crate::lock_down_webview(&o);
             // (Windows / Linux: the app menu's shortcuts belong to the app window)
             #[cfg(not(target_os = "macos"))]
             let _ = o.remove_menu();
@@ -552,19 +554,37 @@ pub fn read_config(app: &AppHandle) -> serde_json::Map<String, Value> {
 /// Sets one key of config.json (written to a temporary file first, then renamed over it).
 fn patch_config(app: &AppHandle, key: &str, value: Value) {
     let Some(path) = config_path(app) else { return };
-    let mut config = read_config(app);
+    if let Err(e) = patch_config_file(&path, key, value) {
+        eprintln!("config.json not patched: {e}");
+    }
+}
+
+/// Sets `key` in the config file at `path`, keeping every other key. Writes only when the file is missing (a new
+/// file with just that key) or holds a JSON object: any other read error (a sharing violation while the sidecar
+/// renames its own write over it, an antivirus lock, …), unparsable text or a non-object leaves the file alone – a
+/// failed read must never wipe the owner's config.
+fn patch_config_file(path: &std::path::Path, key: &str, value: Value) -> Result<(), String> {
+    let mut config = match std::fs::read_to_string(path) {
+        Ok(text) => match serde_json::from_str::<Value>(&text) {
+            Ok(Value::Object(m)) => m,
+            Ok(_) => return Err("it holds no JSON object; left as it is".into()),
+            Err(e) => return Err(format!("it could not be parsed ({e}); left as it is")),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
+        Err(e) => return Err(format!("it could not be read ({e}); left as it is")),
+    };
     config.insert(key.to_string(), value);
     let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
     let result = serde_json::to_string_pretty(&Value::Object(config))
         .map_err(std::io::Error::other)
         .and_then(|text| std::fs::write(&tmp, text))
-        .and_then(|_| std::fs::rename(&tmp, &path));
+        .and_then(|_| std::fs::rename(&tmp, path));
     if let Err(e) = result {
         let _ = std::fs::remove_file(&tmp);
-        eprintln!("writing config.json failed: {e}");
+        return Err(format!("writing it failed: {e}"));
     }
+    Ok(())
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -744,5 +764,50 @@ mod tests {
         assert_eq!(valid_backend(Some(&json!("vulkan")), "darwin"), "auto");
         assert_eq!(valid_backend(Some(&json!(3)), "win32"), "auto");
         assert_eq!(valid_backend(None, "win32"), "auto");
+    }
+
+    /// A fresh scratch folder for one config test.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("routebound-config-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn patch_config_keeps_the_other_keys_or_starts_a_missing_file() {
+        let dir = scratch("ok");
+        let path = dir.join("config.json");
+        // missing: a new file with just that key
+        patch_config_file(&path, "overviewBounds", json!({ "x": 1 })).unwrap();
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(v, json!({ "overviewBounds": { "x": 1 } }));
+        // an object: the key set, everything else kept
+        std::fs::write(&path, r#"{"lang":"de","uiScale":1.25,"overviewBounds":{"x":0}}"#).unwrap();
+        patch_config_file(&path, "overviewBounds", json!({ "x": 2 })).unwrap();
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(v, json!({ "lang": "de", "uiScale": 1.25, "overviewBounds": { "x": 2 } }));
+        // no temporary file left behind
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn patch_config_never_overwrites_what_it_could_not_read() {
+        let dir = scratch("bad");
+        let path = dir.join("config.json");
+        // unparsable (e.g. caught half-written) or not an object: left exactly as it is
+        for text in [r#"{"lang":"de","#, "[1,2]", "null", ""] {
+            std::fs::write(&path, text).unwrap();
+            assert!(patch_config_file(&path, "overviewBounds", json!({ "x": 1 })).is_err(), "{text:?}");
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        }
+        // a read error other than "not found" (here: the path is a folder): nothing written
+        let folder = dir.join("folder.json");
+        std::fs::create_dir(&folder).unwrap();
+        assert!(patch_config_file(&folder, "overviewBounds", json!({ "x": 1 })).is_err());
+        assert!(folder.is_dir());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no temporary file left behind");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
