@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,6 +135,38 @@ test('move mode answers 503 from the placeholder', async () => {
     const res = await fetch(`${j.url}/anything`);
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { error: 'maintenance not available yet' });
+  } finally {
+    await stop(r);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a grant line on stdin approves what was picked in the native dialog', async () => {
+  // the Tauri shell passes on the dialog's result (src-tauri/src/sidecar.rs grant): ROUTEBOUND_GRANT {paths, folder}
+  const dir = tmp();
+  const picked = join(dir, 'Picked ROMs');
+  const other = join(dir, 'Not picked');
+  mkdirSync(picked);
+  mkdirSync(other);
+  const r = run(opts(join(dir, 'appdata')));
+  const add = (url, folder) => fetch(`${url}/api/library/folders`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-soullink': '1' }, body: JSON.stringify({ add: folder }),
+  });
+  try {
+    const j = ready(await r.line);
+    assert.equal((await add(j.url, picked)).status, 403, 'not picked yet');
+    r.child.stdin.write('not a grant line\n');
+    r.child.stdin.write('ROUTEBOUND_GRANT {broken\n');
+    r.child.stdin.write(`ROUTEBOUND_GRANT ${JSON.stringify({ paths: [picked], folder: true })}\n`);
+    let res;
+    for (let i = 0; i < 50; i++) { // (stdin and HTTP are separate channels)
+      res = await add(j.url, picked);
+      if (res.status !== 403) break;
+      await new Promise((ok) => setTimeout(ok, 20));
+    }
+    assert.equal(res.status, 200);
+    assert.ok((await res.json()).libraryFolders.some((f) => f.endsWith('Picked ROMs')));
+    assert.equal((await add(j.url, other)).status, 403, 'only what was picked');
   } finally {
     await stop(r);
     rmSync(dir, { recursive: true, force: true });

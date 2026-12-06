@@ -4,6 +4,8 @@
 // No extra console window behind the app in release builds on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod commands;
+mod guards;
 mod paths;
 mod sidecar;
 
@@ -30,8 +32,25 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus(app)))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
+        // only its Rust API (commands.rs): no link-click script in the page, and the page gets none of its commands
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![relaunch])
+        .invoke_handler(tauri::generate_handler![
+            commands::pick_files,
+            commands::reveal,
+            commands::open_external,
+            commands::app_info,
+            commands::gpu_info,
+            commands::relaunch,
+            commands::update_state,
+            commands::update_check,
+            commands::update_install,
+            commands::update_cancel,
+            commands::update_restart,
+            commands::update_show,
+            commands::set_menu_labels,
+            commands::set_titlebar_colors,
+        ])
         .setup(|app| {
             sidecar::start(app.handle(), on_sidecar);
             Ok(())
@@ -51,7 +70,7 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
             // the boot route sets the renderer cookie once, then redirects to /
             let result = Url::parse(&format!("{url}/__boot?t={boot}"))
                 .map_err(|e| e.to_string())
-                .and_then(|u| window(app, "main", WebviewUrl::External(u), data_dir.join("webview")).map_err(|e| e.to_string()));
+                .and_then(|u| window(app, "main", WebviewUrl::External(u), data_dir.join("webview"), Some(sls_script())).map_err(|e| e.to_string()));
             if let Err(e) = result {
                 fail(app, format!("Routebound could not open its window: {e}"));
             }
@@ -63,7 +82,7 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
             let result = Url::parse(&url)
                 .map_err(|e| e.to_string())
                 .and_then(|u| dir.map_err(|e| e.to_string()).map(|d| (u, d)))
-                .and_then(|(u, d)| window(app, "maintenance", WebviewUrl::External(u), d).map_err(|e| e.to_string()));
+                .and_then(|(u, d)| window(app, "maintenance", WebviewUrl::External(u), d, None).map_err(|e| e.to_string()));
             if let Err(e) = result {
                 fail(app, format!("Routebound could not open its window: {e}"));
             }
@@ -83,15 +102,30 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
     }
 }
 
+/// window.sls for window `main` (bridge/sls.js), with this build's OS filled in.
+fn sls_script() -> String {
+    include_str!("../bridge/sls.js").replace("__ROUTEBOUND_OS__", std::env::consts::OS)
+}
+
 /// A Routebound window. Webview storage lives in `data_directory` (ruling P1-4: `<data folder>/webview`).
-fn window(app: &AppHandle, label: &str, url: WebviewUrl, data_directory: std::path::PathBuf) -> tauri::Result<WebviewWindow> {
-    let builder = WebviewWindowBuilder::new(app, label, url)
+/// `init_script` runs in the main frame of every page it loads, before the page's own scripts.
+fn window(
+    app: &AppHandle,
+    label: &str,
+    url: WebviewUrl,
+    data_directory: std::path::PathBuf,
+    init_script: Option<String>,
+) -> tauri::Result<WebviewWindow> {
+    let mut builder = WebviewWindowBuilder::new(app, label, url)
         .title("Routebound")
         .inner_size(1280.0, 800.0)
         .min_inner_size(960.0, 600.0)
         .center()
         .background_color(Color(0x1b, 0x1a, 0x1f, 0xff))
         .data_directory(data_directory);
+    if let Some(script) = init_script {
+        builder = builder.initialization_script(script);
+    }
     #[cfg(windows)]
     let builder = builder.additional_browser_args(BROWSER_ARGS);
     builder.build()
@@ -124,11 +158,4 @@ fn focus(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
-}
-
-/// Restarts the whole app, sidecar included (the Restart button on the engine-stopped page).
-#[tauri::command]
-fn relaunch(app: AppHandle) {
-    sidecar::stop(&app);
-    app.request_restart();
 }

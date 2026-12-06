@@ -56,6 +56,32 @@ function exitWhenStdinCloses(goOffline) {
   process.stdin.resume();
 }
 
+/**
+ * Lines the shell writes to stdin. `ROUTEBOUND_GRANT {paths, folder}`: what the player picked in the native open dialog
+ * (src-tauri/src/commands.rs pick_files), registered as electron/main.mjs does (server/lib/grants.mjs) – only the shell
+ * holds this pipe, the page never can. Anything else is ignored.
+ */
+function readShellLines(grantPicked) {
+  let buf = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line.startsWith('ROUTEBOUND_GRANT ')) continue;
+      try {
+        const { paths, folder } = JSON.parse(line.slice('ROUTEBOUND_GRANT '.length));
+        grantPicked(paths, { folder: folder === true });
+      } catch (e) {
+        console.warn('bad grant line from the shell:', e.message);
+      }
+    }
+    if (buf.length > 1 << 20) buf = ''; // (no line is ever that long)
+  });
+}
+
 try {
   let opts;
   try {
@@ -104,6 +130,9 @@ try {
     });
     ready(`http://127.0.0.1:${started.port}`, 'normal', start.dir);
     started.loadAccount(); // in the background, as in the desktop app
+    // the same module instance the server's library checks (server/lib/library.mjs approvedImportPath / approvedFolder)
+    const { grantPicked } = await import('./lib/grants.mjs');
+    readShellLines(grantPicked);
     exitWhenStdinCloses(started.goOffline);
   }
 } catch (e) {

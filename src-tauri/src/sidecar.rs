@@ -103,6 +103,17 @@ pub fn stop(app: &AppHandle) {
     }
 }
 
+/// Tells the sidecar what the player picked in the native open dialog (server/lib/grants.mjs grantPicked): one
+/// `ROUTEBOUND_GRANT {paths, folder}` line on its stdin, which only the shell can write to – never the page.
+pub fn grant(app: &AppHandle, paths: &[String], folder: bool) {
+    let line = format!("ROUTEBOUND_GRANT {}\n", serde_json::json!({ "paths": paths, "folder": folder }));
+    if let Some(child) = app.state::<AppState>().child.lock().unwrap().as_mut() {
+        if let Err(e) = child.write(line.as_bytes()) {
+            eprintln!("[sidecar] could not pass on the picked paths: {e}");
+        }
+    }
+}
+
 /// The fallback when the sidecar doesn't exit by itself.
 fn force_kill(pid: u32) {
     #[cfg(windows)]

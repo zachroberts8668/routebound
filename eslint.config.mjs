@@ -26,6 +26,8 @@ export default [
   { files: ['server/**/*.mjs', 'electron/**/*.mjs', 'scripts/**/*.mjs', 'test/**/*.mjs', 'eslint.config.mjs'], languageOptions: { globals: globals.node } },
   // the preload script (CommonJS, sandboxed: require + a limited process object)
   { files: ['electron/**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
+  // the Tauri shell's window.sls: an initialization script, plain ES2019 (src-tauri/bridge/sls.js)
+  { files: ['src-tauri/bridge/**/*.js'], languageOptions: { sourceType: 'script', ecmaVersion: 2019, globals: globals.browser } },
   // file and player names are cleaned of control characters on purpose (/[\u0000-\u001f]/)
   { files: ['server/**/*.mjs'], rules: { 'no-control-regex': 'off' } },
   { files: ['shared/**/*.mjs'], languageOptions: { globals: { ...globals.browser, ...globals.node } } },

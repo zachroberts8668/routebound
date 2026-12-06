@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "remote",
+  "description": "window.sls (bridge/sls.js) for the web UI, served by the sidecar on http://127.0.0.1:<port> in window main: its commands (src/commands.rs) and listening to the shell's events. Nothing else, no other window, no other origin.",
+  "windows": ["main"],
+  "local": false,
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-pick-files",
+    "allow-reveal",
+    "allow-open-external",
+    "allow-app-info",
+    "allow-gpu-info",
+    "allow-relaunch",
+    "allow-update-state",
+    "allow-update-check",
+    "allow-update-install",
+    "allow-update-cancel",
+    "allow-update-restart",
+    "allow-update-show",
+    "allow-set-menu-labels",
+    "allow-set-titlebar-colors"
+  ]
+}

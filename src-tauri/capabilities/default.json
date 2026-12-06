@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Phase 1 spike: the main window gets no permissions (the web UI talks only to its own Node server over HTTP).",
+  "description": "The app's own assets in window main – only web/engine-stopped.html, whose Restart button calls relaunch. The web UI (the sidecar's origin) gets its commands from remote.json.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": ["allow-relaunch"]
 }
