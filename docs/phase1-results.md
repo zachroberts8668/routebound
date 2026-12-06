@@ -69,6 +69,18 @@ Electron build.
 - [ ] (owner) Randomizer (needs the bundled Java runtime)
 - [ ] (owner) OBS overlay URL
 - [ ] (owner) Settings
+- [ ] (owner) Add games › "Add files" and "Use a folder" import without a 403 (the shell passes the native dialog's
+      picks to the sidecar, `ROUTEBOUND_GRANT` in `src-tauri/src/sidecar.rs`; never run by hand yet)
+- [ ] (owner) The emulator's fullscreen button fills the screen (the page asks for element fullscreen; the Electron
+      build turned that into window fullscreen – check what WebView2 does, and that Esc and F11 leave it)
+- [ ] (owner) In the installed build: Ctrl+R, F5, Alt+Left, Ctrl+P and Ctrl+F do nothing, and right-click in the app
+      shows no Refresh / Save as / Print menu (WebView2's browser keys and context menu are off in release builds,
+      `src-tauri/src/main.rs` lock_down_webview); the app's own keys (Ctrl+1–5, Ctrl+O, Ctrl+, , F11) still work, and
+      copy / paste in text fields too
+- [ ] (owner) Never run the Electron and Tauri builds at the same time (they share the data folder). Check: with the
+      Electron build open, start the Tauri build – it says "Routebound is already running" and quits; and the other
+      way round (the Electron build says the same). Another program on port 47390 instead still starts on a random
+      port without a message
 - [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
       removes `%APPDATA%\Routebound`
 
@@ -86,7 +98,16 @@ Things to check by hand on macOS:
 - **Background:** a covered window drops to ≈ 30 fps with 1 Hz timers after ≈ 1 min, hidden it stops
   (`docs/phase1-spike.md` item 6). Still open, also whether a game playing sound avoids it.
 - **Quit from the Dock, logout or system shutdown** skips the "unsaved progress" question (only the window close and
-  ⌘Q go through the quit gate, `src-tauri/src/lifecycle.rs`).
+  ⌘Q go through the quit gate, `src-tauri/src/lifecycle.rs`). The shell now sends every `RunEvent::ExitRequested` it
+  did not decide itself through the gate (`src-tauri/src/main.rs`), but tao 0.37.3 never raises one for these: its
+  app delegate has no `applicationShouldTerminate:`, only `applicationWillTerminate:`, which ends the event loop
+  (`RunEvent::Exit`, nothing to prevent). Fixing it needs a tao/Tauri change or an own delegate hook – check whether a
+  newer Tauri has it before the macOS release.
+- **Context menu and browser keys:** WebView2's are off in release builds; WKWebView's are not touched. Expected
+  (unverified): right-click offers Reload and, with text selected, Look Up / Copy / Share / Speech; ⌘R is not
+  bound by WKWebView itself (Routebound's own menu handles its keys). Check whether Reload in the context menu
+  discards a running game; if so it needs a native hook (`WKUIDelegate` menu items) in a later task. Linux
+  (WebKitGTK) likewise shows Back / Forward / Reload in its default context menu – check there too.
 - **Webview data folder:** `data_directory` is ignored by WKWebView, so the page's storage (localStorage,
   IndexedDB) is in WebKit's own place for the app, not in `<data folder>/webview` – moving the data folder doesn't
   carry it.
@@ -97,6 +118,10 @@ Things to check by hand on macOS:
 Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host candidates, gamepad).
 
 ## Known differences from the Electron build
+
+- Electron and Tauri side by side: each build asks port 47390 first; if Routebound itself answers there (GET
+  `/api/v1/legendaries`, `server/lib/portprobe.mjs`) it refuses to start with "Routebound is already running".
+  A data-folder lock (which would also catch a copy on a random port) is deferred to a later plan.
 
 - "Stop moving your data?" (data folder move): Enter chooses **Stop the move**; in Electron the default is
   **Keep copying**. The dialog plugin (rfd 0.16) always makes the first button the default (`nDefaultButton: 0`),
