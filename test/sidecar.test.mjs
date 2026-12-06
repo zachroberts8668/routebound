@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { get as httpGet } from 'node:http';
 import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -31,6 +32,15 @@ async function stop(r) {
   const t = setTimeout(() => r.child.kill(), 5000);
   await r.exited;
   clearTimeout(t);
+}
+/** The status of a GET with another Host header (fetch can't set one). */
+function statusWithHost(url, host, headers = {}) {
+  return new Promise((resolve, reject) => {
+    httpGet(url, { headers: { ...headers, host } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on('error', reject);
+  });
 }
 function tmp(name = 'sidecar-') {
   return mkdtempSync(join(tmpdir(), name));
@@ -124,17 +134,83 @@ test('bad json fails clearly', async () => {
   assert.match(r.stdout(), /^ROUTEBOUND_FAILED \{"message":"/);
 });
 
-test('move mode answers 503 from the placeholder', async () => {
+test('move mode: the maintenance page behind the boot cookie, its API for the shell', async () => {
   const dir = tmp();
-  const { writePointer } = await import('../server/lib/datamove.mjs');
-  writePointer(dir, { move: { from: join(dir, 'a'), to: join(dir, 'b') } });
+  const { writePointer, moveEntry } = await import('../server/lib/datamove.mjs');
+  // nothing to move (the old folder isn't there): the move stops at its first step, with an error to show
+  writePointer(dir, { move: moveEntry(join(dir, 'a'), join(dir, 'b')) });
   const r = run(opts(dir));
   try {
     const j = ready(await r.line);
     assert.equal(j.mode, 'move');
-    const res = await fetch(`${j.url}/anything`);
-    assert.equal(res.status, 503);
-    assert.deepEqual(await res.json(), { error: 'maintenance not available yet' });
+    assert.ok(j.shell && j.shell.length >= 16 && j.shell !== j.boot);
+    const shell = { 'x-routebound-shell': j.shell, 'x-soullink': '1' };
+    // nothing without the window's cookie or the shell's token
+    assert.equal((await fetch(`${j.url}/maintenance.html`)).status, 403);
+    assert.equal((await fetch(`${j.url}/move/state`)).status, 403);
+    assert.equal((await fetch(`${j.url}/move/state`, { headers: { 'x-routebound-shell': 'wrong' } })).status, 403);
+    // the shell's token: the state (and the move starts)
+    const st = await fetch(`${j.url}/move/state`, { headers: shell });
+    assert.equal(st.status, 200);
+    assert.equal((await st.json()).from, join(dir, 'a'));
+    // the window: /__boot once, then the page
+    const boot = await fetch(`${j.url}/__boot?t=${j.boot}`, { redirect: 'manual' });
+    assert.equal(boot.status, 302);
+    const cookie = boot.headers.get('set-cookie').split(';')[0];
+    assert.match(cookie, /^sls_rt=[\w-]+$/);
+    assert.equal((await fetch(`${j.url}/__boot?t=${j.boot}`, { redirect: 'manual' })).status, 403, 'single use');
+    const top = await fetch(`${j.url}/`, { headers: { cookie }, redirect: 'manual' });
+    assert.equal(top.status, 302);
+    assert.match(top.headers.get('location'), /^\/maintenance\.html\?lang=[a-z]{2}$/);
+    const page = await fetch(`${j.url}/maintenance.html`, { headers: { cookie } });
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /window\.routeboundMove\.onState\(render\)/);
+    // the cookie from another site's page is not enough (Sec-Fetch-Site), and another host name never
+    assert.equal((await fetch(`${j.url}/move/state`, { headers: { cookie, 'sec-fetch-site': 'same-site' } })).status, 403);
+    assert.equal((await fetch(`${j.url}/move/action`, { method: 'POST', headers: { cookie }, body: '{"name":"retry"}' })).status, 403, 'POST needs the app header');
+    assert.equal(await statusWithHost(`${j.url}/maintenance.html`, 'evil.example', { cookie }), 403, 'DNS rebinding');
+    assert.equal((await fetch(`${j.url}/nothing`, { headers: shell })).status, 404);
+    const bad = await fetch(`${j.url}/move/action`, { method: 'POST', headers: { ...shell, 'content-type': 'application/json' }, body: '{"name":"evil"}' });
+    assert.equal(bad.status, 400);
+  } finally {
+    await stop(r);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('missing mode reports no data folder; the shell routes need the shell token', async () => {
+  const dir = tmp();
+  const { writePointer } = await import('../server/lib/datamove.mjs');
+  writePointer(dir, { dir: join(dir, 'gone') });
+  const r = run(opts(dir));
+  try {
+    const j = ready(await r.line);
+    assert.equal(j.mode, 'missing');
+    assert.equal(j.dataDir, '');
+    const st = await (await fetch(`${j.url}/move/state`, { headers: { 'x-routebound-shell': j.shell } })).json();
+    assert.equal(st.kind, 'missing');
+  } finally {
+    await stop(r);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('normal mode: the data folder routes answer the shell only', async () => {
+  const dir = tmp();
+  const r = run(opts(dir));
+  try {
+    const j = ready(await r.line);
+    assert.ok(j.shell && j.shell !== j.boot);
+    assert.equal((await fetch(`${j.url}/__shell/data-folder`)).status, 403);
+    assert.equal((await fetch(`${j.url}/__shell/data-folder`, { headers: { 'x-routebound-shell': j.boot } })).status, 403);
+    const shell = { 'x-routebound-shell': j.shell, 'x-soullink': '1', 'content-type': 'application/json' };
+    const info = await (await fetch(`${j.url}/__shell/data-folder`, { headers: shell })).json();
+    assert.equal(info.dir, join(dir, 'Routebound'));
+    assert.equal(info.isDefault, true);
+    const nothing = await (await fetch(`${j.url}/__shell/data-folder/apply`, { method: 'POST', headers: shell, body: '{"kind":"move","playing":false}' })).json();
+    assert.deepEqual(nothing, { ok: false, reason: 'nothing' });
+    const cancelled = await (await fetch(`${j.url}/__shell/data-folder/pick`, { method: 'POST', headers: shell, body: '{"cancelled":true}' })).json();
+    assert.deepEqual(cancelled, { ok: false, reason: 'cancelled' });
   } finally {
     await stop(r);
     rmSync(dir, { recursive: true, force: true });

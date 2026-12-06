@@ -2,7 +2,9 @@
 // of the Electron shell (electron/main.mjs, electron/updater.mjs). Allowed for the app's own origin only
 // (capabilities/remote.json); `relaunch` also for the engine-stopped page (capabilities/default.json).
 //
-// The data folder comes with Task 6: sls.js already calls its commands, which answer "not found" until then.
+// The data folder (Settings › Games › Data folder) is Node's (server/lib/maintenanceapi.mjs createDataFolder): its
+// commands pass the native dialog's result to the sidecar's shell-only routes (server.rs). The data-move window's two
+// commands (bridge/move.js) are allowed for that window only (capabilities/maintenance.json).
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -12,7 +14,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::guards;
 use crate::sidecar::{self, AppState};
-use crate::{lifecycle, menu, windows};
+use crate::{lifecycle, maintenance, menu, server, windows};
 
 /// The longest dialog title the page may set (as electron/main.mjs).
 const TITLE_MAX: usize = 200;
@@ -260,6 +262,65 @@ pub fn set_playing(app: AppHandle, on: Option<bool>) {
 #[tauri::command]
 pub fn quit_ready(app: AppHandle) {
     lifecycle::quit_ready(&app);
+}
+
+// ---- Settings › Games › Data folder (electron/main.mjs data-folder-*) ----------------------------------------------------
+
+/// What the data folder is: { available, dir, defaultDir, isDefault, oldCopy }.
+#[tauri::command]
+pub async fn data_folder(app: AppHandle) -> Result<Value, String> {
+    server::get(&app, "/__shell/data-folder").await
+}
+
+/// A new place for the data folder: the native folder dialog (`which` "pick"), or the standard folder ("default").
+/// The sidecar checks it (space, a FAT32 drive, Routebound data already there) and keeps it for `data_folder_apply`.
+#[tauri::command]
+pub async fn data_folder_pick(app: AppHandle, window: WebviewWindow, which: Option<String>) -> Result<Value, String> {
+    let body = if which.as_deref() == Some("default") {
+        json!({ "picked": null })
+    } else {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        app.dialog().file().set_title("Choose where Routebound keeps its data").set_parent(&window).pick_folder(move |f| {
+            let _ = tx.send(f);
+        });
+        match rx.await.ok().flatten().and_then(|f| f.into_path().ok()) {
+            Some(p) => json!({ "picked": p.to_string_lossy() }),
+            None => json!({ "cancelled": true }),
+        }
+    };
+    server::post(&app, "/__shell/data-folder/pick", body).await
+}
+
+/// Puts the checked place in the pointer (never while a game runs or the server is busy) and starts again – as a quit:
+/// unsaved progress asks first; a quit called off puts the pointer back (lifecycle.rs).
+#[tauri::command]
+pub async fn data_folder_apply(app: AppHandle, kind: Option<String>) -> Result<Value, String> {
+    let kind = if kind.as_deref() == Some("adopt") { "adopt" } else { "move" };
+    let r = server::post(&app, "/__shell/data-folder/apply", json!({ "kind": kind, "playing": lifecycle::playing(&app) })).await?;
+    if r.get("ok") == Some(&Value::Bool(true)) {
+        lifecycle::relaunch_for_data_folder(&app);
+    }
+    Ok(r)
+}
+
+/// Removes the old copies moves left behind.
+#[tauri::command]
+pub async fn data_folder_remove_old(app: AppHandle) -> Result<Value, String> {
+    server::post(&app, "/__shell/data-folder/remove-old", json!({})).await
+}
+
+// ---- the data-move window (bridge/move.js, maintenance.rs) --------------------------------------------------------------
+
+/// routeboundMove.state().
+#[tauri::command]
+pub async fn move_state(app: AppHandle) -> Result<Value, String> {
+    maintenance::state(&app).await
+}
+
+/// routeboundMove.action(name): Cancel asks first.
+#[tauri::command]
+pub async fn move_action(app: AppHandle, name: Option<String>) -> Result<Value, String> {
+    maintenance::action(&app, name.as_deref().unwrap_or_default()).await
 }
 
 /// Windows' title bar button colours: nothing to do while the window has native decorations.

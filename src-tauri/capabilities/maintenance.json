@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "maintenance",
+  "description": "window.routeboundMove (bridge/move.js) for electron/maintenance.html, served by the sidecar's maintenance API on http://127.0.0.1:<port> in the data-move window: its two commands and listening to the shell's move-state events. Nothing else, no other window, no other origin.",
+  "windows": ["maintenance"],
+  "local": false,
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-move-state",
+    "allow-move-action"
+  ]
+}

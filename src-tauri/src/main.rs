@@ -7,8 +7,10 @@
 mod commands;
 mod guards;
 mod lifecycle;
+mod maintenance;
 mod menu;
 mod paths;
+mod server;
 mod sidecar;
 mod windows;
 
@@ -41,6 +43,7 @@ fn main() {
         .manage(lifecycle::LifeState::default())
         .manage(windows::WindowState::default())
         .manage(menu::MenuState::default())
+        .manage(maintenance::MaintenanceState::default())
         // Webview permissions: every request is denied (camera, microphone, notifications, geolocation, MIDI, …). The
         // two the app uses (electron/guards.mjs APP_PERMISSIONS) are no permission requests in the system webviews:
         // fullscreen and writing to the clipboard work without one.
@@ -72,6 +75,12 @@ fn main() {
             commands::set_unsaved,
             commands::set_playing,
             commands::quit_ready,
+            commands::data_folder,
+            commands::data_folder_pick,
+            commands::data_folder_apply,
+            commands::data_folder_remove_old,
+            commands::move_state,
+            commands::move_action,
         ])
         .setup(|app| {
             menu::install(app.handle())?;
@@ -92,32 +101,18 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
     match event {
         Lifecycle::Ready { url, boot, mode: StartMode::Normal, data_dir } => {
             // the boot route sets the renderer cookie once, then redirects to /
-            let result = Url::parse(&format!("{url}/__boot?t={boot}"))
-                .map_err(|e| e.to_string())
-                .and_then(|u| windows::open_main(app, &url, u, data_dir.join("webview"), sls_script()).map_err(|e| e.to_string()));
+            let result = data_dir
+                .ok_or_else(|| "the engine reported no data folder".to_string())
+                .and_then(|d| Url::parse(&format!("{url}/__boot?t={boot}")).map_err(|e| e.to_string()).map(|u| (u, d)))
+                .and_then(|(u, d)| windows::open_main(app, &url, u, d.join("webview"), sls_script()).map_err(|e| e.to_string()));
             if let Err(e) = result {
                 fail(app, format!("Routebound could not open its window: {e}"));
             }
         }
-        Lifecycle::Ready { url, mode: StartMode::Move | StartMode::Missing, .. } => {
-            // TODO(Task 6): the maintenance page (electron/maintenance.html over the sidecar's maintenance API) and its
-            // `routeboundMove` bridge. Until then the sidecar answers 503 here; no boot cookie.
-            let dir = paths::app_data_dir(app).map(|d| d.join("routebound-maintenance"));
-            let result = Url::parse(&url)
-                .map_err(|e| e.to_string())
-                .and_then(|u| dir.map_err(|e| e.to_string()).map(|d| (u, d)))
-                .and_then(|(u, d)| {
-                    window_builder(app, "maintenance", WebviewUrl::External(u), d)
-                        .inner_size(1280.0, 800.0)
-                        .min_inner_size(960.0, 600.0)
-                        .center()
-                        .build()
-                        .map_err(|e| e.to_string())
-                });
-            if let Err(e) = result {
-                fail(app, format!("Routebound could not open its window: {e}"));
-            }
-        }
+        // a data move is due: the data-move window (electron/maintenance.html over the sidecar's maintenance API)
+        Lifecycle::Ready { url, boot, mode: StartMode::Move, .. } => maintenance::start_move(app, url, boot),
+        // the data folder isn't there: the native question, as electron/maintenance.mjs
+        Lifecycle::Ready { mode: StartMode::Missing, .. } => maintenance::start_missing(app),
         Lifecycle::Failed(message) => fail(app, message),
         Lifecycle::Stopped => {
             if let Some(main) = app.get_webview_window("main") {
@@ -126,8 +121,8 @@ fn on_sidecar(app: &AppHandle, event: Lifecycle) {
                     eprintln!("could not show {ENGINE_STOPPED}: {e}");
                 }
             } else {
-                // (the maintenance window has no page for this yet – TODO(Task 6))
-                app.exit(1);
+                // the maintenance start (the data-move window, or the missing-folder question): said in a dialog
+                maintenance::engine_stopped(app);
             }
         }
     }

@@ -33,8 +33,10 @@ const STDERR_TAIL: usize = 12;
 pub struct AppState {
     /// `http://127.0.0.1:<port>` while the sidecar runs.
     pub server_url: Mutex<Option<String>>,
-    /// The data folder the sidecar reported (empty in `missing` mode).
+    /// The data folder the sidecar reported (None in `move` / `missing` mode: none is in use).
     pub data_dir: Mutex<Option<PathBuf>>,
+    /// The shell's secret for the sidecar's shell-only routes (server.rs), from the ready line.
+    pub shell_token: Mutex<Option<String>>,
     /// The running sidecar; dropping it closes its stdin.
     pub child: Mutex<Option<CommandChild>>,
     /// Set once the app is quitting or relaunching: the sidecar stopping then is expected.
@@ -61,7 +63,7 @@ impl AppState {
 /// What the shell hears from the sidecar.
 pub enum Lifecycle {
     /// It printed its ready line (`SidecarMsg::Ready`).
-    Ready { url: String, boot: String, mode: StartMode, data_dir: PathBuf },
+    Ready { url: String, boot: String, mode: StartMode, data_dir: Option<PathBuf> },
     /// It could not start: its failed line, an early exit or no ready line in time. It is no longer running.
     Failed(String),
     /// It exited after it was ready, while the app runs.
@@ -172,7 +174,10 @@ where
             CommandEvent::Stdout(line) => {
                 let line = String::from_utf8_lossy(&line);
                 match parse_line(&line) {
-                    Some(SidecarMsg::Ready { url, boot, mode, data_dir }) => break Ok(Lifecycle::Ready { url, boot, mode, data_dir }),
+                    Some(SidecarMsg::Ready { url, boot, shell, mode, data_dir }) => {
+                        *app.state::<AppState>().shell_token.lock().unwrap() = Some(shell);
+                        break Ok(Lifecycle::Ready { url, boot, mode, data_dir });
+                    }
                     Some(SidecarMsg::Failed { message }) => break Err(message),
                     None => eprintln!("[sidecar] {}", line.trim_end()),
                 }
@@ -211,7 +216,7 @@ where
         Ok(ready) => {
             if let Lifecycle::Ready { url, data_dir, .. } = &ready {
                 *state.server_url.lock().unwrap() = Some(url.clone());
-                *state.data_dir.lock().unwrap() = Some(data_dir.clone());
+                *state.data_dir.lock().unwrap() = data_dir.clone();
             }
             on_event(&app, ready);
         }
@@ -250,7 +255,7 @@ pub enum StartMode {
 /// The one stdout line the sidecar prints: `ROUTEBOUND_READY {…}` or `ROUTEBOUND_FAILED {…}`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SidecarMsg {
-    Ready { url: String, boot: String, mode: StartMode, data_dir: PathBuf },
+    Ready { url: String, boot: String, shell: String, mode: StartMode, data_dir: Option<PathBuf> },
     Failed { message: String },
 }
 
@@ -259,6 +264,7 @@ pub enum SidecarMsg {
 struct ReadyJson {
     url: String,
     boot: String,
+    shell: String,
     mode: String,
     data_dir: String,
 }
@@ -279,10 +285,12 @@ pub fn parse_line(line: &str) -> Option<SidecarMsg> {
             "missing" => StartMode::Missing,
             _ => return None,
         };
-        if !is_loopback_url(&r.url) || r.boot.is_empty() {
+        if !is_loopback_url(&r.url) || r.boot.is_empty() || r.shell.is_empty() {
             return None;
         }
-        return Some(SidecarMsg::Ready { url: r.url, boot: r.boot, mode, data_dir: PathBuf::from(r.data_dir) });
+        // (move / missing mode: no data folder in use – None, never an empty path)
+        let data_dir = (!r.data_dir.is_empty()).then(|| PathBuf::from(r.data_dir));
+        return Some(SidecarMsg::Ready { url: r.url, boot: r.boot, shell: r.shell, mode, data_dir });
     }
     if let Some(json) = line.strip_prefix("ROUTEBOUND_FAILED ") {
         let f: FailedJson = serde_json::from_str(json).ok()?;
@@ -301,8 +309,8 @@ fn is_loopback_url(url: &str) -> bool {
 mod tests {
     use super::*;
 
-    // a real ready line from server/sidecar.mjs (Task 2), with a Windows data folder
-    const READY: &str = r#"ROUTEBOUND_READY {"url":"http://127.0.0.1:47390","boot":"wwBmYNjRSvlAHRpYmUm02Yveuzthog3L","mode":"normal","dataDir":"C:\\Users\\Zach\\AppData\\Roaming\\Routebound"}"#;
+    // a real ready line from server/sidecar.mjs (Tasks 2 and 6), with a Windows data folder
+    const READY: &str = r#"ROUTEBOUND_READY {"url":"http://127.0.0.1:47390","boot":"wwBmYNjRSvlAHRpYmUm02Yveuzthog3L","shell":"q3Kx9Vd0mNcY2bA7tRzE1uLpWf8hGsJi","mode":"normal","dataDir":"C:\\Users\\Zach\\AppData\\Roaming\\Routebound"}"#;
 
     #[test]
     fn parses_ready() {
@@ -311,8 +319,9 @@ mod tests {
             Some(SidecarMsg::Ready {
                 url: "http://127.0.0.1:47390".into(),
                 boot: "wwBmYNjRSvlAHRpYmUm02Yveuzthog3L".into(),
+                shell: "q3Kx9Vd0mNcY2bA7tRzE1uLpWf8hGsJi".into(),
                 mode: StartMode::Normal,
-                data_dir: PathBuf::from(r"C:\Users\Zach\AppData\Roaming\Routebound"),
+                data_dir: Some(PathBuf::from(r"C:\Users\Zach\AppData\Roaming\Routebound")),
             })
         );
         // the line as it comes off the pipe, with its line ending
@@ -321,7 +330,8 @@ mod tests {
         let mv = READY.replace(r#""mode":"normal""#, r#""mode":"move""#);
         assert!(matches!(parse_line(&mv), Some(SidecarMsg::Ready { mode: StartMode::Move, .. })));
         let missing = READY.replace(r#""mode":"normal""#, r#""mode":"missing""#).replace(r#"C:\\Users\\Zach\\AppData\\Roaming\\Routebound"#, "");
-        assert!(matches!(parse_line(&missing), Some(SidecarMsg::Ready { mode: StartMode::Missing, .. })));
+        // no data folder in use (move / missing mode): None, not an empty path
+        assert!(matches!(parse_line(&missing), Some(SidecarMsg::Ready { mode: StartMode::Missing, data_dir: None, .. })));
     }
 
     #[test]
@@ -339,6 +349,9 @@ mod tests {
         assert_eq!(parse_line("ROUTEBOUND_READY not json"), None);
         assert_eq!(parse_line(&READY.replace(r#""mode":"normal""#, r#""mode":"other""#)), None);
         assert_eq!(parse_line(&READY.replace(r#""boot":"wwBmYNjRSvlAHRpYmUm02Yveuzthog3L""#, r#""boot":"""#)), None);
+        // the shell's token is required
+        assert_eq!(parse_line(&READY.replace(r#""shell":"q3Kx9Vd0mNcY2bA7tRzE1uLpWf8hGsJi""#, r#""shell":"""#)), None);
+        assert_eq!(parse_line(&READY.replace(r#""shell":"q3Kx9Vd0mNcY2bA7tRzE1uLpWf8hGsJi","#, "")), None);
     }
 
     #[test]

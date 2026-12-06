@@ -1,0 +1,169 @@
+// The shell's requests to the sidecar's shell-only routes (server/sidecar.mjs): the data folder in a normal start, the
+// maintenance API (server/lib/maintenanceapi.mjs) in a move / missing start – with the shell's token from the ready
+// line (header x-routebound-shell), which only the shell has. Plain HTTP/1.0 over the loopback socket: the sidecar
+// answers and closes the connection (no chunked bodies), so no HTTP client crate is needed.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::time::Duration;
+
+use serde_json::Value;
+use tauri::{AppHandle, Manager};
+
+use crate::sidecar::AppState;
+
+/// How long an answer may take: checking a new place for the data folder counts every file in it.
+const READ_TIMEOUT: Duration = Duration::from_secs(120);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+/// The largest answer read (the shell's routes answer a few KB).
+const MAX_BODY: u64 = 4 << 20;
+
+/// The sidecar's address ("127.0.0.1:<port>") and the shell's token, while it runs.
+fn target(app: &AppHandle) -> Result<(String, String), String> {
+    let state = app.state::<AppState>();
+    let url = state.server_url.lock().unwrap().clone().ok_or("Routebound's engine is not running")?;
+    let token = state.shell_token.lock().unwrap().clone().ok_or("Routebound's engine is not running")?;
+    // (sidecar.rs accepts only http://127.0.0.1:<port>)
+    let addr = url.strip_prefix("http://").ok_or("bad engine address")?.to_string();
+    Ok((addr, token))
+}
+
+/// The request as it goes on the wire.
+pub fn request_text(method: &str, path: &str, addr: &str, token: &str, body: &str) -> String {
+    format!(
+        "{method} {path} HTTP/1.0\r\nHost: {addr}\r\nx-routebound-shell: {token}\r\nx-soullink: 1\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )
+}
+
+/// The status code of a status line ("HTTP/1.1 200 OK").
+pub fn parse_status(line: &str) -> Option<u16> {
+    let mut parts = line.split_whitespace();
+    if !parts.next()?.starts_with("HTTP/") {
+        return None;
+    }
+    parts.next()?.parse().ok()
+}
+
+/// Sends the request; → the status and the reader at the start of the body. `read_timeout` None: wait for ever (events).
+fn open(app: &AppHandle, method: &str, path: &str, body: Option<&Value>, read_timeout: Option<Duration>) -> Result<(u16, BufReader<TcpStream>), String> {
+    let (addr, token) = target(app)?;
+    let sock: SocketAddr = addr.parse().map_err(|e| format!("bad engine address: {e}"))?;
+    let mut stream = TcpStream::connect_timeout(&sock, CONNECT_TIMEOUT).map_err(|e| format!("can't reach Routebound's engine: {e}"))?;
+    stream.set_read_timeout(read_timeout).map_err(|e| e.to_string())?;
+    stream.set_write_timeout(Some(CONNECT_TIMEOUT)).map_err(|e| e.to_string())?;
+    let body = body.map(Value::to_string).unwrap_or_default();
+    stream.write_all(request_text(method, path, &addr, &token, &body).as_bytes()).map_err(|e| e.to_string())?;
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    reader.read_line(&mut line).map_err(|e| e.to_string())?;
+    let status = parse_status(&line).ok_or_else(|| format!("bad answer from Routebound's engine: {}", line.trim_end()))?;
+    // the headers, up to the empty line
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).map_err(|e| e.to_string())? == 0 || line.trim_end().is_empty() {
+            break;
+        }
+    }
+    Ok((status, reader))
+}
+
+/// One request, its JSON answer (blocking). A status other than 2xx is an error with the answer's text.
+fn call(app: &AppHandle, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
+    let (status, reader) = open(app, method, path, body, Some(READ_TIMEOUT))?;
+    let mut text = String::new();
+    reader.take(MAX_BODY).read_to_string(&mut text).map_err(|e| e.to_string())?;
+    if !(200..300).contains(&status) {
+        let detail = serde_json::from_str::<Value>(&text).ok().and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_string)).unwrap_or(text);
+        return Err(format!("{method} {path}: {status} {detail}"));
+    }
+    serde_json::from_str(&text).map_err(|e| format!("{method} {path}: bad JSON ({e})"))
+}
+
+/// GET `path` → its JSON answer (off the async runtime's threads).
+pub async fn get(app: &AppHandle, path: &str) -> Result<Value, String> {
+    let (app, path) = (app.clone(), path.to_string());
+    tauri::async_runtime::spawn_blocking(move || call(&app, "GET", &path, None)).await.map_err(|e| e.to_string())?
+}
+
+/// POST `body` to `path` → its JSON answer.
+pub async fn post(app: &AppHandle, path: &str, body: Value) -> Result<Value, String> {
+    let (app, path) = (app.clone(), path.to_string());
+    tauri::async_runtime::spawn_blocking(move || call(&app, "POST", &path, Some(&body))).await.map_err(|e| e.to_string())?
+}
+
+/// Server-sent events of `path`: `on` gets each event's data (JSON) until the stream ends (blocking – its own thread).
+pub fn events(app: &AppHandle, path: &str, mut on: impl FnMut(Value)) -> Result<(), String> {
+    let (status, mut reader) = open(app, "GET", path, None, None)?;
+    if status != 200 {
+        return Err(format!("GET {path}: {status}"));
+    }
+    let mut sse = Sse::default();
+    let mut line = String::new();
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).map_err(|e| e.to_string())? == 0 {
+            return Ok(());
+        }
+        if let Some(data) = sse.feed(&line) {
+            match serde_json::from_str(&data) {
+                Ok(v) => on(v),
+                Err(e) => eprintln!("[server] bad event from {path}: {e}"),
+            }
+        }
+    }
+}
+
+/// Reads server-sent events line by line: an event's data comes out at the empty line that ends it.
+#[derive(Default)]
+pub struct Sse {
+    data: Vec<String>,
+}
+
+impl Sse {
+    pub fn feed(&mut self, line: &str) -> Option<String> {
+        let line = line.trim_end_matches(['\r', '\n']);
+        if line.is_empty() {
+            return (!self.data.is_empty()).then(|| std::mem::take(&mut self.data).join("\n"));
+        }
+        if let Some(d) = line.strip_prefix("data:") {
+            self.data.push(d.strip_prefix(' ').unwrap_or(d).to_string());
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn request_carries_the_token_and_the_body() {
+        let r = request_text("POST", "/move/action", "127.0.0.1:47390", "tok", r#"{"name":"retry"}"#);
+        assert!(r.starts_with("POST /move/action HTTP/1.0\r\nHost: 127.0.0.1:47390\r\n"));
+        assert!(r.contains("\r\nx-routebound-shell: tok\r\n"));
+        assert!(r.contains("\r\nx-soullink: 1\r\n"));
+        assert!(r.ends_with("Content-Length: 16\r\n\r\n{\"name\":\"retry\"}"));
+    }
+
+    #[test]
+    fn status_lines() {
+        assert_eq!(parse_status("HTTP/1.1 200 OK\r\n"), Some(200));
+        assert_eq!(parse_status("HTTP/1.0 403 Forbidden"), Some(403));
+        assert_eq!(parse_status("hello 200"), None);
+        assert_eq!(parse_status(""), None);
+    }
+
+    #[test]
+    fn sse_events() {
+        let mut s = Sse::default();
+        assert_eq!(s.feed("data: {\"kind\":\"work\"}\n"), None);
+        assert_eq!(s.feed("\n").as_deref(), Some("{\"kind\":\"work\"}"));
+        assert_eq!(s.feed("\r\n"), None, "no data, no event");
+        assert_eq!(s.feed(": a comment\n"), None);
+        assert_eq!(s.feed("retry: 2000\n"), None);
+        s.feed("data:a\r\n");
+        s.feed("data: b\r\n");
+        assert_eq!(s.feed("\r\n").as_deref(), Some("a\nb"));
+    }
+}

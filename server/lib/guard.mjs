@@ -82,11 +82,20 @@ const RENDERER_ONLY = /^\/api\/(account|plus)(\/|$)/;
  */
 export function rendererSecretError(req, path, secret) {
   if (!secret || !RENDERER_ONLY.test(path)) return null;
-  const got = cookieValue(req.headers?.cookie, RENDERER_COOKIE);
-  if (!got || got.length !== secret.length) return 'App window required';
+  return hasRendererCookie(req, secret) ? null : 'App window required';
+}
+
+/** Does the request carry the window's renderer cookie with this launch's `secret`? (compared in constant time) */
+export function hasRendererCookie(req, secret) {
+  return sameSecret(cookieValue(req.headers?.cookie, RENDERER_COOKIE), secret);
+}
+
+/** `got` equals the non-empty `secret` (a string compared in constant time). */
+export function sameSecret(got, secret) {
+  if (!secret || typeof got !== 'string' || got.length !== secret.length) return false;
   let diff = 0;
   for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ secret.charCodeAt(i);
-  return diff === 0 ? null : 'App window required';
+  return diff === 0;
 }
 
 function cookieValue(header, name) {

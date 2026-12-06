@@ -515,7 +515,7 @@ export function errorBody(e) {
  * keychain a password prompt): right after listen, or – deferAccount – when the caller calls loadAccount() (the
  * desktop app: once its window is open). An account route that comes earlier starts it itself.
  */
-export function startServer({ port = 7373, host = '127.0.0.1', background = true, secureStore = null, openExternal = null, focus = () => {}, packaged = isPackagedBuild(), rendererSecret = null, deferAccount = false, discord = false, bootToken = null } = {}) {
+export function startServer({ port = 7373, host = '127.0.0.1', background = true, secureStore = null, openExternal = null, focus = () => {}, packaged = isPackagedBuild(), rendererSecret = null, deferAccount = false, discord = false, bootToken = null, shellRoutes = null } = {}) {
   // An installed app never takes the account service, a dev pack or a dev key from the environment (only development
   // and tests do) – otherwise a changed environment could send the tokens elsewhere or make the app trust another key.
   const env = packaged ? withoutDevSwitches(process.env) : process.env;
@@ -2404,6 +2404,8 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
   const server = createServer(async (req, res) => {
     if (!hostAllowed(req.headers.host)) return send(res, 403, 'Forbidden host');
     if (boot?.handle(req, res)) return;
+    // the Tauri shell's own routes (server/sidecar.mjs: the data folder) – they check the shell's token themselves
+    if (shellRoutes && await shellRoutes(req, res)) return;
     let url;
     let path;
     try {

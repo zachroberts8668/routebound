@@ -228,3 +228,62 @@ test('the overview window gets the same window.sls as the Electron overview prel
   }
   assert.equal(tauriOverviewSls('windows', { iframe: true }), undefined, 'not in iframes');
 });
+
+// ---- the data-move window: src-tauri/bridge/move.js as electron/maintenance-preload.cjs ---------------------------------
+
+const MOVE_PRELOAD = readFileSync(join(ROOT, 'electron', 'maintenance-preload.cjs'), 'utf8');
+const MOVE = readFileSync(join(ROOT, 'src-tauri', 'bridge', 'move.js'), 'utf8');
+
+function electronMove() {
+  const exposed = {};
+  const ipcRenderer = { invoke: () => Promise.resolve(), on: () => {} };
+  const electron = { contextBridge: { exposeInMainWorld: (k, v) => { exposed[k] = v; } }, ipcRenderer };
+  vm.runInNewContext(MOVE_PRELOAD, { require: (m) => (m === 'electron' ? electron : null) });
+  return exposed.routeboundMove;
+}
+
+/** window.routeboundMove of the Tauri bridge, with the same fake __TAURI_INTERNALS__ as tauriSls. */
+function tauriMove({ iframe = false } = {}) {
+  const calls = [];
+  const callbacks = new Map();
+  let nextId = 1;
+  const window = {
+    __TAURI_INTERNALS__: {
+      invoke: (cmd, args) => {
+        calls.push([cmd, args === undefined ? undefined : structuredClone(args)]);
+        if (cmd === 'plugin:event|listen') return Promise.resolve(LISTENER_ID);
+        return Promise.resolve(`result of ${cmd}`);
+      },
+      transformCallback: (fn) => {
+        const id = nextId++;
+        callbacks.set(id, fn);
+        return id;
+      },
+    },
+  };
+  window.top = iframe ? {} : window;
+  vm.runInNewContext(MOVE, { window });
+  return { move: window.routeboundMove, calls, callbacks };
+}
+
+test('routeboundMove has the same API as maintenance-preload.cjs', async () => {
+  const e = electronMove();
+  const { move, calls, callbacks } = tauriMove();
+  assert.ok(e && move, 'both define window.routeboundMove');
+  assert.deepEqual(shape(move), shape(e));
+  assert.ok(Object.isFrozen(move));
+  // state() and action(name) ask the shell (src-tauri/src/commands.rs move_state / move_action), which asks the sidecar
+  assert.equal(await move.state(), 'result of move_state');
+  assert.equal(await move.action('keepOld'), 'result of move_action');
+  await move.action(42);
+  assert.deepEqual(calls, [['move_state', undefined], ['move_action', { name: 'keepOld' }], ['move_action', { name: '42' }]]);
+  // onState(fn): the shell's move-state events, the state as the payload
+  const got = [];
+  move.onState((s) => got.push(s));
+  const [cmd, args] = calls.at(-1);
+  assert.equal(cmd, 'plugin:event|listen');
+  assert.equal(args.event, 'move-state');
+  callbacks.get(args.handler)({ event: 'move-state', id: 1, payload: { kind: 'work', phase: 'copy' } });
+  assert.deepEqual(got, [{ kind: 'work', phase: 'copy' }]);
+  assert.equal(tauriMove({ iframe: true }).move, undefined, 'not in iframes');
+});

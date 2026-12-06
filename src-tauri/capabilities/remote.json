@@ -28,6 +28,10 @@
     "allow-ui-scale",
     "allow-set-unsaved",
     "allow-set-playing",
-    "allow-quit-ready"
+    "allow-quit-ready",
+    "allow-data-folder",
+    "allow-data-folder-pick",
+    "allow-data-folder-apply",
+    "allow-data-folder-remove-old"
   ]
 }

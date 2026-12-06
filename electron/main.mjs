@@ -16,8 +16,8 @@ import { chromiumSwitches, startDecision, crashDecision, gpuInfoSummary, safeGra
 import { sameOrigin, safeExternalUrl, subframeNavigationAllowed, permissionAllowed, isTrustedIpcSender, titleBarColors, initialWindowSize, signInUrl, overviewNavigationAllowed, overviewPlacement, OVERVIEW_PATH, OVERVIEW_SIZE } from './guards.mjs';
 import { appLang, textsFor } from './texts.mjs';
 import { validUiScale, fitUiScale, windowChromeAt } from '../shared/uiscale.mjs';
-import { startMode, readPointer, writePointer, targetFor, planCopy, freeSpace, oldCopyInfo, removeOldCopy, forgetMovedAway, moveEntry, onFatDrive, largestFile, FAT_MAX, HEADROOM } from '../server/lib/datamove.mjs';
-import { samePath } from '../server/lib/fsutil.mjs';
+import { startMode } from '../server/lib/datamove.mjs';
+import { createDataFolder } from '../server/lib/maintenanceapi.mjs';
 import { runMove, askMissing } from './maintenance.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -683,26 +683,14 @@ handle('overview-state', () => !!overview);
 // ---- Settings › Games › Data folder (server/lib/datamove.mjs) ------------------------------------------------------------
 // The page asks what the folder is, picks a new place (the native dialog – the page never hands in a path), and confirms
 // what it was told; the move happens on the next start. Never while a game or a build is going.
-let dataTarget = null; // { kind: 'move' | 'adopt', to } – the last checked place, the only one "apply" acts on
-let moveScheduled = null; // the pointer as it was before a move was put in it (a quit that's called off puts it back)
-function dataFolderInfo() {
-  const dir = app.getPath('userData');
-  const old = OWN_DATA_DIR ? null : oldCopyInfo(dir);
-  return {
-    available: !OWN_DATA_DIR,
-    dir,
-    defaultDir: DEFAULT_DATA,
-    isDefault: samePath(dir, DEFAULT_DATA),
-    oldCopy: old,
-  };
-}
+// The steps themselves are server/lib/maintenanceapi.mjs createDataFolder, shared with the Tauri shell.
+const dataFolder = createDataFolder({ appData: APP_DATA, defaultDir: DEFAULT_DATA, dataDir: app.getPath('userData'), ownDir: OWN_DATA_DIR });
 const busyNow = () => (awake !== null ? 'game' : serverBusy?.() || null);
 let serverBusy = null;
-handle('data-folder', () => dataFolderInfo());
+handle('data-folder', () => dataFolder.info());
 handle('data-folder-pick', async (e, which) => {
-  dataTarget = null;
+  dataFolder.forget();
   if (OWN_DATA_DIR) return { ok: false, reason: 'ownDir' };
-  const from = app.getPath('userData');
   let picked = DEFAULT_DATA;
   if (which !== 'default') {
     const t = mainTexts();
@@ -714,48 +702,17 @@ handle('data-folder-pick', async (e, which) => {
     if (r.canceled || !r.filePaths?.[0]) return { ok: false, reason: 'cancelled' };
     picked = r.filePaths[0];
   }
-  const target = targetFor({ from, picked });
-  if (target.reason === 'hasData') {
-    dataTarget = { kind: 'adopt', to: target.to };
-    return { ok: false, reason: 'hasData', to: target.to };
-  }
-  if (!target.ok) return { ok: false, reason: target.reason, to: target.to };
-  const plan = await planCopy(from);
-  // a FAT32 drive takes no file over 4 GB – a 3DS game often is
-  if (largestFile(plan) > FAT_MAX && onFatDrive(target.to) === true) return { ok: false, reason: 'tooBig', to: target.to };
-  const free = freeSpace(target.to);
-  const fits = free == null || free >= plan.bytes + HEADROOM;
-  if (fits) dataTarget = { kind: 'move', to: target.to };
-  return { ok: fits, reason: fits ? null : 'space', to: target.to, need: plan.bytes, free, files: plan.files.length };
+  return dataFolder.check(picked);
 });
 handle('data-folder-apply', (e, kind) => {
-  const target = dataTarget;
-  if (!target || target.kind !== kind) return { ok: false, reason: 'nothing' };
-  const busy = busyNow();
-  if (busy) return { ok: false, reason: busy };
-  const p = readPointer(APP_DATA);
-  moveScheduled = p;
-  if (target.kind === 'move') writePointer(APP_DATA, { dir: p.dir, previous: p.previous, move: moveEntry(app.getPath('userData'), target.to) });
-  else {
-    writePointer(APP_DATA, { dir: samePath(target.to, DEFAULT_DATA) ? null : target.to, previous: null, move: null });
-    forgetMovedAway(target.to);
-  }
-  dataTarget = null;
+  const r = dataFolder.apply(kind, busyNow);
+  if (!r.ok) return r;
   relaunching = true;
   app.quit();
   return { ok: true };
 });
-app.on('sls-quit-cancelled', () => {
-  if (!moveScheduled) return;
-  writePointer(APP_DATA, moveScheduled); // (the folder stays as it was)
-  moveScheduled = null;
-});
-handle('data-folder-remove-old', async () => {
-  const info = dataFolderInfo();
-  if (!info.oldCopy) return { ok: false, reason: 'noOldCopy' };
-  const r = await removeOldCopy({ dataDir: info.dir, appData: APP_DATA });
-  return { ok: true, ...r };
-});
+app.on('sls-quit-cancelled', () => dataFolder.unapply()); // (the folder stays as it was)
+handle('data-folder-remove-old', () => dataFolder.removeOld());
 // The graphics backend this session runs with (Settings compares it with the saved one) and, for "Save diagnostics",
 // the switches, Chromium's feature status and the graphics cards with their drivers.
 handle('gpu-info', async () => {

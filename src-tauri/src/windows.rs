@@ -314,6 +314,13 @@ pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             save_overview_bounds(app);
         }
         ("overview", WindowEvent::Destroyed) => send(app, "overview", false),
+        // closing the data-move window while it copies asks first (electron/maintenance.mjs win.on('close'))
+        (crate::maintenance::LABEL, WindowEvent::CloseRequested { api, .. }) => {
+            if !lifecycle::finishing(app) && crate::maintenance::active(app) {
+                api.prevent_close();
+                crate::maintenance::ask_and_stop(app);
+            }
+        }
         _ => {}
     }
 }

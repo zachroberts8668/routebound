@@ -22,6 +22,8 @@
       "../server/": "server/",
       "../shared/": "shared/",
       "../web/": "web/",
+      "../electron/maintenance.html": "electron/maintenance.html",
+      "../electron/texts.mjs": "electron/texts.mjs",
       "../tools/": "tools/",
       "../package.json": "package.json"
     }

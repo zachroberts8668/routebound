@@ -13,7 +13,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
-use crate::{sidecar, windows};
+use crate::{maintenance, server, sidecar, windows};
 
 /// How long a quitting app waits for the page's `quit_ready` after it sent `quitting` (electron/main.mjs
 /// LAST_MOMENT_MS: the page itself takes up to 3 s for the state and 5 s for its uploads).
@@ -89,6 +89,10 @@ impl QuitGate {
     }
 
     /// sls.setPlaying: a game runs (its last moment is taken before quitting).
+    pub fn playing(&self) -> bool {
+        self.playing
+    }
+
     pub fn set_playing(&mut self, on: bool) {
         self.playing = on;
     }
@@ -201,6 +205,8 @@ pub struct LifeState {
     relaunching: AtomicBool,
     /// Quitting is final: the windows may close.
     finishing: AtomicBool,
+    /// The relaunch is for a new data folder (data_folder_apply): a quit called off puts the pointer back.
+    pointer_scheduled: AtomicBool,
 }
 
 /// sls.setUnsaved(info).
@@ -251,8 +257,18 @@ fn keep_awake(app: &AppHandle, on: bool) {
     }
 }
 
-/// The app window is being closed, or Quit was chosen: through the gate.
+/// A game runs (sls.setPlaying): the data folder isn't moved then (electron/main.mjs busyNow).
+pub fn playing(app: &AppHandle) -> bool {
+    app.state::<LifeState>().gate.lock().unwrap().playing()
+}
+
+/// The app window is being closed, or Quit was chosen: through the gate. While the data-move window copies, quitting
+/// is "stop the move?" instead (maintenance.rs).
 pub fn request_quit(app: &AppHandle) {
+    if maintenance::active(app) {
+        maintenance::ask_and_stop(app);
+        return;
+    }
     let step = app.state::<LifeState>().gate.lock().unwrap().request(Instant::now());
     run(app, step);
 }
@@ -263,6 +279,13 @@ pub fn request_quit(app: &AppHandle) {
 pub fn relaunch(app: &AppHandle) {
     app.state::<LifeState>().relaunching.store(true, Ordering::SeqCst);
     request_quit(app);
+}
+
+/// data_folder_apply: the pointer names the new data folder – start again (as relaunch). If that quit is called off,
+/// the sidecar puts the pointer back (electron/main.mjs 'sls-quit-cancelled').
+pub fn relaunch_for_data_folder(app: &AppHandle) {
+    app.state::<LifeState>().pointer_scheduled.store(true, Ordering::SeqCst);
+    relaunch(app);
 }
 
 /// sls.quitReady(): the game's last moment is saved.
@@ -289,7 +312,18 @@ fn run(app: &AppHandle, step: Step) {
     match step {
         Step::Wait => {}
         Step::Close => finish(app),
-        Step::Cancelled => app.state::<LifeState>().relaunching.store(false, Ordering::SeqCst),
+        Step::Cancelled => {
+            let state = app.state::<LifeState>();
+            state.relaunching.store(false, Ordering::SeqCst);
+            if state.pointer_scheduled.swap(false, Ordering::SeqCst) {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = server::post(&app, "/__shell/data-folder/unapply", serde_json::json!({})).await {
+                        eprintln!("[quit] could not put the data folder pointer back: {e}");
+                    }
+                });
+            }
+        }
         Step::Ask(u) => ask(app, u),
         Step::SendQuitting => {
             windows::send(app, "quitting", ());
