@@ -7,8 +7,8 @@
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tauri::async_runtime::Receiver;
@@ -22,6 +22,9 @@ use crate::paths;
 const PORT: u16 = 47390;
 /// How long the sidecar gets to print its ready line.
 const READY_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a quitting app waits for the sidecar to exit by itself after its stdin closes (it tells sync peers it
+/// is leaving, bounded at about 2 s) before it is killed.
+const EXIT_GRACE: Duration = Duration::from_secs(3);
 /// How many stderr lines a "did not start" message quotes.
 const STDERR_TAIL: usize = 12;
 
@@ -36,7 +39,24 @@ pub struct AppState {
     pub child: Mutex<Option<CommandChild>>,
     /// Set once the app is quitting or relaunching: the sidecar stopping then is expected.
     stopping: AtomicBool,
+    /// Set (and signalled) once the sidecar process has exited.
+    exited: (Mutex<bool>, Condvar),
 }
+
+impl AppState {
+    fn mark_exited(&self) {
+        *self.exited.0.lock().unwrap() = true;
+        self.exited.1.notify_all();
+    }
+
+    /// Waits up to `timeout` for the sidecar to exit; true if it did.
+    fn wait_exited(&self, timeout: Duration) -> bool {
+        let guard = self.exited.0.lock().unwrap();
+        let (guard, _) = self.exited.1.wait_timeout_while(guard, timeout, |exited| !*exited).unwrap();
+        *guard
+    }
+}
+
 
 /// What the shell hears from the sidecar.
 pub enum Lifecycle {
@@ -62,14 +82,44 @@ where
     }
 }
 
-/// Kills the sidecar, if it runs. Called when the app exits or relaunches.
+/// Stops the sidecar, if it runs. Called when the app exits or relaunches. Closing its stdin lets it go offline
+/// (sync peers hear that we left) and exit by itself; only if it is still there after `EXIT_GRACE` is it killed.
 pub fn stop(app: &AppHandle) {
     let state = app.state::<AppState>();
     state.stopping.store(true, Ordering::SeqCst);
     *state.server_url.lock().unwrap() = None;
     let child = state.child.lock().unwrap().take();
-    if let Some(child) = child {
-        let _ = child.kill();
+    let Some(child) = child else { return };
+    let pid = child.pid();
+    // CommandChild can't close stdin on its own: dropping it does (it doesn't kill â€“ kill_on_drop is off). The
+    // plugin's wait thread keeps the process handle open, so the pid can't be reused until the exit is seen.
+    drop(child);
+    let started = Instant::now();
+    if state.wait_exited(EXIT_GRACE) {
+        eprintln!("[sidecar] exited by itself {} ms after its stdin closed", started.elapsed().as_millis());
+    } else {
+        eprintln!("[sidecar] still running {} s after its stdin closed: killing pid {pid}", EXIT_GRACE.as_secs());
+        force_kill(pid);
+    }
+}
+
+/// The fallback when the sidecar doesn't exit by itself.
+fn force_kill(pid: u32) {
+    #[cfg(windows)]
+    let mut cmd = {
+        use std::os::windows::process::CommandExt;
+        let mut c = std::process::Command::new("taskkill");
+        c.args(["/F", "/PID", &pid.to_string()]).creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        c
+    };
+    #[cfg(not(windows))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("kill");
+        c.args(["-KILL", &pid.to_string()]);
+        c
+    };
+    if let Err(e) = cmd.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status() {
+        eprintln!("[sidecar] could not kill pid {pid}: {e}");
     }
 }
 
@@ -125,6 +175,7 @@ where
                 tail.push_back(line);
             }
             CommandEvent::Terminated(p) => {
+                app.state::<AppState>().mark_exited();
                 let tail = Vec::from(tail.clone()).join("\n");
                 break Err(format!("Routebound's engine stopped before it was ready (exit code {}).\n\n{tail}", p.code.map_or("none".into(), |c| c.to_string())).trim_end().to_string());
             }
@@ -163,11 +214,13 @@ where
             CommandEvent::Error(e) => eprintln!("[sidecar] {e}"),
             CommandEvent::Terminated(p) => {
                 eprintln!("[sidecar] exited (code {:?})", p.code);
+                state.mark_exited();
                 break;
             }
             _ => {}
         }
     }
+    state.mark_exited(); // (also when the channel closed without a Terminated event)
     if !state.stopping.load(Ordering::SeqCst) {
         state.child.lock().unwrap().take(); // (already gone; this closes our end of its stdin)
         *state.server_url.lock().unwrap() = None;
