@@ -23,7 +23,7 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
-**Phase 1 – Tauri shell: Tasks 1–7 DONE and reviewed; waiting at the Task 7 gate (owner checks).** All Phase 1 commits since `f165271`, up to and including the final-review fixes, are **local and not pushed yet**.
+**Phase 1 – Tauri shell: Tasks 1–7 DONE and reviewed, pushed to `origin/routebound`; waiting at the Task 7 gate (owner checks).**
 - What's built:
   - The Tauri shell (`src-tauri/`) runs the Node server as a sidecar (`server/sidecar.mjs`), with a one-time boot cookie and a per-launch shell token.
   - The `window.sls` bridge, window behaviours, the engine-stopped page and the data-folder move. The data-folder code is shared with Electron.
@@ -38,7 +38,7 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - Both builds refuse to start while the other is running on port 47390 ("already running"). Never run both on one data folder.
 - Still needs the owner (the Step 6 checklist is in `docs/phase1-results.md`):
   - Install the Tauri NSIS build and run the hand checks. Among them: WebView2 browser keys and the context menu are off, importing games works with no 403, and the uninstaller leaves the data folder.
-  - Decide on pushing, so CI builds the macOS and Linux versions.
+  - Phase 1 is pushed (2026-12-06). The owner doesn't want CI run for now; don't start the Tauri workflow unless asked. For macOS, build on the Mac mini.
   - The Mac background test with game sound.
 - Known gaps:
   - macOS Dock Quit, logout and shutdown skip the unsaved-progress question. tao 0.37.3 sends no ExitRequested for them; the fix needs a newer tao or our own app-delegate hook.
