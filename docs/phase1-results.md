@@ -119,9 +119,11 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
 
 ## Known differences from the Electron build
 
-- Electron and Tauri side by side: each build asks port 47390 first; if Routebound itself answers there (GET
-  `/api/v1/legendaries`, `server/lib/portprobe.mjs`) it refuses to start with "Routebound is already running".
-  A data-folder lock (which would also catch a copy on a random port) is deferred to a later plan.
+- Electron and Tauri side by side: every start (Tauri, Electron, `npm start`) takes a data-folder lock
+  (`server/lib/datalock.mjs`: `<data folder>/routebound.lock`, refreshed by a heartbeat every 10 s) and refuses to
+  start with "Routebound is already running" while another copy holds it, also when that copy is on a random port.
+  A crashed copy's lock is taken over at once on the same computer. Each build still asks port 47390 first
+  (`server/lib/portprobe.mjs`).
 
 - "Stop moving your data?" (data folder move): Enter chooses **Stop the move**; in Electron the default is
   **Keep copying**. The dialog plugin (rfd 0.16) always makes the first button the default (`nDefaultButton: 0`),
@@ -159,7 +161,6 @@ Minor findings from the Phase 1 task reviews that were deferred. Some were fixed
 - **Task 4:** reveal/open_external sync on main thread — make async.
 - **Task 4:** dialog_title surrogate split → U+FFFD (cosmetic).
 - **Task 5:** menu differences — no shortcut text on emulator/interface-size items; English labels until page sends; no Edit menu on win/linux; Linux menubar hidden (no show-on-Alt).
-- **Task 5:** patch_config read-modify-write races sidecar saveConfig (cross-process).
 - **Task 5:** concurrent overview_open → duplicate-label build error (noisy, harmless).
 - **Task 5:** overview bounds saved as outer pos + inner size (Electron saved outer bounds) — drift if config shared.
 - **Task 5:** element requestFullscreen doesn't fullscreen the window as Electron does.
