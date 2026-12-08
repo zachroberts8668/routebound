@@ -29,12 +29,15 @@ pub fn app_root(app: &AppHandle) -> tauri::Result<PathBuf> {
 
 /// `C:\…` for Windows' verbatim `\\?\C:\…`, which Tauri's resource_dir() returns: Node cannot start a script below a
 /// verbatim path (it fails with `EISDIR: lstat 'C:'`), and the server builds its own paths from this one. Any other
-/// path (a `\\?\UNC\…` share included) stays as it is.
+/// path (a `\\?\UNC\…` share included) stays as it is. Done on the OS string's bytes, so a name that isn't valid
+/// Unicode comes through unchanged (to_string_lossy would turn it into U+FFFD, a different folder).
 pub fn without_verbatim_prefix(path: &std::path::Path) -> PathBuf {
-    let s = path.to_string_lossy();
-    if let Some(rest) = s.strip_prefix(r"\\?\") {
-        let b = rest.as_bytes();
-        if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+    let bytes = path.as_os_str().as_encoded_bytes();
+    if let Some(rest) = bytes.strip_prefix(br"\\?\") {
+        if rest.len() >= 2 && rest[0].is_ascii_alphabetic() && rest[1] == b':' {
+            // SAFETY: `rest` is the OS string's own bytes after an ASCII-only prefix, a split point the standard
+            // library allows for from_encoded_bytes_unchecked.
+            let rest = unsafe { std::ffi::OsStr::from_encoded_bytes_unchecked(rest) };
             return PathBuf::from(rest);
         }
     }
@@ -60,6 +63,24 @@ mod tests {
     fn verbatim_drive_paths_lose_the_prefix() {
         assert_eq!(without_verbatim_prefix(Path::new(r"\\?\C:\Program Files\Routebound")), PathBuf::from(r"C:\Program Files\Routebound"));
         assert_eq!(without_verbatim_prefix(Path::new(r"\\?\d:\x")), PathBuf::from(r"d:\x"));
+    }
+
+    // a folder name that isn't valid UTF-16 (a lone surrogate, which Windows allows) survives unchanged
+    #[cfg(windows)]
+    #[test]
+    fn non_unicode_paths_survive() {
+        use std::ffi::OsString;
+        use std::os::windows::ffi::OsStringExt;
+        let wide = |s: &str| -> Vec<u16> {
+            let mut w: Vec<u16> = s.encode_utf16().collect();
+            w.push(0xD800); // a lone surrogate
+            w.extend(r"\Routebound".encode_utf16());
+            w
+        };
+        let verbatim = PathBuf::from(OsString::from_wide(&wide(r"\\?\C:\Games ")));
+        assert_eq!(without_verbatim_prefix(&verbatim), PathBuf::from(OsString::from_wide(&wide(r"C:\Games "))));
+        let plain = PathBuf::from(OsString::from_wide(&wide(r"\\?\UNC\server\share ")));
+        assert_eq!(without_verbatim_prefix(&plain), plain);
     }
 
     #[test]
