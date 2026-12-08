@@ -3,10 +3,11 @@
 // upstream (pre-fork) host, and the web UI's bridge only for the sidecar's loopback origin.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PLATFORM_OF, productionPackages, keepNativeFile, keepPackageFile, bundleOverride, targetArg } from '../scripts/tauri-build.mjs';
+import { PLATFORM_OF, productionPackages, keepNativeFile, keepPackageFile, bundleOverride, targetArg, makeTreeWritable } from '../scripts/tauri-build.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TAURI = join(ROOT, 'src-tauri');
@@ -140,4 +141,20 @@ test('tauri-build: --target is read as `--target X` and as `--target=X`', () => 
   assert.equal(targetArg(['--target', 'aarch64-apple-darwin', '--bundles', 'dmg']), 'aarch64-apple-darwin');
   assert.equal(targetArg(['--bundles', 'nsis', '--target=x86_64-pc-windows-msvc']), 'x86_64-pc-windows-msvc');
   assert.equal(targetArg(['--bundles', 'nsis']), undefined);
+});
+
+test('tauri-build: a read-only copied file (the JRE) is made writable, so a rebuild can replace it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rb-writable-'));
+  try {
+    const file = join(dir, 'jre', 'lib', 'modules');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, 'x');
+    chmodSync(file, 0o444);
+    assert.equal(statSync(file).mode & 0o200, 0, 'the file starts read-only');
+    makeTreeWritable(dir);
+    assert.notEqual(statSync(file).mode & 0o200, 0, 'the file is writable');
+    makeTreeWritable(join(dir, 'missing')); // a folder that isn't there is fine
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

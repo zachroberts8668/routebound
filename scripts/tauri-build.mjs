@@ -13,7 +13,7 @@
 //
 //   node scripts/tauri-build.mjs [--target aarch64-apple-darwin | --target=…] [other `tauri build` arguments, e.g. --bundles nsis]
 import { spawnSync, execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -67,6 +67,22 @@ export function targetArg(args) {
   return undefined;
 }
 
+/** Gives every file under `dir` the owner's write bit (files only, symlinks skipped; a missing `dir` is fine). The Java
+ *  runtime has read-only files, and copies keep that mode: without this the next build can't delete the stage or
+ *  overwrite the copy `tauri build` made in target/…/release/tools. (On Windows this clears the read-only attribute.) */
+export function makeTreeWritable(dir) {
+  if (!existsSync(dir)) return;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isSymbolicLink()) continue;
+    if (e.isDirectory()) makeTreeWritable(p);
+    else if (e.isFile()) {
+      const { mode } = lstatSync(p);
+      if (!(mode & 0o200)) chmodSync(p, mode | 0o200);
+    }
+  }
+}
+
 // ---- the build ----------------------------------------------------------------------------------------------------
 
 function run(cmd, args, opts = {}) {
@@ -117,6 +133,10 @@ function main() {
   // the stage: production packages and this platform's runtimes
   const stageRel = `target/bundle-stage/${plat}`;
   const stage = join(TAURI_DIR, ...stageRel.split('/'));
+  // the last build's copies of the Java runtime are read-only: make them writable before they are deleted or replaced
+  for (const dir of [stage, ...['release', 'debug'].flatMap((p) => [join(TAURI_DIR, 'target', p, 'tools'), join(TAURI_DIR, 'target', triple, p, 'tools')])]) {
+    makeTreeWritable(dir);
+  }
   rmSync(stage, { recursive: true, force: true });
   const lock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8'));
   for (const pkg of productionPackages(lock)) {
