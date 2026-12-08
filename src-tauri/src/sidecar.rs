@@ -26,6 +26,8 @@ const READY_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long a quitting app waits for the sidecar to exit by itself after its quit line (it tells sync peers it is
 /// leaving, bounded at about 2 s) before it is killed.
 const EXIT_GRACE: Duration = Duration::from_secs(3);
+/// How long a kill of the sidecar's process tree may take before the app quits without waiting for it.
+const KILL_WAIT: Duration = Duration::from_secs(5);
 /// How many stderr lines a "did not start" message quotes.
 const STDERR_TAIL: usize = 12;
 
@@ -53,12 +55,6 @@ impl AppState {
     fn mark_exited(&self) {
         *self.exited.0.lock().unwrap() = true;
         self.exited.1.notify_all();
-    }
-
-    /// Has the Terminated event (or the end of the sidecar's events) arrived?
-    #[cfg_attr(not(windows), allow(dead_code))]
-    fn has_exited(&self) -> bool {
-        *self.exited.0.lock().unwrap()
     }
 
     /// Waits up to `timeout` for the sidecar to exit; true if it did.
@@ -114,7 +110,7 @@ pub fn stop(app: &AppHandle) {
         eprintln!("[sidecar] exited by itself {} ms after the quit line", started.elapsed().as_millis());
     } else {
         eprintln!("[sidecar] still running {} s after the quit line: killing it", EXIT_GRACE.as_secs());
-        force_kill(&state, child);
+        force_kill(child);
     }
 }
 
@@ -129,35 +125,38 @@ pub fn grant(app: &AppHandle, paths: &[String], folder: bool) {
     }
 }
 
-/// The fallback when the sidecar doesn't exit by itself. What is guaranteed:
-/// - The sidecar itself: `CommandChild::kill` goes through the process handle the child holds, never through a pid
-///   number, so it ends exactly this process (Windows: TerminateProcess on that handle; Unix: shared_child signals
-///   only a child it has not reaped yet). No other program can be hit.
-/// - Windows, its own children (the JRE, a native host): `taskkill /T` first, and only while the Terminated event has
-///   not arrived. The sidecar's pid can't name another process then – the held handle keeps it from being reused –
-///   but taskkill finds the children by their recorded parent pid. A process left over from an earlier, long-gone
-///   owner of the same pid would match as well; that needs an orphan whose dead parent had exactly this pid.
-/// - Unix: only the sidecar is killed; its children are not (as before).
-fn force_kill(state: &AppState, child: CommandChild) {
+/// Runs `f` on a new thread; true if it finished within `limit`. If not, false: the thread is left to finish on its own.
+fn run_bounded(f: impl FnOnce() + Send + 'static, limit: Duration) -> bool {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        f();
+        let _ = tx.send(());
+    });
+    rx.recv_timeout(limit).is_ok()
+}
+
+/// Kills the sidecar's whole process tree, waiting at most `KILL_WAIT` for it.
+///
+/// The sidecar is spawned with `set_process_group(true)` (a job object on Windows, a new process group on Unix), and
+/// `CommandChild::kill` terminates that job or group, not just the node process. Guaranteed:
+/// - Everything the sidecar started and that stayed in the job or group (the JRE, a native host) is killed with it.
+/// - Nothing is found by pid number, so no unrelated process can be hit (the child is ended through its own handle,
+///   the job through its job handle, the group by a pgid that can't be reused while the group has members).
+/// Not guaranteed: a child that moved itself into another process group or job on purpose escapes.
+///
+/// `kill` waits for the exit with no limit of its own, so it runs under `run_bounded`; if it hangs the app quits anyway.
+fn force_kill(child: CommandChild) {
     let pid = child.pid();
-    #[cfg(windows)]
-    if !state.has_exited() {
-        use std::os::windows::process::CommandExt;
-        let status = std::process::Command::new("taskkill")
-            .args(["/F", "/T", "/PID", &pid.to_string()])
-            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status();
-        if let Err(e) = status {
-            eprintln!("[sidecar] could not end the engine's own processes (pid {pid}): {e}");
-        }
-    }
-    #[cfg(not(windows))]
-    let _ = state;
-    // (also when taskkill already ended it: kill on an exited child is harmless, and waits for its exit to be seen)
-    if let Err(e) = child.kill() {
-        eprintln!("[sidecar] could not kill pid {pid}: {e}");
+    let done = run_bounded(
+        move || {
+            if let Err(e) = child.kill() {
+                eprintln!("[sidecar] could not kill pid {pid}: {e}");
+            }
+        },
+        KILL_WAIT,
+    );
+    if !done {
+        eprintln!("[sidecar] killing pid {pid} did not finish within {} s: quitting anyway", KILL_WAIT.as_secs());
     }
 }
 
@@ -177,6 +176,7 @@ fn spawn(app: &AppHandle) -> Result<(Receiver<CommandEvent>, CommandChild), Stri
         .map_err(|e| e.to_string())?
         .args([root.join("server").join("sidecar.mjs").into_os_string(), opts.to_string().into()])
         .current_dir(&root)
+        .set_process_group(true)
         .spawn()
         .map_err(|e| e.to_string())
 }
@@ -231,7 +231,7 @@ where
             // a sidecar that printed its failed line exits by itself; one that hangs is stopped here
             let child = state.child.lock().unwrap().take();
             if let Some(child) = child {
-                let _ = child.kill();
+                force_kill(child);
             }
             if !state.stopping.load(Ordering::SeqCst) {
                 on_event(&app, Lifecycle::Failed(message));
@@ -396,5 +396,17 @@ mod tests {
             let line = READY.replace("http://127.0.0.1:47390", url);
             assert_eq!(parse_line(&line), None, "{url}");
         }
+    }
+
+    #[test]
+    fn run_bounded_returns_true_when_done() {
+        assert!(run_bounded(|| {}, Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn run_bounded_gives_up_on_a_hang() {
+        let started = Instant::now();
+        assert!(!run_bounded(|| std::thread::sleep(Duration::from_secs(10)), Duration::from_millis(100)));
+        assert!(started.elapsed() < Duration::from_secs(1));
     }
 }

@@ -85,8 +85,8 @@ Electron build.
       already running" (ALREADY_RUNNING) and quits; this also holds when the Electron copy is on a random port
 - [ ] (owner) The overview window's place and size are kept after a restart
 - [ ] (owner) `npm run tauri:dev` smoke test: the app opens, the overview window opens, a game imports.
-- [ ] (owner) Quit during a long data move: afterwards no Routebound sidecar (node) process tree is left in Task Manager
-      (the force-kill fallback, `src-tauri/src/sidecar.rs` `force_kill`)
+- [ ] (owner) Quit during a long data move: afterwards no Routebound sidecar process tree is left in Task Manager: no node,
+      no JRE (java) and no native host (the force-kill fallback, `src-tauri/src/sidecar.rs` `force_kill`)
 - [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
       removes `%APPDATA%\Routebound`
 
@@ -165,9 +165,11 @@ Findings from Phase 1b (carried to the next plan):
 - macOS: the game page restarted itself once per background run (cause unknown; could lose unsaved progress).
 - macOS: a repeat `npm run tauri:build` fails on read-only JRE files under `src-tauri/target/release/tools`
   (workaround: `chmod -R u+w src-tauri/target/release/tools`).
-- Windows: `taskkill /T` still finds the sidecar's children by parent pid; the proper fix is a Job Object / process
-  group at spawn.
-- `CommandChild::kill` waits unbounded on quit.
+- ~~Windows: `taskkill /T` still finds the sidecar's children by parent pid; the proper fix is a Job Object / process
+  group at spawn.~~ Fixed (Phase 1c Task 2): the sidecar is spawned with `set_process_group(true)` and force-kill ends
+  the whole job / group, with no pid lookup.
+- ~~`CommandChild::kill` waits unbounded on quit.~~ Fixed (Phase 1c Task 2): the kill runs under a 5 s limit
+  (`run_bounded`, `KILL_WAIT`).
 - ~~Only the quit-time config POST has a short (2 s) timeout; the data-folder shell calls in `src-tauri/src/server.rs`
   still use a fixed 120 s read timeout.~~ Fixed (Phase 1c Task 1): 10 s for quick routes, 120 s only for `pick` and
   `remove-old`.
