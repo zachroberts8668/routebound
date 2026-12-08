@@ -207,7 +207,11 @@ function chainRoutes(...handlers) {
   };
 }
 
-/** Shut down once stdin closes (or ends): the shell is gone. `goOffline` is bounded so this stays under 3 s. */
+/**
+ * Shut down once stdin closes (or ends): the shell is gone – or when the shell writes a `ROUTEBOUND_QUIT` line, which
+ * lets it keep the child (and its process handle) until the exit is seen (src-tauri/src/sidecar.rs stop). `goOffline`
+ * is bounded so this stays under 3 s.
+ */
 function exitWhenStdinCloses(goOffline, lock) {
   let done = false;
   const bye = () => {
@@ -223,6 +227,15 @@ function exitWhenStdinCloses(goOffline, lock) {
       quit();
     });
   };
+  // the quit line, also when it arrives in pieces; of an unfinished line only a short start is kept (a long one, a
+  // grant line, is never the quit line)
+  let partial = '';
+  process.stdin.on('data', (chunk) => {
+    const lines = (partial + chunk).split('\n');
+    const rest = lines.pop();
+    partial = rest.length > 64 ? '\u0000' : rest;
+    if (lines.some((l) => l.trim() === 'ROUTEBOUND_QUIT')) bye();
+  });
   process.stdin.on('end', bye);
   process.stdin.on('close', bye);
   process.stdin.on('error', bye);

@@ -1,8 +1,9 @@
 // The Node server as a sidecar (server/sidecar.mjs): starting it, reading its one stdout line, noticing when it
 // stops, and stopping it with the app.
 //
-// The sidecar runs while its stdin is open and exits on its own within 3 s after it closes, so the child is spawned
-// with a stdin pipe (tauri-plugin-shell's CommandChild holds the writing end) and kept in AppState for the app's life.
+// The sidecar runs while its stdin is open and exits on its own within 3 s after it closes or after a `ROUTEBOUND_QUIT`
+// line on it, so the child is spawned with a stdin pipe (tauri-plugin-shell's CommandChild holds the writing end) and
+// kept in AppState for the app's life. If the shell dies, its end of the pipe closes and the sidecar follows.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -22,8 +23,8 @@ use crate::paths;
 const PORT: u16 = 47390;
 /// How long the sidecar gets to print its ready line.
 const READY_TIMEOUT: Duration = Duration::from_secs(20);
-/// How long a quitting app waits for the sidecar to exit by itself after its stdin closes (it tells sync peers it
-/// is leaving, bounded at about 2 s) before it is killed.
+/// How long a quitting app waits for the sidecar to exit by itself after its quit line (it tells sync peers it is
+/// leaving, bounded at about 2 s) before it is killed.
 const EXIT_GRACE: Duration = Duration::from_secs(3);
 /// How many stderr lines a "did not start" message quotes.
 const STDERR_TAIL: usize = 12;
@@ -49,6 +50,12 @@ impl AppState {
     fn mark_exited(&self) {
         *self.exited.0.lock().unwrap() = true;
         self.exited.1.notify_all();
+    }
+
+    /// Has the Terminated event (or the end of the sidecar's events) arrived?
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn has_exited(&self) -> bool {
+        *self.exited.0.lock().unwrap()
     }
 
     /// Waits up to `timeout` for the sidecar to exit; true if it did.
@@ -84,24 +91,27 @@ where
     }
 }
 
-/// Stops the sidecar, if it runs. Called when the app exits or relaunches. Closing its stdin lets it go offline
-/// (sync peers hear that we left) and exit by itself; only if it is still there after `EXIT_GRACE` is it killed.
+/// Stops the sidecar, if it runs. Called when the app exits or relaunches. A `ROUTEBOUND_QUIT` line on its stdin lets
+/// it go offline (sync peers hear that we left) and exit by itself; only if it is still there after `EXIT_GRACE` is it
+/// killed.
 pub fn stop(app: &AppHandle) {
     let state = app.state::<AppState>();
     state.stopping.store(true, Ordering::SeqCst);
     *state.server_url.lock().unwrap() = None;
     let child = state.child.lock().unwrap().take();
-    let Some(child) = child else { return };
-    let pid = child.pid();
-    // CommandChild can't close stdin on its own: dropping it does (it doesn't kill – kill_on_drop is off). The
-    // plugin's wait thread keeps the process handle open, so the pid can't be reused until the exit is seen.
-    drop(child);
+    let Some(mut child) = child else { return };
+    // The quit line, not closing stdin: closing it means dropping the CommandChild, and with it the shell's hold on
+    // the process. Kept, the child can still be killed through its own process handle below. (If the write fails the
+    // pipe is gone: the sidecar has exited or no longer reads, and is killed below if it is still there.)
+    if let Err(e) = child.write(b"ROUTEBOUND_QUIT\n") {
+        eprintln!("[sidecar] could not send the quit line: {e}");
+    }
     let started = Instant::now();
     if state.wait_exited(EXIT_GRACE) {
-        eprintln!("[sidecar] exited by itself {} ms after its stdin closed", started.elapsed().as_millis());
+        eprintln!("[sidecar] exited by itself {} ms after the quit line", started.elapsed().as_millis());
     } else {
-        eprintln!("[sidecar] still running {} s after its stdin closed: killing pid {pid}", EXIT_GRACE.as_secs());
-        force_kill(pid);
+        eprintln!("[sidecar] still running {} s after the quit line: killing it", EXIT_GRACE.as_secs());
+        force_kill(&state, child);
     }
 }
 
@@ -116,23 +126,34 @@ pub fn grant(app: &AppHandle, paths: &[String], folder: bool) {
     }
 }
 
-/// The fallback when the sidecar doesn't exit by itself.
-fn force_kill(pid: u32) {
+/// The fallback when the sidecar doesn't exit by itself. What is guaranteed:
+/// - The sidecar itself: `CommandChild::kill` goes through the process handle the child holds, never through a pid
+///   number, so it ends exactly this process (Windows: TerminateProcess on that handle; Unix: shared_child signals
+///   only a child it has not reaped yet). No other program can be hit.
+/// - Windows, its own children (the JRE, a native host): `taskkill /T` first, and only while the Terminated event has
+///   not arrived. The sidecar's pid can't name another process then – the held handle keeps it from being reused –
+///   but taskkill finds the children by their recorded parent pid. A process left over from an earlier, long-gone
+///   owner of the same pid would match as well; that needs an orphan whose dead parent had exactly this pid.
+/// - Unix: only the sidecar is killed; its children are not (as before).
+fn force_kill(state: &AppState, child: CommandChild) {
+    let pid = child.pid();
     #[cfg(windows)]
-    let mut cmd = {
+    if !state.has_exited() {
         use std::os::windows::process::CommandExt;
-        let mut c = std::process::Command::new("taskkill");
-        // /T: its children too (the JRE, a native host) – none is left behind
-        c.args(["/F", "/T", "/PID", &pid.to_string()]).creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-        c
-    };
+        let status = std::process::Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid.to_string()])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+        if let Err(e) = status {
+            eprintln!("[sidecar] could not end the engine's own processes (pid {pid}): {e}");
+        }
+    }
     #[cfg(not(windows))]
-    let mut cmd = {
-        let mut c = std::process::Command::new("kill");
-        c.args(["-KILL", &pid.to_string()]);
-        c
-    };
-    if let Err(e) = cmd.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status() {
+    let _ = state;
+    // (also when taskkill already ended it: kill on an exited child is harmless, and waits for its exit to be seen)
+    if let Err(e) = child.kill() {
         eprintln!("[sidecar] could not kill pid {pid}: {e}");
     }
 }

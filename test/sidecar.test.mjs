@@ -114,6 +114,30 @@ test('exits when stdin closes', async () => {
   }
 });
 
+test('exits on a quit line with stdin still open, in normal and missing mode', async () => {
+  // the Tauri shell asks it to leave this way and keeps the child (and its process handle) until it is gone
+  // (src-tauri/src/sidecar.rs stop)
+  for (const missing of [false, true]) {
+    const dir = tmp();
+    if (missing) {
+      const { writePointer } = await import('../server/lib/datamove.mjs');
+      writePointer(dir, { dir: join(dir, 'gone') });
+    }
+    const r = run(opts(dir));
+    try {
+      assert.equal(ready(await r.line).mode, missing ? 'missing' : 'normal');
+      r.child.stdin.write('ROUTEBOUND_GRANT {broken\n');
+      r.child.stdin.write('ROUTEBOUND_QU');
+      r.child.stdin.write('IT\n'); // (a line may come in two pieces)
+      const code = await Promise.race([r.exited, new Promise((res) => setTimeout(() => res('timeout'), 3000))]);
+      assert.equal(code, 0, missing ? 'missing mode' : 'normal mode');
+    } finally {
+      r.child.kill();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
 test('unicode and spaces in paths', async () => {
   const dir = tmp();
   const appData = join(dir, 'Zoë Müller dir');

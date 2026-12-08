@@ -406,7 +406,7 @@ fn ask(app: &AppHandle, u: Unsaved) {
     });
 }
 
-/// Quits (or relaunches) for real: the overview's place is saved, the windows go, the sidecar gets its stdin closed
+/// Quits (or relaunches) for real: the overview's place is saved, the windows go, the sidecar gets its quit line
 /// and up to 3 s to go offline – off the main thread – then the app exits.
 fn finish(app: &AppHandle) {
     let state = app.state::<LifeState>();
@@ -420,7 +420,7 @@ fn finish(app: &AppHandle) {
     let relaunching = state.gate.lock().unwrap().relaunching();
     let app = app.clone();
     std::thread::spawn(move || {
-        // the overview's place reaches the sidecar before its stdin closes
+        // the overview's place reaches the sidecar before it is told to quit
         if let Some(h) = saved {
             let _ = tauri::async_runtime::block_on(h);
         }
