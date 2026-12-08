@@ -328,6 +328,8 @@ test('Routebound already on the port: the start fails with "already running"', a
     const l = r.stdout().trimEnd();
     assert.match(l, /^ROUTEBOUND_FAILED \{/);
     assert.match(JSON.parse(l.slice('ROUTEBOUND_FAILED '.length)).message, /Routebound is already running/);
+    // the lock was taken before the port failed: a failed start must give it back
+    assert.equal(existsSync(join(dir, 'Routebound', 'routebound.lock')), false, 'lock released on a failed start');
   } finally {
     r.child.kill();
     await fake.close();

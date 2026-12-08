@@ -265,6 +265,16 @@ test('the move does not copy the data folder lock the move process itself holds'
   assert.ok(existsSync(join(from, 'routebound.lock')), 'the old folder keeps its own lock');
 });
 
+test('the move skips the lock heartbeat temp file (routebound.lock.<pid>.tmp)', async () => {
+  const appData = fresh('appdata');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'routebound');
+  writeFileSync(join(from, 'routebound.lock.123.tmp'), 'x');
+  D.writePointer(appData, { move: { from, to, at: 1 } });
+  await D.performMove({ appData, defaultDir: from, from, to });
+  assert.ok(!existsSync(join(to, 'routebound.lock.123.tmp')), 'temp lock file not copied');
+});
+
 test('a move cut off halfway goes on where it was; a copy that went wrong is found by the check and copied again', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));

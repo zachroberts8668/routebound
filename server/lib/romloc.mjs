@@ -275,7 +275,9 @@ function failAll(w, err) {
 function getWorker() {
   if (worker) return worker;
   // (a damaged ROM must not take the app down with it: the worker's heap is capped – the ROM's bytes sit outside it)
-  const w = new Worker(new URL('./romdata-worker.mjs', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 1024, maxYoungGenerationSizeMb: 64 } });
+  const w = new Worker(new URL('./romdata-worker.mjs', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 1024, maxYoungGenerationSizeMb: 64 }, stdout: true });
+  // (stdout: true – the worker's stdout is not piped to ours: the sidecar's stdout is a protocol of one line. Not resumed, unlike
+  // server/lib/archive.mjs: this worker lives on, and a flowing stream would keep the process – and every test – from ending)
   w.on('message', ({ id, result, error, step, light }) => {
     const j = jobs.get(id);
     if (!j) return;

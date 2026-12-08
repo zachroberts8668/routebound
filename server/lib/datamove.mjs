@@ -338,7 +338,7 @@ export async function planCopy(from, { onProgress = null } = {}) {
     for (const n of names) {
       const p = [...parts, n];
       const rel = p.join('/');
-      if (p.length === 1 && SKIP_TOP.has(n)) continue;
+      if (p.length === 1 && (SKIP_TOP.has(n) || n.startsWith(`${LOCK_FILE}.`))) continue; // (lock files, also the heartbeat's temp one, are never copied)
       if (SKIP_PATH.some((re) => re.test(rel))) continue;
       let st;
       try {

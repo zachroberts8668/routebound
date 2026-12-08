@@ -25,7 +25,11 @@ const out = (line) => process.stdout.write(`${line}
 
 const FIXED_PORT = 47390; // a stable page origin keeps localStorage / EmulatorJS' IndexedDB across restarts
 
+// the data folder lock, once taken: a fatal error releases it before exiting
+let heldLock = null;
+
 function fail(e) {
+  heldLock?.release();
   out(`ROUTEBOUND_FAILED ${JSON.stringify({ message: String(e?.message || e) })}`);
   process.exit(1);
 }
@@ -277,7 +281,7 @@ try {
   if (start.mode !== 'normal') {
     // maintenance (a pending data move, or a data folder that isn't there): the maintenance API only, no app.mjs
     // a move works on the old folder, so that is the one to hold; a missing folder has nothing to lock
-    const lock = start.mode === 'move' && existsSync(start.move.from) ? await acquireDataLock(start.move.from) : null;
+    const lock = (heldLock = start.mode === 'move' && existsSync(start.move.from) ? await acquireDataLock(start.move.from) : null);
     const { server, api } = maintenanceServer({ appData, defaultDir, start, boot, shell });
     const actual = await withPortFallback(port, (p) => listenOn(server, p));
     ready(actual, start.mode, ''); // (no data folder in use: it is being moved, or isn't there)
@@ -290,7 +294,7 @@ try {
     // writable data in the data folder, bundled tools beside the app – set before app.mjs is imported (as electron/main.mjs)
     mkdirSync(start.dir, { recursive: true });
     // one copy per data folder, whatever port or shell it was started from – before anything opens the data
-    const lock = await acquireDataLock(start.dir);
+    const lock = (heldLock = await acquireDataLock(start.dir));
     process.env.SLS_DATA_DIR = start.dir;
     if (toolsDir) process.env.SLS_TOOLS_DIR = toolsDir;
     process.env.SLS_USER_DIRS = JSON.stringify(Array.isArray(userDirs) ? userDirs.filter((d) => typeof d === 'string') : []);
