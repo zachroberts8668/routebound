@@ -2,7 +2,8 @@
 // Asks a running webview over the Chrome DevTools Protocol which browser features the Routebound UI gets
 // (cross-origin isolation, WebGL, WebRTC, gamepads, autoplay, visibility). Used for the Tauri spike on Windows:
 //
-//   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 npm run tauri dev
+//   add --remote-debugging-port=9222 to BROWSER_ARGS in src-tauri/src/main.rs (temporarily – don't commit
+//   it; the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS environment variable is ignored), then: npm run tauri dev
 //   node scripts/webview-probe.mjs [--port 9222] [--match 127.0.0.1:7373] [--expr "<js>"]
 //
 // Prints one JSON object. --expr evaluates a custom expression instead of the default checks (awaited).

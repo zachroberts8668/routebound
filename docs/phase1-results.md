@@ -137,13 +137,11 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
 
 Minor findings from the Phase 1 task reviews that were deferred. Some were fixed later in Phase 1: the final review's triage marked those as fixed (CSP, icon alpha, port fallback, placeholder maintenance server, `force_kill /T`, the stacked "Stop?" dialogs, mojibake).
 
-- **Task 1:** webview-probe.mjs header suggests ignored WEBVIEW2 env var; should say add flag to config temporarily.
 - **Task 1:** tauri.conf.json csp null — set in Task 3.
 - **Task 1:** build/icon.png has no alpha → macOS tauri build fails; generate RGBA icons (npx tauri icon) into src-tauri/icons.
 - **Task 2:** falls-back-when-47390-taken test passes vacuously if 47390 already held elsewhere.
 - **Task 2:** port-fallback logic twice in sidecar (listenWithFallback + startServer retry) — unify when Task 6 replaces placeholder.
 - **Task 2:** move/missing ready-line boot token is ignored by placeholder; placeholder skips hostAllowed — Task 6 must wire both.
-- **Task 2:** archive.mjs worker stdout is piped to parent stdout by default — check it never logs, or set stdout:true on the Worker.
 - **Task 3:** force_kill on macOS / Linux kills only the sidecar (through its CommandChild), not its own children; Windows uses `taskkill /T` for them, which finds children by parent pid (sidecar.rs force_kill says exactly what is guaranteed). The plugin's `set_process_group` (job object / process group) would make it exact.
 - **Task 3:** mojibake en dash in sidecar.rs:94 comment.
 - **Task 3:** DRY — hard-coded "20 seconds"; repeated parse→window→fail chain in main.rs.
@@ -166,9 +164,5 @@ Minor findings from the Phase 1 task reviews that were deferred. Some were fixed
 - **Task 6:** "Stop moving?" default is Stop (Electron: Keep copying, defaultId 1) — rfd limit; check TaskDialog default.
 - **Task 6:** English-only folder-picker title and engine-stopped dialog — sidecar could send words.
 - **Task 6:** no in-flight guard on ask_and_stop → stacked "Stop?" dialogs (maybe related to the one unexplained close-without-dialog).
-- **Task 6:** duplicated send/jsonBody helpers sidecar.mjs vs maintenanceapi.mjs.
-- **Task 6:** createMaintenance treats any non-'move' start as missing — make explicit.
 - **Task 6:** move starts before maintenance window opens (Electron starts after show).
-- **Task 7:** DEVELOPMENT.md:281 says test checks against electron-builder config; it hard-codes list — reword or derive from PKG.build.
 - **Task 7:** CI bundles set SLS_NO_NATIVE/SLS_NO_3DS → mac/linux test artifacts lack fast player + 3DS part.
-- **Task 7:** tauri-build.mjs --target=X form not parsed; run() ignores spawn error; copyTree skips symlinks silently.

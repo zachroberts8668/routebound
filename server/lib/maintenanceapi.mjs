@@ -90,6 +90,7 @@ export function createMaintenance({ appData, defaultDir, start = startMode({ app
 
   let lang;
   let t;
+  if (start.mode !== 'move' && start.mode !== 'missing') throw new Error(`createMaintenance: unknown start mode ${JSON.stringify(start.mode)}`);
   if (start.mode === 'move') {
     const { move } = start;
     lang = langOf(move.from, locale);
@@ -179,13 +180,14 @@ export function createMaintenance({ appData, defaultDir, start = startMode({ app
 
 // ---- over HTTP (the Tauri shell's sidecar) ------------------------------------------------------------------------------
 
-function sendJson(res, status, body) {
+/** Answers with a JSON body (never cached). Also used by server/sidecar.mjs. */
+export function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
 }
 
 /** The request's JSON body (at most `limit` bytes), or undefined when it isn't JSON. */
-async function jsonBody(req, limit = 64 * 1024) {
+export async function jsonBody(req, limit = 64 * 1024) {
   let size = 0;
   const chunks = [];
   for await (const c of req) {
@@ -239,7 +241,7 @@ export function createMaintenanceApi(opts) {
       try {
         html = readFileSync(MAINTENANCE_HTML);
       } catch (e) {
-        sendJson(res, 500, { error: `maintenance page missing: ${e.message}` });
+        send(res, 500, { error: `maintenance page missing: ${e.message}` });
         return true;
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -248,7 +250,7 @@ export function createMaintenanceApi(opts) {
     }
     if (path === '/move/state') {
       m.begin();
-      sendJson(res, 200, m.state());
+      send(res, 200, m.state());
       return true;
     }
     if (path === '/move/events') {
@@ -263,10 +265,10 @@ export function createMaintenanceApi(opts) {
     const body = await jsonBody(req);
     const name = body && typeof body === 'object' ? body.name : undefined;
     if (typeof name !== 'string' || !MOVE_ACTIONS.has(name)) {
-      sendJson(res, 400, { error: 'unknown action', code: 'badRequest' });
+      send(res, 400, { error: 'unknown action', code: 'badRequest' });
       return true;
     }
-    sendJson(res, 200, await m.action(name));
+    send(res, 200, await m.action(name));
     return true;
   }
 

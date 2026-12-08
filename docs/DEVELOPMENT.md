@@ -87,7 +87,7 @@ npm run tauri:build -- --target x86_64-apple-darwin   # the Intel Mac dmg on an 
   package docs) and this platform's `tools/jre`, `tools/ctr` and `tools/native` (with electron-builder's filter);
 - hands those folders to `tauri build --config` as extra `bundle.resources`. The fixed resources (`server/`,
   `shared/`, `web/`, the randomizer jar and its bridge, `LICENSE`, `THIRD_PARTY_NOTICES.md`) are in
-  `src-tauri/tauri.conf.json`; `test/tauri-config.test.mjs` checks them against the electron-builder config.
+  `src-tauri/tauri.conf.json`; `test/tauri-config.test.mjs` checks them against a list written into the test (not derived from the electron-builder config), so a change to either side shows up there.
 
 Output: `src-tauri/target/release/bundle/nsis/Routebound_<version>_x64-setup.exe` (with `--target`:
 `src-tauri/target/<triple>/release/bundle/…`; `dmg/`, `appimage/`, `deb/` on the other systems). The unpacked app

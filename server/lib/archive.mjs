@@ -103,7 +103,10 @@ export function extractArchive(file, dest) {
 export function extractArchiveAsync(file, dest) {
   return new Promise((resolvePromise, reject) => {
     // execArgv: [] – the worker must not inherit flags meant for the main script (e.g. `node --input-type=module -e`)
-    const worker = new Worker(new URL(import.meta.url), { workerData: { task: 'extract', file, dest }, execArgv: [] });
+    // stdout: true – the worker's stdout is not piped to ours (the sidecar's stdout is a protocol: one ready line, nothing
+    // else); it never writes there, and what it might is read and dropped so a full pipe can't stall it
+    const worker = new Worker(new URL(import.meta.url), { workerData: { task: 'extract', file, dest }, execArgv: [], stdout: true });
+    worker.stdout.resume();
     let settled = false;
     worker.once('message', (m) => {
       settled = true;

@@ -300,3 +300,7 @@ test('the move state carries the words of "stop the move?" – the shell asks it
   assert.equal(m.lang, 'en');
   rmSync(root, { recursive: true, force: true });
 });
+
+test('createMaintenance throws on a start mode that is neither move nor missing', () => {
+  assert.throws(() => createMaintenance({ appData: '.', defaultDir: '.', start: { mode: 'normal' } }), /unknown start mode/);
+});

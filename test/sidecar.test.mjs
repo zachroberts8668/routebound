@@ -456,3 +456,22 @@ test('a move start locks the folder the move comes from', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('an archive unpacked on the worker thread writes nothing to stdout', async () => {
+  const dir = tmp('sidecar-arch-');
+  const fixture = join(dirname(SIDECAR), '..', 'test', 'fixtures', '7z', 'lzma1.7z');
+  const archive = new URL('../server/lib/archive.mjs', import.meta.url).href;
+  const code = `import(${JSON.stringify(archive)}).then((m) => m.extractArchiveAsync(${JSON.stringify(fixture)}, ${JSON.stringify(join(dir, 'out'))})).then((w) => process.stderr.write('written ' + w.length))`;
+  const child = spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  let err = '';
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (err += d));
+  try {
+    assert.equal(await new Promise((r) => child.once('exit', r)), 0, err);
+    assert.match(err, /written 4/);
+    assert.equal(out, '', 'stdout stays empty');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -11,7 +11,7 @@
 // the Java runtime (scripts/fetch-jre.mjs) and the checks of the 3DS part and the fast player (SLS_NO_3DS=1 /
 // SLS_NO_NATIVE=1 build without them).
 //
-//   node scripts/tauri-build.mjs [--target aarch64-apple-darwin] [other `tauri build` arguments, e.g. --bundles nsis]
+//   node scripts/tauri-build.mjs [--target aarch64-apple-darwin | --target=…] [other `tauri build` arguments, e.g. --bundles nsis]
 import { spawnSync, execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -58,11 +58,24 @@ export function bundleOverride({ stage, present }) {
   return { bundle: { resources } };
 }
 
+/** The `--target` of the arguments, as `--target X` or `--target=X` (undefined when there is none). */
+export function targetArg(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--target') return args[i + 1];
+    if (args[i].startsWith('--target=')) return args[i].slice('--target='.length);
+  }
+  return undefined;
+}
+
 // ---- the build ----------------------------------------------------------------------------------------------------
 
 function run(cmd, args, opts = {}) {
   console.log(`> ${[cmd, ...args].join(' ')}`);
   const r = spawnSync(cmd, args, { stdio: 'inherit', cwd: ROOT, ...opts });
+  if (r.error) {
+    console.error(`tauri-build: could not run ${cmd}: ${r.error.message}`);
+    process.exit(1);
+  }
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
@@ -72,6 +85,7 @@ function copyTree(from, to, keep, base = from) {
     const src = join(from, e.name);
     const rel = relative(base, src).split(sep).join('/');
     if (e.isDirectory()) copyTree(src, join(to, e.name), keep, base);
+    else if (e.isSymbolicLink()) console.warn(`tauri-build: skipped the symlink ${src} (symlinks are not copied)`);
     else if (e.isFile() && keep(rel)) {
       mkdirSync(to, { recursive: true });
       copyFileSync(src, join(to, e.name));
@@ -87,8 +101,7 @@ function hostTriple() {
 
 function main() {
   const args = process.argv.slice(2);
-  const t = args.indexOf('--target');
-  const triple = t >= 0 ? args[t + 1] : hostTriple();
+  const triple = targetArg(args) ?? hostTriple();
   const plat = PLATFORM_OF[triple];
   if (!plat) throw new Error(`tauri-build: unknown target ${triple}`);
   const [os, arch] = plat.split('-');

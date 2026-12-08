@@ -11,7 +11,7 @@ import { mkdirSync, existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startMode } from './lib/datamove.mjs';
-import { createMaintenanceApi, createDataFolder } from './lib/maintenanceapi.mjs';
+import { createMaintenanceApi, createDataFolder, send, jsonBody } from './lib/maintenanceapi.mjs';
 import { createBoot } from './lib/boot.mjs';
 import { hostAllowed, apiRequestError, hasRendererCookie, sameSecret } from './lib/guard.mjs';
 import { routeboundAt, ALREADY_RUNNING } from './lib/portprobe.mjs';
@@ -57,31 +57,15 @@ function listenOn(server, port) {
   });
 }
 
-function send(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(body));
-}
-
 /** A request from the shell: its token, and – as every app request – no other site behind it (server/lib/guard.mjs). */
 function fromShell(req, shell, port) {
   return sameSecret(req.headers['x-routebound-shell'], shell) && !apiRequestError(req, port);
 }
 
-/** The request's JSON body (small), or {} when there is none or it isn't JSON. */
-async function jsonBody(req) {
-  const chunks = [];
-  let size = 0;
-  for await (const c of req) {
-    size += c.length;
-    if (size > 64 * 1024) return {};
-    chunks.push(c);
-  }
-  try {
-    const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-    return v && typeof v === 'object' ? v : {};
-  } catch {
-    return {};
-  }
+/** The request's JSON object (small), or {} when there is none, it is too big or it isn't a JSON object. */
+async function jsonObject(req) {
+  const v = await jsonBody(req);
+  return v && typeof v === 'object' ? v : {};
 }
 
 /**
@@ -137,7 +121,7 @@ function dataFolderRoutes({ appData, defaultDir, dataDir, shell, busy }) {
         send(res, 405, { error: 'Method not allowed' });
         return true;
       }
-      const body = want === 'POST' ? await jsonBody(req) : {};
+      const body = want === 'POST' ? await jsonObject(req) : {};
       if (path === '/__shell/data-folder') send(res, 200, df.info());
       else if (path === '/__shell/data-folder/pick') {
         df.forget();
@@ -184,7 +168,7 @@ function configRoute({ shell, save }) {
         send(res, 405, { error: 'Method not allowed' });
         return true;
       }
-      const { key, value } = await jsonBody(req);
+      const { key, value } = await jsonObject(req);
       if (typeof key !== 'string' || !CONFIG_KEYS_FROM_SHELL.includes(key)) send(res, 400, { error: 'key not allowed' });
       else if (value === undefined) send(res, 400, { error: 'value missing' });
       else {
