@@ -23,7 +23,7 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
-**Phase 1b – shell hardening: DONE on branch `phase1b` (not pushed).** Plan: `docs/superpowers/plans/2026-12-07-routebound-phase1b-shell-hardening.md`.
+**Phase 1b – shell hardening: DONE, merged into local `routebound` (2026-12-08, not pushed).** Plan: `docs/superpowers/plans/2026-12-07-routebound-phase1b-shell-hardening.md`.
 - Data-folder lock in the sidecar, Electron and `npm start`; `config.json` is written only by the sidecar.
 - Rust shell fixes (force-kill, own-page check, async reveal/open, one overview build at a time, quit and second-launch fixes) and Node/tooling fixes.
 - macOS: the covered window keeps running longer; Dock Quit now asks about unsaved progress. Logout/shutdown is an owner hand check.
