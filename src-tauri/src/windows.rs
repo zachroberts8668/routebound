@@ -142,9 +142,11 @@ pub enum Nav {
 /// own engine-stopped page (`own_page`); anything else is refused and handed to the system browser.
 pub fn main_navigation(url: &str, server_url: &str, own_page: &str) -> Nav {
     // scheme, host, port and path compared one by one: `tauri://localhost/…` (macOS / Linux) has an opaque origin,
-    // which never equals itself
+    // which never equals itself. A user name or password is refused: the shell never loads one, so it can only come
+    // from a page trying to dress something up as the own page.
     let own = matches!((parse(url), parse(own_page)), (Some(a), Some(b))
-        if a.scheme() == b.scheme() && a.host_str().is_some() && a.host_str() == b.host_str() && a.port() == b.port() && a.path() == b.path());
+        if a.scheme() == b.scheme() && a.username().is_empty() && a.password().is_none()
+            && a.host_str().is_some() && a.host_str() == b.host_str() && a.port() == b.port() && a.path() == b.path());
     if same_origin(url, server_url) || own {
         Nav::Allow
     } else {
@@ -701,6 +703,10 @@ mod tests {
         // macOS / Linux: the app assets' own scheme (an opaque origin for the url crate)
         let mac = "tauri://localhost/engine-stopped.html";
         assert_eq!(main_navigation(mac, APP, mac), Nav::Allow);
+        // a user name or password in front of the host is not the own page (same asset, but not the URL the shell loads)
+        assert_eq!(main_navigation("tauri://user@localhost/engine-stopped.html", APP, mac), Nav::External);
+        assert_eq!(main_navigation("tauri://:pw@localhost/engine-stopped.html", APP, mac), Nav::External);
+        assert_eq!(main_navigation("http://user:pw@tauri.localhost/engine-stopped.html", APP, own), Nav::External);
         for other in ["tauri://localhost/other.html", "tauri://evil/engine-stopped.html", "http://tauri.localhost/engine-stopped.html"] {
             assert_eq!(main_navigation(other, APP, mac), Nav::External, "{other}");
         }
