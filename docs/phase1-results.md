@@ -95,8 +95,9 @@ runners never started for this repository before (`ci.yml`); the Mac mini can bu
 
 Things to check by hand on macOS:
 
-- **Background:** a covered window drops to ≈ 30 fps with 1 Hz timers after ≈ 1 min, hidden it stops
-  (`docs/phase1-spike.md` item 6). Still open, also whether a game playing sound avoids it.
+- **Background:** measured in Phase 1b Task 6 (`docs/phase1-spike.md` › "Background on macOS"): a covered window
+  now keeps 60 fps for about 45 s and then runs at 30 fps (was 0 fps); minimized or hidden the game stops. See
+  "Known differences" below. A game playing sound does not avoid it.
 - **Quit from the Dock, logout or system shutdown** skips the "unsaved progress" question (only the window close and
   ⌘Q go through the quit gate, `src-tauri/src/lifecycle.rs`). The shell now sends every `RunEvent::ExitRequested` it
   did not decide itself through the gate (`src-tauri/src/main.rs`), but tao 0.37.3 never raises one for these: its
@@ -124,6 +125,14 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
   start with "Routebound is already running" while another copy holds it, also when that copy is on a random port.
   A crashed copy's lock is taken over at once on the same computer. Each build still asks port 47390 first
   (`server/lib/portprobe.mjs`).
+
+- **macOS: the game slows down or stops in the background** (Phase 1b Task 6, `src-tauri/src/mac.rs`; numbers in
+  `docs/phase1-spike.md` › "Background on macOS"). Electron keeps it at full speed. With WKWebView's occlusion
+  detection off and an App Nap activity held, a window fully covered by another window stays `visible` and runs the
+  emulator at 60 fps for about 45 s, then WebKit drops it to **30 fps with 1 Hz timers** (before: `hidden` and
+  **0 fps** within 2 s). Minimized or hidden (⌘H) the page is `hidden` and the emulator stops (**0 fps**, timers
+  1 Hz) – an accepted limit; the sound clock keeps running in every case. Getting past the 30 fps cap would need
+  more of WebKit's private API (asked of the owner first).
 
 - "Stop moving your data?" (data folder move): Enter chooses **Stop the move**; in Electron the default is
   **Keep copying**. The dialog plugin (rfd 0.16) always makes the first button the default (`nDefaultButton: 0`),

@@ -34,7 +34,7 @@ in the emulator was checked there.
 | 3 | Gamepad seen | ✅ real pad (2026-12-05): an Xbox 360 controller shows up after the first button press as `Xbox 360 Controller for Windows (STANDARD GAMEPAD)`, `mapping: "standard"`, 17 buttons, 4 axes; pressing A shows up as button 0 and clears when released (read over CDP from the Tauri window). Owner check: a ROM loads and the pad plays it. Other apps (e.g. Steam, Game Bar) also react to the pad while it plays: that is Windows/XInput sharing the pad between apps, the same as in Electron, not something the app can block | ⚠️ API present (`getGamepads` is a function, no pads); real pad **not tested** | not tested |
 | 4 | Audio without a click | ✅ with `--autoplay-policy=no-user-gesture-required`: `AudioContext` and the emulator's OpenAL context are `running`, `userActivation.hasBeenActive === false`. ❌ without it: `suspended`, and the emulator does not advance a single frame | ✅ (probe) no browser switch needed: a new `AudioContext` starts `suspended`, but `resume()` without any click resolves and it runs (`currentTime` advances, 48 kHz), `userActivation.hasBeenActive === false`. Emulator frames **not tested** (no ROM) | not tested |
 | 5 | Two-instance sync (Tauri + browser on `PORT=7374`, catch on both) | ✅ owner test (2026-12-05): a SoulLink created in the Tauri window and joined by code from a browser copy; a catch on each side showed up on the other. The second copy needs its own data folder (`SLS_DATA_DIR=<dir>`), otherwise it shares the first copy's runs and refuses the invite ("You created this run on this computer"). Building blocks ✅: in-page WebRTC loopback data channel delivers a message; the MQTT relay WebSocket opens from the webview under the app's CSP (`test.mosquitto.org` open; `broker.emqx.io` and `broker.hivemq.com` failed from this network in Node too, so not a webview issue) | **not tested** (needs a person). Building blocks: ⚠️ in-page WebRTC loopback **fails** – WKWebView gathers **no host candidates** (none at all without STUN; with `stun:stun.l.google.com` only `srflx`, and the same-machine pair then fails, no NAT hairpin). The app's sync uses STUN (Cloudflare/Google), so peers on different networks should still connect; peers behind the same NAT may fall back to MQTT. ✅ MQTT WebSocket to `test.mosquitto.org` opens; emqx/hivemq fail from this network in Node too | not tested |
-| 6 | Keeps running when covered / minimized | ✅ 57 emulator frames/s visible, fully covered by a topmost window, minimized for 4 s and minimized for 6 min (20 535 frames in 360 s); `setInterval` unthrottled; `visibilityState` stays `visible` | ❌ **Covered**: `visibilityState` stays `visible`, full speed for ≈ 45–60 s, then `requestAnimationFrame` drops to 30 fps and timers to 1 Hz. **Hidden** (app hidden, ⌘H equivalent): `visibilityState` `hidden`, rAF **0**, timers 1 Hz. `AudioContext` keeps running in both. Neither `backgroundThrottling: "disabled"` nor `NSAppSleepDisabled` changed this. Minimized **not tested** (needs Accessibility permission; expected like hidden) | not tested |
+| 6 | Keeps running when covered / minimized | ✅ 57 emulator frames/s visible, fully covered by a topmost window, minimized for 4 s and minimized for 6 min (20 535 frames in 360 s); `setInterval` unthrottled; `visibilityState` stays `visible` | ❌ **Covered**: `visibilityState` stays `visible`, full speed for ≈ 45–60 s, then `requestAnimationFrame` drops to 30 fps and timers to 1 Hz. **Hidden** (app hidden, ⌘H equivalent): `visibilityState` `hidden`, rAF **0**, timers 1 Hz. `AudioContext` keeps running in both. Neither `backgroundThrottling: "disabled"` nor `NSAppSleepDisabled` changed this. Minimized **not tested** (needs Accessibility permission; expected like hidden). Phase 1b Task 6: see "Background on macOS" below | not tested |
 | 7 | WebRTC or MQTT path used | **not tested** (needs the sync of item 5) | **not tested** (needs the sync of item 5) | not tested |
 
 Owner steps for items 3, 5, 7 on Windows (and all items on macOS / Linux with the CI artifacts):
@@ -48,6 +48,38 @@ Owner steps for items 3, 5, 7 on Windows (and all items on macOS / Linux with th
 4. Path: the sync debug panel or the console shows whether the partner is connected over WebRTC (direct) or the
    MQTT relay. Write it in the table.
 5. Covered: start a game, cover the window with another app for a minute – the game and music go on.
+
+## Background on macOS (Phase 1b Task 6)
+
+Mac mini (M4, macOS 26.3.1, WebKit 21623.2.7.11.7), release `.app` (`SLS_NO_NATIVE=1 SLS_NO_3DS=1 npm run
+tauri:build -- --bundles app`), 1920×1080 display kept awake, nobody at the desktop. A copy of the app (not
+committed) opened `emu-test.html?core=gba&threads=1` with a GBA game whose title music plays (a Pokémon Emerald
+hack, EmulatorJS mGBA core); a probe in the page reported every 2 s the emulator's frames/s (`__emu.frame()`),
+`requestAnimationFrame`/s, 100 ms timer ticks/s, `visibilityState` and the OpenAL `AudioContext` clock to a route
+added to that copy's server. Covered: a borderless opaque window at floating level over the whole screen. Minimized:
+the window API (`plugin:window|minimize`, a capability added to the measurement build only). Hidden:
+`NSRunningApplication.hide`. Each state 100 s. Single runs.
+
+| State (after 90 s) | Before (7924e3b) | After (`mac.rs`, 7216c06) |
+|---|---|---|
+| Visible | 60 fps, rAF 60, timers 10/s | 60 fps, rAF 60, timers 10/s |
+| Covered | **0 fps** – `hidden` within 2 s, rAF 0, timers 1 Hz | `visible`; 60 fps for ≈ 45 s, then **30 fps**, rAF 30, timers 1 Hz (at 90 s: 60 fps, only because the page restarted by itself at 77 s – see below) |
+| Minimized | 0 fps, `hidden`, timers 1 Hz | 0 fps, `hidden`, timers 1 Hz |
+| Hidden (⌘H) | 0 fps, `hidden`, timers 1 Hz | 0 fps, `hidden`, timers 1 Hz |
+
+- **Does a game playing sound avoid the slowdown? No.** The `AudioContext` stays `running` and its clock advances
+  in every state, but the emulator's frames are driven by `requestAnimationFrame`, which WebKit throttles anyway.
+- Without the change, a window fully covered by an opaque window becomes `hidden` at once (0 fps); the spike's
+  covered run stayed `visible` and dropped to 30 fps. With `_setWindowOcclusionDetectionEnabled: NO` the page stays
+  `visible`, and after about 45 s WebKit's remaining throttle (30 fps rAF, 1 Hz timers) applies – the NSProcessInfo
+  activity (no App Nap) doesn't lift it.
+- The done criterion (covered ≥ 55 fps) is **not** met; minimized/hidden stopping is the accepted limit
+  (`docs/phase1-results.md` › "Known differences"). Going further would mean more private WebKit API.
+- Seen once in each run: the page restarted on its own (frame counter back to 0, no crash report) – in the baseline
+  as the window was minimized (≈ 3 min after start), after the change 77 s into the covered phase (≈ 2 min after
+  start). After that restart the covered page ran rAF at 60 fps again with timers still at 1 Hz until it was
+  uncovered at 107 s. Not looked into; a running game reloaded in the background would lose unsaved progress, so it
+  needs checking.
 
 ## WebView2 browser arguments
 
@@ -114,7 +146,7 @@ Single run; Electron was not measured on the Mac (not installed there).
   until `build/icon.png` gets an alpha channel (or the bundle uses generated icons).
 - Tauri warns that the identifier `gg.routebound.app` ends in `.app`, which clashes with the macOS bundle
   extension; consider changing it before release.
-- **Covered / hidden throttling on macOS (item 6)** needs work before the emulator can be trusted to run in the
+- **Covered / hidden throttling on macOS (item 6)** – partly done in Phase 1b Task 6 (above). Original note: it needs work before the emulator can be trusted to run in the
   background there: WebKit throttles the page (rAF 30 fps after ≈ 1 min covered, 0 fps hidden; timers 1 Hz).
   Tauri's `backgroundThrottling: "disabled"` and `NSAppSleepDisabled` did not help. Candidates: WKWebView's private
   preferences (hidden-page DOM timer throttling, page-visibility-based process suppression) via the webview handle,
