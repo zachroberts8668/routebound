@@ -81,6 +81,48 @@ the window API (`plugin:window|minimize`, a capability added to the measurement 
   uncovered at 107 s. Not looked into; a running game reloaded in the background would lose unsaved progress, so it
   needs checking.
 
+### Phase 1c: player.html, and a clock for the background (Phase 1c Task 3)
+
+Same Mac, release `.app` built from 462232f plus an uncommitted probe, run from `~/`. This time the page is
+**`web/player.html`** (the page players use, with the pacer, `?system=gba`, mGBA, threads on), opened as the
+window's top page (in the app it is an iframe of the Play view), with the same kind of game (Pokémon Emerald hack,
+title screen with music). Every 2 s the probe reported the emulator's frames/s (`__emu.frames()`), rAF/s, 100 ms
+timer ticks/s, the messages/s from a dedicated Worker posting from a 10 ms `setInterval`, the messages/s from an
+AudioWorklet (own `AudioContext`, 48 kHz, through a zero-gain GainNode, `process()` posts every 4th render
+quantum: 93.75/s nominal), `visibilityState`, the navigation type and a load counter. States as in Phase 1b, 100 s
+each. Two runs with the Worker and the worklet, one control run without them (single runs, not repeated beyond
+that). Figures: mean over each phase from 4 s after the state change, the range of the 2 s samples in brackets;
+frames, rAF and timers alike in all three runs, Worker and worklet from runs 1 and 2.
+
+| State | frames/s | rAF/s | timers/s | Worker msgs/s | Worklet msgs/s |
+|---|---|---|---|---|---|
+| Visible | 60.0 | 60.0 | 10 | 73.5 (71–76) | 93.6 (89–94) |
+| Covered | **60.0** (59.4–60.8, all 100 s) | 60.0 | 10 | 73.4 (71–76) | 93.7 (89–94) |
+| Minimized | 0 | 0 | 1 | 71.0 (68–73) | 93.7 (89–94) |
+| Hidden (⌘H) | 0 | 0 | 1 | 71.3 (68–73) | 93.7 (92–94) |
+
+- **The AudioWorklet keeps its rate in every state**: 93.7/s on average, ≥ 89/s in every 2 s sample except the
+  first one after a page load (≥ 87.5/s). The Worker gives only ≈ 73/s even when visible (its 10 ms interval fires
+  about every 13.6 ms) and ≈ 71/s in the background: it is not throttled further, but it never reaches 80/s.
+- **Covered: player.html kept 60 frames/s for the whole 100 s** in all three runs, also in the control run without
+  the Worker and the worklet (no 2 s sample under 59, apart from the page restarts below), where Phase 1b's
+  `emu-test.html` dropped to 30 fps after ≈ 45 s. So player.html already meets "≥ 55 frames/s covered" here.
+  Caveat: the Mac's session was **locked** during all runs (nobody at the desk; the lock screen lay in front of
+  every window, and in runs 2 and 3 another app's window also lay over the app's whole window), so "visible" was not
+  really on screen. The floating cover window was confirmed on screen above the app. Worth checking once with the
+  screen unlocked.
+- Minimized and hidden: `visibilityState` `hidden`, rAF 0, timers 1 Hz, 0 frames/s, as in Phase 1b. The pacer's
+  25 ms fallback timer (also 1 Hz then) didn't move the game either, except once right after a page restart
+  (2–8 frames/s).
+- **The page restarts about every 120 s, in every state, also in the control run.** The unified log shows why
+  each time: `WebProcessProxy::didExceedActiveMemoryLimit` – the page's WebContent process is killed for passing
+  WebKit's 8192 MB footprint limit (`reason=ExceededMemoryLimit`), and WebKit reloads the page (navigation type
+  `navigate`, `sessionStorage` kept). Its footprint (`footprint -p`) stays at ≈ 600 MB for 30–50 s, then jumps to
+  4–5 GB within ≈ 15 s and climbs past 8 GB. This is the "page restarted on its own" of Phase 1b. In the app this
+  kills the whole app page with the game in its iframe; it needs its own fix (not looked into further here).
+
+Background clock: worklet
+
 ## WebView2 browser arguments
 
 Set in `tauri.conf.json` › `app.windows[0].additionalBrowserArgs`. Setting this field **replaces** wry's default
