@@ -2,7 +2,7 @@
 // overview window and its saved place, the interface size (the webview's zoom) and fullscreen.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -189,6 +189,8 @@ pub struct WindowState {
     fullscreen: Mutex<Option<bool>>,
     /// Bumped by every move / resize of the overview window: only the last one's timer saves its place.
     overview_timer: AtomicU64,
+    /// Set while overview_open builds the overview window (Building).
+    overview_building: AtomicBool,
 }
 
 /// The interface size (electron/main.mjs `ui`): `chosen` is config.json's uiScale, `applied` what the window shows,
@@ -207,6 +209,7 @@ impl Default for WindowState {
             ui_timer: AtomicU64::new(0),
             fullscreen: Mutex::new(None),
             overview_timer: AtomicU64::new(0),
+            overview_building: AtomicBool::new(false),
         }
     }
 }
@@ -446,12 +449,33 @@ fn bounds(w: &WebviewWindow) -> Option<Rect> {
     Some(Rect { x: p.x.round() as i64, y: p.y.round() as i64, width: s.width.round() as i64, height: s.height.round() as i64 })
 }
 
-/// sls.overview.open(): opens the overview window, or brings it forward. False while there is no app.
+/// One build of the overview window at a time: two sls.overview.open() calls at once would both find no window and
+/// both build one, and the second fails on the taken label. Held while building; dropping it lets the next one build.
+struct Building<'a>(&'a AtomicBool);
+
+impl<'a> Building<'a> {
+    /// None while another build runs.
+    fn start(flag: &'a AtomicBool) -> Option<Self> {
+        flag.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).ok().map(|_| Building(flag))
+    }
+}
+
+impl Drop for Building<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+/// sls.overview.open(): opens the overview window, or brings it forward. False while there is no app; true without
+/// doing anything while another call is building it (it is about to open).
 pub fn overview_open(app: &AppHandle) -> bool {
     let server = app.state::<WindowState>().server_url.lock().unwrap().clone();
     let data_dir = app.state::<AppState>().data_dir.lock().unwrap().clone();
     let running = app.state::<AppState>().server_url.lock().unwrap().is_some();
     let (Some(main), Some(server), Some(data_dir), true) = (app.get_webview_window("main"), server, data_dir, running) else { return false };
+    // (taken before looking for the window: a call right after another's build then finds the window that one built)
+    let state = app.state::<WindowState>();
+    let Some(_building) = Building::start(&state.overview_building) else { return true };
     if let Some(o) = app.get_webview_window("overview") {
         // to the front without taking the keyboard from the game (electron: showInactive + moveTop)
         let _ = o.unminimize();
@@ -721,6 +745,15 @@ mod tests {
         ] {
             assert_eq!(main_navigation(other, APP, own), Nav::External, "{other}");
         }
+    }
+
+    #[test]
+    fn only_one_overview_build_at_a_time() {
+        let flag = AtomicBool::new(false);
+        let first = Building::start(&flag).expect("the first call builds");
+        assert!(Building::start(&flag).is_none(), "a second call while one builds does not");
+        drop(first);
+        assert!(Building::start(&flag).is_some(), "once it is built (or failed), the next call may build again");
     }
 
     // test/guards.test.mjs › overviewNavigationAllowed
