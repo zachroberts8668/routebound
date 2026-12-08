@@ -3135,6 +3135,8 @@ name = "routebound"
 version = "0.1.0"
 dependencies = [
  "keepawake",
+ "objc2",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",

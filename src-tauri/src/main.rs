@@ -7,6 +7,8 @@
 mod commands;
 mod guards;
 mod lifecycle;
+#[cfg(target_os = "macos")]
+mod mac;
 mod maintenance;
 mod menu;
 mod paths;

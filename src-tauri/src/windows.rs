@@ -262,6 +262,8 @@ pub fn open_main(app: &AppHandle, server_url: &str, boot: Url, data_dir: PathBuf
     crate::lock_down_webview(&main);
     #[cfg(windows)]
     crate::menu::hook_webview_keys(&main);
+    #[cfg(target_os = "macos")]
+    crate::mac::keep_running(&main);
     apply_ui_scale(app);
     crate::focus_when_ready(app, &main);
     Ok(main)
@@ -518,6 +520,8 @@ pub fn overview_open(app: &AppHandle) -> bool {
     match builder.build() {
         Ok(o) => {
             crate::lock_down_webview(&o);
+            #[cfg(target_os = "macos")]
+            crate::mac::keep_running(&o);
             // (Windows / Linux: the app menu's shortcuts belong to the app window)
             #[cfg(not(target_os = "macos"))]
             let _ = o.remove_menu();
