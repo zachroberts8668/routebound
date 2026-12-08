@@ -43,7 +43,8 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
   - The Tauri RAM and start numbers come from a debug build. Re-measure on the installed release build.
 - Every start (Tauri, Electron, `npm start`) takes a lock on the data folder (`server/lib/datalock.mjs`) and refuses to start while another copy holds it ("already running"), also on a random port. Still never run two on one data folder on purpose.
 - Still needs the owner (the Step 6 checklist is in `docs/phase1-results.md`):
-  - Install the Tauri NSIS build and run the hand checks. Among them: WebView2 browser keys and the context menu are off, importing games works with no 403, and the uninstaller leaves the data folder. New: the lock (Electron open, then Tauri gives "already running") and the overview window keeps its place after a restart.
+  - Install the Tauri NSIS build and run the hand checks. Among them: WebView2 browser keys and the context menu are off, importing games works with no 403, and the uninstaller leaves the data folder. New: the lock (Electron open, then Tauri gives "already running") and the overview window keeps its place after a restart. Also: a `npm run tauri:dev` smoke test, and quitting during a long data move must leave no node sidecar in Task Manager (`force_kill`).
+  - Clippy isn't installed on the Windows PC (`rustup component add clippy`); Phase 1b's Rust gate was `cargo test` plus a warning-free build.
   - Phase 1 is pushed (2026-12-06). The owner doesn't want CI run for now; don't start the Tauri workflow unless asked. For macOS, build on the Mac mini.
   - The macOS logout/shutdown check (steps in `docs/phase1-results.md`, including the quitting/last-moment and data-move cases).
 - Known gaps:

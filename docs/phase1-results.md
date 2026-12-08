@@ -84,8 +84,14 @@ Electron build.
 - [ ] (owner) The lock (Phase 1b): with the Electron build open, start the Tauri build – it says "Routebound is
       already running" (ALREADY_RUNNING) and quits; this also holds when the Electron copy is on a random port
 - [ ] (owner) The overview window's place and size are kept after a restart
+- [ ] (owner) `npm run tauri:dev` smoke test: the app opens, the overview window opens, a game imports.
+- [ ] (owner) Quit during a long data move: afterwards no Routebound sidecar (node) process tree is left in Task Manager
+      (the force-kill fallback, `src-tauri/src/sidecar.rs` `force_kill`)
 - [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
       removes `%APPDATA%\Routebound`
+
+Note: clippy is not installed on the Windows PC (`rustup component add clippy` would add it), so Phase 1b's Rust gate
+was `cargo test` plus a warning-free build.
 
 Not in this build: the fast player and the 3DS part (see above) – games play in the built-in browser emulator.
 
@@ -162,6 +168,8 @@ Findings from Phase 1b (carried to the next plan):
 - Windows: `taskkill /T` still finds the sidecar's children by parent pid; the proper fix is a Job Object / process
   group at spawn.
 - `CommandChild::kill` waits unbounded on quit.
+- Only the quit-time config POST has a short (2 s) timeout; the data-folder shell calls in `src-tauri/src/server.rs`
+  still use a fixed 120 s read timeout.
 - macOS: drive the emulator off `requestAnimationFrame` so a covered or hidden window keeps ≥ 55 fps (the criterion
   is not met today).
 
