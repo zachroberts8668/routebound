@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { get as httpGet } from 'node:http';
-import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -334,6 +334,71 @@ test('the probe recognises a real sidecar, normal and maintenance mode, and noth
     await stop(normal);
     await stop(missing);
     await other.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- the data folder lock (server/lib/datalock.mjs) ------------------------------------------------------------------
+
+test('second sidecar on the same appData but another port: ALREADY_RUNNING', async () => {
+  const dir = tmp();
+  const first = run(optsOn(dir, 0));
+  try {
+    const j = ready(await first.line);
+    const second = run(optsOn(dir, 0));
+    assert.equal(await second.exited, 1);
+    const l = await second.line;
+    assert.match(l, /^ROUTEBOUND_FAILED/);
+    assert.match(l, /already running/i);
+    assert.equal((await fetch(`${j.url}/__boot?t=wrong`, { redirect: 'manual' })).status, 403, 'the first one still answers');
+  } finally {
+    await stop(first);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the lock is released when the shell goes away', async () => {
+  const dir = tmp();
+  const first = run(optsOn(dir, 0));
+  try {
+    ready(await first.line);
+    const lock = join(dir, 'Routebound', 'routebound.lock');
+    assert.ok(existsSync(lock), 'held while running');
+    first.child.stdin.end();
+    assert.equal(await first.exited, 0);
+    assert.equal(existsSync(lock), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a stale lock (dead pid) does not block a start', async () => {
+  const dir = tmp();
+  mkdirSync(join(dir, 'Routebound'), { recursive: true });
+  writeFileSync(join(dir, 'Routebound', 'routebound.lock'), JSON.stringify({ id: 'x', pid: 2147483646, beat: 0, started: 0 }));
+  const r = run(optsOn(dir, 0));
+  try {
+    assert.match(await r.line, /^ROUTEBOUND_READY/);
+  } finally {
+    await stop(r);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a move start locks the folder the move comes from', async () => {
+  const dir = tmp();
+  const { writePointer, moveEntry } = await import('../server/lib/datamove.mjs');
+  const from = join(dir, 'a');
+  mkdirSync(from);
+  writePointer(dir, { move: moveEntry(from, join(dir, 'b')) });
+  const r = run(optsOn(dir, 0));
+  try {
+    assert.equal(ready(await r.line).mode, 'move');
+    assert.ok(existsSync(join(from, 'routebound.lock')));
+    r.child.stdin.end();
+    assert.equal(await r.exited, 0);
+    assert.equal(existsSync(join(from, 'routebound.lock')), false);
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

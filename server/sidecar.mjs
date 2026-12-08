@@ -7,7 +7,7 @@
 // and the maintenance API (move / missing mode). Only the shell reads this pipe; nothing ever serves either secret.
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startMode } from './lib/datamove.mjs';
@@ -15,6 +15,7 @@ import { createMaintenanceApi, createDataFolder } from './lib/maintenanceapi.mjs
 import { createBoot } from './lib/boot.mjs';
 import { hostAllowed, apiRequestError, hasRendererCookie, sameSecret } from './lib/guard.mjs';
 import { routeboundAt, ALREADY_RUNNING } from './lib/portprobe.mjs';
+import { acquireDataLock } from './lib/datalock.mjs';
 
 // stdout carries exactly one line (the ready or failed line): anything the server logs through console.log / info /
 // debug (e.g. server/lib/upgrade.mjs on a version upgrade) goes to stderr instead
@@ -158,15 +159,19 @@ function dataFolderRoutes({ appData, defaultDir, dataDir, shell, busy }) {
 }
 
 /** Shut down once stdin closes (or ends): the shell is gone. `goOffline` is bounded so this stays under 3 s. */
-function exitWhenStdinCloses(goOffline) {
+function exitWhenStdinCloses(goOffline, lock) {
   let done = false;
   const bye = () => {
     if (done) return;
     done = true;
-    const t = setTimeout(() => process.exit(0), 2000);
+    const quit = () => {
+      lock?.release(); // (sync) – the next start must not find our lock
+      process.exit(0);
+    };
+    const t = setTimeout(quit, 2000);
     Promise.resolve().then(goOffline).catch(() => {}).finally(() => {
       clearTimeout(t);
-      process.exit(0);
+      quit();
     });
   };
   process.stdin.on('end', bye);
@@ -225,6 +230,8 @@ try {
 
   if (start.mode !== 'normal') {
     // maintenance (a pending data move, or a data folder that isn't there): the maintenance API only, no app.mjs
+    // a move works on the old folder, so that is the one to hold; a missing folder has nothing to lock
+    const lock = start.mode === 'move' && existsSync(start.move.from) ? await acquireDataLock(start.move.from) : null;
     const { server, api } = maintenanceServer({ appData, defaultDir, start, boot, shell });
     const actual = await withPortFallback(port, (p) => listenOn(server, p));
     ready(actual, start.mode, ''); // (no data folder in use: it is being moved, or isn't there)
@@ -232,10 +239,12 @@ try {
       api.close();
       server.closeAllConnections?.();
       server.close(r);
-    }));
+    }), lock);
   } else {
     // writable data in the data folder, bundled tools beside the app – set before app.mjs is imported (as electron/main.mjs)
     mkdirSync(start.dir, { recursive: true });
+    // one copy per data folder, whatever port or shell it was started from – before anything opens the data
+    const lock = await acquireDataLock(start.dir);
     process.env.SLS_DATA_DIR = start.dir;
     if (toolsDir) process.env.SLS_TOOLS_DIR = toolsDir;
     process.env.SLS_USER_DIRS = JSON.stringify(Array.isArray(userDirs) ? userDirs.filter((d) => typeof d === 'string') : []);
@@ -255,7 +264,7 @@ try {
     // the same module instance the server's library checks (server/lib/library.mjs approvedImportPath / approvedFolder)
     const { grantPicked } = await import('./lib/grants.mjs');
     readShellLines(grantPicked);
-    exitWhenStdinCloses(started.goOffline);
+    exitWhenStdinCloses(started.goOffline, lock);
   }
 } catch (e) {
   fail(e);

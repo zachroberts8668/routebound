@@ -3,7 +3,7 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell, nativeTheme, session, powerSaveBlocker, screen, safeStorage } from 'electron';
 import { join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { setupUpdater } from './updater.mjs';
 import { appImageFromEnv, appImageRelaunch, autoCheckOn } from './update-core.mjs';
@@ -11,6 +11,7 @@ import { applyInstallerChoices } from './installerchoices.mjs';
 import { writeFileAtomic } from '../server/lib/fsutil.mjs';
 import { RENDERER_COOKIE } from '../server/lib/guard.mjs';
 import { routeboundAt, ALREADY_RUNNING } from '../server/lib/portprobe.mjs';
+import { acquireDataLock } from '../server/lib/datalock.mjs';
 import { randomBytes } from 'node:crypto';
 import { grantPicked } from '../server/lib/grants.mjs';
 import { chromiumSwitches, startDecision, crashDecision, gpuInfoSummary, safeGraphicsRequested, withoutSafeGraphics } from '../shared/gpu.mjs';
@@ -162,9 +163,15 @@ app.on('child-process-gone', (e, details) => {
 
 let win = null;
 let serverUrl = null;
+let dataLock = null; // one copy per data folder (server/lib/datalock.mjs); released before the process ends or relaunches
+// (app.exit() skips will-quit, so the exit event is the backstop – releasing is synchronous)
+const releaseDataLock = () => { dataLock?.release(); dataLock = null; };
+process.on('exit', releaseDataLock);
 let goOffline = null; // the Routebound account's "I'm offline now" (server/lib/accounts) – awaited once before quitting
 
 async function boot() {
+  // before anything opens the data; a refusal is the same plain "already running" message as a taken port
+  dataLock = await acquireDataLock(app.getPath('userData'));
   const { startServer } = await import('../server/app.mjs');
   // A fixed port keeps the page origin stable, so localStorage and EmulatorJS' IndexedDB survive
   // restarts; only if it's taken fall back to a random one.
@@ -745,6 +752,7 @@ app.on('sls-quit-cancelled', () => {
 });
 app.on('will-quit', () => {
   if (!relaunching) return;
+  releaseDataLock(); // the new copy must not find our lock
   const appImage = app.isPackaged && LINUX ? appImageFromEnv() : null;
   if (gpu.safe) delete process.env.ROUTEBOUND_SAFE_GRAPHICS;
   const argv = gpu.safe ? withoutSafeGraphics(process.argv) : process.argv;
@@ -816,6 +824,7 @@ function setupPermissions() {
 
 /** Start again at once (the data-move start is done, or the folder it waited for is there): Linux' AppImage as the updater does. */
 function relaunchNow() {
+  releaseDataLock();
   const appImage = app.isPackaged && LINUX ? appImageFromEnv() : null;
   if (appImage) app.relaunch(appImageRelaunch(appImage, process.argv));
   else app.relaunch();
@@ -826,10 +835,11 @@ app.whenReady().then(async () => {
   if (!primary) return;
   if (MAINTENANCE) {
     try {
+      if (start.mode === 'move' && existsSync(start.move.from)) dataLock = await acquireDataLock(start.move.from);
       if (start.mode === 'move') await runMove({ appData: APP_DATA, defaultDir: DEFAULT_DATA, move: start.move, relaunch: relaunchNow });
       else await askMissing({ appData: APP_DATA, defaultDir: DEFAULT_DATA, dir: start.dir, relaunch: relaunchNow });
     } catch (e) {
-      dialog.showErrorBox(mainTexts()('app.startFailed', 'Routebound couldn’t start'), String(e?.stack || e));
+      dialog.showErrorBox(mainTexts()('app.startFailed', 'Routebound couldn’t start'), String(e?.plain ? e.message : e?.stack || e));
       app.exit(1);
     }
     return;
