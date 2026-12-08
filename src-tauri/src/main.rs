@@ -88,6 +88,9 @@ fn main() {
         ])
         .setup(|app| {
             menu::install(app.handle())?;
+            // macOS: the Dock's Quit, logout and shutdown go through the quit gate too
+            #[cfg(target_os = "macos")]
+            mac::hook_should_terminate(app.handle().clone());
             sidecar::start(app.handle(), on_sidecar);
             Ok(())
         })
@@ -97,7 +100,7 @@ fn main() {
         // an exit the quit flow didn't decide (the last window gone, an exit from elsewhere): through the gate instead,
         // as the window's close button and Quit – the unsaved-progress question and the game's last moment. Once
         // quitting is final, finish() exits or restarts and that goes through. (macOS: the Dock's Quit, logging out and
-        // shutting down don't come here with tao 0.37 – it has no applicationShouldTerminate; docs/phase1-results.md.)
+        // shutting down don't come here with tao 0.37 – they reach the gate through mac::hook_should_terminate.)
         RunEvent::ExitRequested { api, .. } => {
             if lifecycle::exit_needs_gate(lifecycle::finishing(app)) {
                 api.prevent_exit();

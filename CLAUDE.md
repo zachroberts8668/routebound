@@ -41,7 +41,6 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
   - Phase 1 is pushed (2026-12-06). The owner doesn't want CI run for now; don't start the Tauri workflow unless asked. For macOS, build on the Mac mini.
   - The Mac background test with game sound.
 - Known gaps:
-  - macOS Dock Quit, logout and shutdown skip the unsaved-progress question. tao 0.37.3 sends no ExitRequested for them; the fix needs a newer tao or our own app-delegate hook.
   - The CI macOS and Linux bundles are built without the native hosts or the 3DS part (`SLS_NO_NATIVE`, `SLS_NO_3DS`).
   - The "Stop moving?" dialog defaults to Stop, because rfd always makes the first button the default.
 - Incident (2026-12-06): a measurement script that walked processes by parent PID killed an unrelated Taskmgr process through PID reuse. Never pick processes by parent PID alone.

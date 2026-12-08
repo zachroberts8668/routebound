@@ -338,6 +338,10 @@ pub fn exit_needs_gate(finishing: bool) -> bool {
 /// Exits at once with `code`, past the gate (a start that failed: nothing to save yet).
 pub fn exit_now(app: &AppHandle, code: i32) {
     app.state::<LifeState>().finishing.store(true, Ordering::SeqCst);
+    #[cfg(target_os = "macos")]
+    if crate::mac::terminate_goes_through(app) {
+        return;
+    }
     app.exit(code);
 }
 
@@ -366,6 +370,9 @@ fn run(app: &AppHandle, step: Step) {
         Step::Wait => {}
         Step::Close => finish(app),
         Step::Cancelled => {
+            // macOS: a quit from the Dock, logout or shutdown is called off too (mac.rs)
+            #[cfg(target_os = "macos")]
+            crate::mac::terminate_called_off(app);
             // (the gate called the relaunch off with the quit)
             if app.state::<LifeState>().pointer_scheduled.swap(false, Ordering::SeqCst) {
                 unapply_pointer(app);
@@ -425,6 +432,12 @@ fn finish(app: &AppHandle) {
             let _ = tauri::async_runtime::block_on(h);
         }
         sidecar::stop(&app);
+        // macOS: a quit from the Dock, logout or shutdown is waiting for this answer – AppKit then ends the app itself
+        // (a relaunch under way becomes a plain quit: the Mac asked the app to go)
+        #[cfg(target_os = "macos")]
+        if crate::mac::terminate_goes_through(&app) {
+            return;
+        }
         if relaunching {
             app.request_restart();
         } else {

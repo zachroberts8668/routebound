@@ -98,12 +98,17 @@ Things to check by hand on macOS:
 - **Background:** measured in Phase 1b Task 6 (`docs/phase1-spike.md` › "Background on macOS"): a covered window
   now keeps 60 fps for about 45 s and then runs at 30 fps (was 0 fps); minimized or hidden the game stops. See
   "Known differences" below. A game playing sound does not avoid it.
-- **Quit from the Dock, logout or system shutdown** skips the "unsaved progress" question (only the window close and
-  ⌘Q go through the quit gate, `src-tauri/src/lifecycle.rs`). The shell now sends every `RunEvent::ExitRequested` it
-  did not decide itself through the gate (`src-tauri/src/main.rs`), but tao 0.37.3 never raises one for these: its
-  app delegate has no `applicationShouldTerminate:`, only `applicationWillTerminate:`, which ends the event loop
-  (`RunEvent::Exit`, nothing to prevent). Fixing it needs a tao/Tauri change or an own delegate hook – check whether a
-  newer Tauri has it before the macOS release.
+- **Quit from the Dock, logout or system shutdown** ask about unsaved progress like the window close and ⌘Q
+  (Phase 1b Task 7). tao 0.37.3 (and 0.38.0) have no `applicationShouldTerminate:` in their app delegate, so the
+  shell adds it (`src-tauri/src/mac.rs` › `hook_should_terminate`): it answers "later", runs the quit gate
+  (`src-tauri/src/lifecycle.rs`), and replies NO on "keep playing" or YES once quitting is final. Checked on the Mac
+  mini with the quit Apple event (`osascript -e 'tell application id "gg.routebound.app" to quit'`, the event the
+  Dock's Quit sends): with unsaved progress it asks; "keep playing" keeps the app running and the quit is cancelled;
+  "quit anyway" quits; with nothing unsaved it quits at once. Logout and shutdown send the same event but were not
+  tried – **owner check**: with a run open and unsaved progress, Apple menu › Log Out → the question appears;
+  "keep playing" → macOS reports that Routebound cancelled the logout and stays logged in; Log Out again → "quit
+  anyway" → the logout goes on. With nothing unsaved, Log Out goes through without a question. (Shutdown the same
+  way, from Apple menu › Shut Down.)
 - **Context menu and browser keys:** WebView2's are off in release builds; WKWebView's are not touched. Expected
   (unverified): right-click offers Reload and, with text selected, Look Up / Copy / Share / Speech; ⌘R is not
   bound by WKWebView itself (Routebound's own menu handles its keys). Check whether Reload in the context menu
