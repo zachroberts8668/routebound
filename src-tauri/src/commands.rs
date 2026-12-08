@@ -86,8 +86,9 @@ pub async fn pick_files(app: AppHandle, window: WebviewWindow, opts: Option<Valu
 }
 
 /// Shows a file or folder in Finder / Explorer / the file manager – an absolute local path only (guards.rs).
+/// Async, as open_external: off the main thread, which a slow file manager or browser start would otherwise hold up.
 #[tauri::command]
-pub fn reveal(app: AppHandle, path: Option<Value>) {
+pub async fn reveal(app: AppHandle, path: Option<Value>) {
     let path = path.as_ref().and_then(Value::as_str);
     if guards::reveal_allowed(path) {
         if let Err(e) = app.opener().reveal_item_in_dir(path.unwrap_or_default()) {
@@ -98,7 +99,7 @@ pub fn reveal(app: AppHandle, path: Option<Value>) {
 
 /// Opens an https link in the system browser (guards.rs); anything else is ignored.
 #[tauri::command]
-pub fn open_external(app: AppHandle, url: Option<Value>) {
+pub async fn open_external(app: AppHandle, url: Option<Value>) {
     if let Some(url) = url.as_ref().and_then(Value::as_str) {
         open_safe(&app, url);
     }
