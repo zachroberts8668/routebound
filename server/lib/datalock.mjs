@@ -8,6 +8,7 @@ import { writeFileAtomic } from './fsutil.mjs';
 import { ALREADY_RUNNING } from './portprobe.mjs';
 
 export const LOCK_FILE = 'routebound.lock';
+export const LOCK_TAKEOVER_FILE = `${LOCK_FILE}.takeover`;
 export const BEAT_MS = 10_000;
 export const STALE_MS = 30_000;
 const TAKEOVER_STALE_MS = 5_000;
@@ -43,7 +44,7 @@ export async function acquireDataLock(dir, opts = {}) {
   const started = now();
   const host = hostname();
   const body = () => JSON.stringify({ id, pid: process.pid, host, beat: now(), started });
-  const takeoverPath = `${path}.takeover`;
+  const takeoverPath = join(dir, LOCK_TAKEOVER_FILE);
 
   // Two copies may both have read the same stale holder. A short-lived takeover file makes only one of them
   // delete and re-create the lock; the other sees the lock changed under it and refuses.

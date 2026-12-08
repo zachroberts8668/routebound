@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { dirname, join, resolve, isAbsolute, parse, sep } from 'node:path';
 import { samePath, isInside, safeJoin, realPathOf, renameRetry } from './fsutil.mjs';
+import { LOCK_FILE, LOCK_TAKEOVER_FILE } from './datalock.mjs';
 
 /** The pointer, next to the default data folder. */
 export const POINTER_FILE = 'routebound-data-folder.json';
@@ -46,13 +47,13 @@ export const HEADROOM = 512 * 1024 * 1024;
 
 /**
  * Never copied (top level of the data folder): the browser's caches – it makes them again – and the lock files of a
- * running app. They stay in the old folder and go with it when it's removed. (The browser's own "Cache" folder is the
+ * running app (the move process itself holds routebound.lock in the old folder and rewrites it every 10 s). They stay in the old folder and go with it when it's removed. (The browser's own "Cache" folder is the
  * same folder as Routebound's "cache" on a disk that ignores case – macOS and Windows; on Linux it is a folder of its own.
  * Either way only its Cache_Data is left out – SKIP_PATH ignores case – and removeOldCopy takes it with every spelling.)
  */
 export const SKIP_TOP = new Set(['Code Cache', 'GPUCache', 'DawnCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'GrShaderCache',
   'GraphiteDawnCache', 'ShaderCache', 'Crashpad', 'Shared Dictionary', 'SingletonLock', 'SingletonSocket', 'SingletonCookie', 'DevToolsActivePort',
-  'lockfile', MOVE_MARK]);
+  'lockfile', LOCK_FILE, LOCK_TAKEOVER_FILE, MOVE_MARK]);
 /** Never copied, by relative path (with `/`): Routebound's temporary work folders. */
 const SKIP_PATH = [/^cache\/(cache_data|tmp|upr-work|upr-3ds)(\/|$)/i];
 /** What may be in a folder that still counts as empty (what the system puts there). */

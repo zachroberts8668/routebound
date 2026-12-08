@@ -250,6 +250,21 @@ test('the move: every file copied and checked, the browser\'s caches left out, l
   assert.equal(D.readPointer(appData).dir, third);
 });
 
+test('the move does not copy the data folder lock the move process itself holds', async (t) => {
+  const { acquireDataLock } = await import('../server/lib/datalock.mjs');
+  const appData = fresh('appdata');
+  const from = fakeData(join(appData, 'Routebound'));
+  const to = join(fresh('drive'), 'routebound');
+  const lock = await acquireDataLock(from);
+  t.after(() => lock.release());
+  writeFileSync(join(from, 'routebound.lock.takeover'), '');
+  D.writePointer(appData, { move: { from, to, at: 1 } });
+  await D.performMove({ appData, defaultDir: from, from, to }); // (the check would fail the move if a lock beat in between)
+  assert.ok(!existsSync(join(to, 'routebound.lock')), 'no lock copied');
+  assert.ok(!existsSync(join(to, 'routebound.lock.takeover')), 'no takeover file copied');
+  assert.ok(existsSync(join(from, 'routebound.lock')), 'the old folder keeps its own lock');
+});
+
 test('a move cut off halfway goes on where it was; a copy that went wrong is found by the check and copied again', async () => {
   const appData = fresh('appdata');
   const from = fakeData(join(appData, 'Routebound'));
