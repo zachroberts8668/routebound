@@ -40,6 +40,9 @@ pub struct AppState {
     pub shell_token: Mutex<Option<String>>,
     /// The running sidecar; dropping it closes its stdin.
     pub child: Mutex<Option<CommandChild>>,
+    /// A second launch came while no window was up yet (the sidecar still starting): the first window to open is
+    /// brought to the front (main.rs focus_when_ready).
+    pub focus_when_ready: AtomicBool,
     /// Set once the app is quitting or relaunching: the sidecar stopping then is expected.
     stopping: AtomicBool,
     /// Set (and signalled) once the sidecar process has exited.

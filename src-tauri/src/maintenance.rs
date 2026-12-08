@@ -169,7 +169,7 @@ fn open_window(app: &AppHandle, url: &str, boot: &str, title: &str) -> Result<()
     if let Err(e) = win.hide_menu() {
         eprintln!("could not hide the menu bar: {e}");
     }
-    let _ = win;
+    crate::focus_when_ready(app, &win);
     Ok(())
 }
 

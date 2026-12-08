@@ -14,6 +14,8 @@ mod server;
 mod sidecar;
 mod windows;
 
+use std::sync::atomic::Ordering;
+
 use sidecar::{AppState, Lifecycle, StartMode};
 use tauri::webview::{Color, PermissionResponse};
 use tauri::{AppHandle, Manager, RunEvent, Theme, Url, WebviewUrl, WebviewWindowBuilder, Wry};
@@ -219,11 +221,33 @@ fn fail(app: &AppHandle, message: String) {
         .show(move |_| lifecycle::exit_now(&handle, 1));
 }
 
-/// Brings the running window to the front (a second launch).
+/// Brings the running window to the front (a second launch). While Routebound is still starting there is none yet:
+/// the request is kept, and the first window brings itself forward once it is built (focus_when_ready).
 fn focus(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main").or_else(|| app.get_webview_window("maintenance")) {
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
+    let window = || app.get_webview_window("main").or_else(|| app.get_webview_window(maintenance::LABEL));
+    if let Some(w) = window() {
+        bring_forward(&w);
+        return;
     }
+    let state = app.state::<AppState>();
+    state.focus_when_ready.store(true, Ordering::SeqCst);
+    // (a window built between the look above and the flag would not see it: look once more)
+    if let Some(w) = window() {
+        if state.focus_when_ready.swap(false, Ordering::SeqCst) {
+            bring_forward(&w);
+        }
+    }
+}
+
+/// A window just built: to the front if a second launch asked for that while there was no window (focus).
+pub fn focus_when_ready(app: &AppHandle, window: &tauri::WebviewWindow) {
+    if app.state::<AppState>().focus_when_ready.swap(false, Ordering::SeqCst) {
+        bring_forward(window);
+    }
+}
+
+fn bring_forward(w: &tauri::WebviewWindow) {
+    let _ = w.unminimize();
+    let _ = w.show();
+    let _ = w.set_focus();
 }

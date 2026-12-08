@@ -263,6 +263,7 @@ pub fn open_main(app: &AppHandle, server_url: &str, boot: Url, data_dir: PathBuf
     #[cfg(windows)]
     crate::menu::hook_webview_keys(&main);
     apply_ui_scale(app);
+    crate::focus_when_ready(app, &main);
     Ok(main)
 }
 
