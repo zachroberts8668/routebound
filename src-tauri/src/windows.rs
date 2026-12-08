@@ -519,20 +519,19 @@ pub fn overview_state(app: &AppHandle) -> bool {
 
 /// Keeps the overview window's place in config.json (not while it is maximized, minimized or fullscreen – electron
 /// saves the normal bounds).
-pub fn save_overview_bounds(app: &AppHandle) {
-    let Some(o) = app.get_webview_window("overview") else { return };
+pub fn save_overview_bounds(app: &AppHandle) -> Option<tauri::async_runtime::JoinHandle<()>> {
+    let o = app.get_webview_window("overview")?;
     if o.is_maximized().unwrap_or(false) || o.is_minimized().unwrap_or(false) || o.is_fullscreen().unwrap_or(false) {
-        return;
+        return None;
     }
-    if let Some(b) = bounds(&o) {
-        patch_config(app, "overviewBounds", json!({ "x": b.x, "y": b.y, "width": b.width, "height": b.height }));
-    }
+    let b = bounds(&o)?;
+    patch_config(app, "overviewBounds", json!({ "x": b.x, "y": b.y, "width": b.width, "height": b.height }))
 }
 
 // ---- config.json ------------------------------------------------------------------------------------------------------
 // The file the sidecar reads and writes (server/app.mjs loadConfig / saveConfig, which read it afresh every time):
-// read here for the interface size, the graphics backend and the overview's place, and patched for that place, as
-// electron/main.mjs readConfig / patchConfig do.
+// read here for the interface size, the graphics backend and the overview's place; the overview's place is written
+// through the sidecar (patch_config), never by this process.
 
 fn config_path(app: &AppHandle) -> Option<PathBuf> {
     let dir = app.state::<AppState>().data_dir.lock().unwrap().clone()?;
@@ -551,39 +550,20 @@ pub fn read_config(app: &AppHandle) -> serde_json::Map<String, Value> {
         .unwrap_or_default()
 }
 
-/// Sets one key of config.json (written to a temporary file first, then renamed over it).
-fn patch_config(app: &AppHandle, key: &str, value: Value) {
-    let Some(path) = config_path(app) else { return };
-    if let Err(e) = patch_config_file(&path, key, value) {
-        eprintln!("config.json not patched: {e}");
+/// Sets one key of config.json – through the sidecar (POST /__shell/config, server/sidecar.mjs), so that it stays
+/// the file's only writer. On a background thread; the handle lets a caller wait for it (the quit does, before it
+/// closes the sidecar's stdin). With no engine running (a maintenance start) nothing is written.
+fn patch_config(app: &AppHandle, key: &str, value: Value) -> Option<tauri::async_runtime::JoinHandle<()>> {
+    if app.state::<AppState>().server_url.lock().unwrap().is_none() {
+        eprintln!("config.json not patched: Routebound's engine is not running");
+        return None;
     }
-}
-
-/// Sets `key` in the config file at `path`, keeping every other key. Writes only when the file is missing (a new
-/// file with just that key) or holds a JSON object: any other read error (a sharing violation while the sidecar
-/// renames its own write over it, an antivirus lock, …), unparsable text or a non-object leaves the file alone – a
-/// failed read must never wipe the owner's config.
-fn patch_config_file(path: &std::path::Path, key: &str, value: Value) -> Result<(), String> {
-    let mut config = match std::fs::read_to_string(path) {
-        Ok(text) => match serde_json::from_str::<Value>(&text) {
-            Ok(Value::Object(m)) => m,
-            Ok(_) => return Err("it holds no JSON object; left as it is".into()),
-            Err(e) => return Err(format!("it could not be parsed ({e}); left as it is")),
-        },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
-        Err(e) => return Err(format!("it could not be read ({e}); left as it is")),
-    };
-    config.insert(key.to_string(), value);
-    let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
-    let result = serde_json::to_string_pretty(&Value::Object(config))
-        .map_err(std::io::Error::other)
-        .and_then(|text| std::fs::write(&tmp, text))
-        .and_then(|_| std::fs::rename(&tmp, path));
-    if let Err(e) = result {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(format!("writing it failed: {e}"));
-    }
-    Ok(())
+    let (app, key) = (app.clone(), key.to_string());
+    Some(tauri::async_runtime::spawn_blocking(move || {
+        if let Err(e) = crate::server::call(&app, "POST", "/__shell/config", Some(&json!({ "key": key, "value": value }))) {
+            eprintln!("config.json not patched: {e}");
+        }
+    }))
 }
 
 #[cfg(test)]
@@ -764,50 +744,5 @@ mod tests {
         assert_eq!(valid_backend(Some(&json!("vulkan")), "darwin"), "auto");
         assert_eq!(valid_backend(Some(&json!(3)), "win32"), "auto");
         assert_eq!(valid_backend(None, "win32"), "auto");
-    }
-
-    /// A fresh scratch folder for one config test.
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("routebound-config-test-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
-    #[test]
-    fn patch_config_keeps_the_other_keys_or_starts_a_missing_file() {
-        let dir = scratch("ok");
-        let path = dir.join("config.json");
-        // missing: a new file with just that key
-        patch_config_file(&path, "overviewBounds", json!({ "x": 1 })).unwrap();
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(v, json!({ "overviewBounds": { "x": 1 } }));
-        // an object: the key set, everything else kept
-        std::fs::write(&path, r#"{"lang":"de","uiScale":1.25,"overviewBounds":{"x":0}}"#).unwrap();
-        patch_config_file(&path, "overviewBounds", json!({ "x": 2 })).unwrap();
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(v, json!({ "lang": "de", "uiScale": 1.25, "overviewBounds": { "x": 2 } }));
-        // no temporary file left behind
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn patch_config_never_overwrites_what_it_could_not_read() {
-        let dir = scratch("bad");
-        let path = dir.join("config.json");
-        // unparsable (e.g. caught half-written) or not an object: left exactly as it is
-        for text in [r#"{"lang":"de","#, "[1,2]", "null", ""] {
-            std::fs::write(&path, text).unwrap();
-            assert!(patch_config_file(&path, "overviewBounds", json!({ "x": 1 })).is_err(), "{text:?}");
-            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
-        }
-        // a read error other than "not found" (here: the path is a folder): nothing written
-        let folder = dir.join("folder.json");
-        std::fs::create_dir(&folder).unwrap();
-        assert!(patch_config_file(&folder, "overviewBounds", json!({ "x": 1 })).is_err());
-        assert!(folder.is_dir());
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no temporary file left behind");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

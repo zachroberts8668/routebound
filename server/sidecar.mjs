@@ -158,6 +158,55 @@ function dataFolderRoutes({ appData, defaultDir, dataDir, shell, busy }) {
   };
 }
 
+/** The config.json keys the shell may set (windows.rs save_overview_bounds): nothing else. */
+export const CONFIG_KEYS_FROM_SHELL = ['overviewBounds'];
+
+/**
+ * POST /__shell/config { key, value } – the shell's one write to config.json (the overview window's place), made
+ * here so that this process stays the file's only writer (a second writer could undo a setting the page just saved).
+ * `save` is app.mjs saveConfig, the module instance the server runs. Shell token only.
+ */
+function configRoute({ shell, save }) {
+  return async (req, res) => {
+    let path;
+    try {
+      path = new URL(req.url, 'http://localhost').pathname;
+    } catch {
+      return false;
+    }
+    if (path !== '/__shell/config') return false;
+    if (!fromShell(req, shell, req.socket.localPort)) {
+      send(res, 403, { error: 'Shell only' });
+      return true;
+    }
+    try {
+      if (req.method !== 'POST') {
+        send(res, 405, { error: 'Method not allowed' });
+        return true;
+      }
+      const { key, value } = await jsonBody(req);
+      if (typeof key !== 'string' || !CONFIG_KEYS_FROM_SHELL.includes(key)) send(res, 400, { error: 'key not allowed' });
+      else if (value === undefined) send(res, 400, { error: 'value missing' });
+      else {
+        save({ [key]: value });
+        send(res, 200, { ok: true });
+      }
+    } catch (e) {
+      console.warn('[shell config]', e?.message);
+      if (!res.headersSent) send(res, 500, { error: String(e?.message || e) });
+    }
+    return true;
+  };
+}
+
+/** One shell-route handler from several: the first that answers wins. */
+function chainRoutes(...handlers) {
+  return async (req, res) => {
+    for (const h of handlers) if (await h(req, res)) return true;
+    return false;
+  };
+}
+
 /** Shut down once stdin closes (or ends): the shell is gone. `goOffline` is bounded so this stays under 3 s. */
 function exitWhenStdinCloses(goOffline, lock) {
   let done = false;
@@ -250,11 +299,14 @@ try {
     process.env.SLS_USER_DIRS = JSON.stringify(Array.isArray(userDirs) ? userDirs.filter((d) => typeof d === 'string') : []);
     // the data-move start's own webview storage is no longer needed once a normal start is under way (as electron/main.mjs)
     rm(join(appData, 'routebound-maintenance'), { recursive: true, force: true }).catch(() => {});
-    const { startServer } = await import('./app.mjs');
     // the per-launch secret for the account routes; the shell gets it as a cookie from /__boot, never as text
     const rendererSecret = randomBytes(32).toString('base64url');
     let busy = () => null;
-    const shellRoutes = dataFolderRoutes({ appData, defaultDir, dataDir: start.dir, shell, busy: () => busy() });
+    const { startServer, saveConfig } = await import('./app.mjs');
+    const shellRoutes = chainRoutes(
+      dataFolderRoutes({ appData, defaultDir, dataDir: start.dir, shell, busy: () => busy() }),
+      configRoute({ shell, save: saveConfig }),
+    );
     // no secureStore: the OS keychain is not wired in the sidecar (as `npm start`)
     const helpers = { packaged, rendererSecret, deferAccount: true, discord: true, bootToken: boot, shellRoutes };
     const started = await withPortFallback(port, (p) => startServer({ port: p, ...helpers }));

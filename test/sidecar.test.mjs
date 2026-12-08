@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { get as httpGet } from 'node:http';
-import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -212,6 +212,36 @@ test('normal mode: the data folder routes answer the shell only', async () => {
     assert.deepEqual(nothing, { ok: false, reason: 'nothing' });
     const cancelled = await (await fetch(`${j.url}/__shell/data-folder/pick`, { method: 'POST', headers: shell, body: '{"cancelled":true}' })).json();
     assert.deepEqual(cancelled, { ok: false, reason: 'cancelled' });
+  } finally {
+    await stop(r);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('normal mode: /__shell/config is for the shell, sets overviewBounds and keeps the other keys', async () => {
+  const dir = tmp();
+  const r = run(opts(dir));
+  try {
+    const j = ready(await r.line);
+    const post = (headers, body) => fetch(`${j.url}/__shell/config`, { method: 'POST', headers: { 'x-soullink': '1', 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    const bounds = { x: 10, y: 20, width: 800, height: 600 };
+    assert.equal((await post({}, { key: 'overviewBounds', value: bounds })).status, 403);
+    assert.equal((await post({ 'x-routebound-shell': j.boot }, { key: 'overviewBounds', value: bounds })).status, 403);
+    const shell = { 'x-routebound-shell': j.shell };
+    const lang = await post(shell, { key: 'lang', value: 'de' });
+    assert.equal(lang.status, 400);
+    assert.deepEqual(await lang.json(), { error: 'key not allowed' });
+    // a setting the page saved just before is still there afterwards
+    const boot = await fetch(`${j.url}/__boot?t=${j.boot}`, { redirect: 'manual' });
+    const cookie = boot.headers.get('set-cookie').split(';')[0];
+    const saved = await fetch(`${j.url}/api/config`, { method: 'POST', headers: { cookie, 'x-soullink': '1', 'content-type': 'application/json' }, body: '{"lang":"de"}' });
+    assert.equal(saved.status, 200);
+    const ok = await post(shell, { key: 'overviewBounds', value: bounds });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), { ok: true });
+    const config = JSON.parse(readFileSync(join(dir, 'Routebound', 'config.json'), 'utf8'));
+    assert.equal(config.lang, 'de');
+    assert.deepEqual(config.overviewBounds, bounds);
   } finally {
     await stop(r);
     rmSync(dir, { recursive: true, force: true });

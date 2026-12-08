@@ -413,13 +413,17 @@ fn finish(app: &AppHandle) {
     if state.finishing.swap(true, Ordering::SeqCst) {
         return;
     }
-    windows::save_overview_bounds(app);
+    let saved = windows::save_overview_bounds(app);
     for w in app.webview_windows().values() {
         let _ = w.hide();
     }
     let relaunching = state.gate.lock().unwrap().relaunching();
     let app = app.clone();
     std::thread::spawn(move || {
+        // the overview's place reaches the sidecar before its stdin closes
+        if let Some(h) = saved {
+            let _ = tauri::async_runtime::block_on(h);
+        }
         sidecar::stop(&app);
         if relaunching {
             app.request_restart();

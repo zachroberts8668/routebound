@@ -69,7 +69,7 @@ fn open(app: &AppHandle, method: &str, path: &str, body: Option<&Value>, read_ti
 }
 
 /// One request, its JSON answer (blocking). A status other than 2xx is an error with the answer's text.
-fn call(app: &AppHandle, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
+pub(crate) fn call(app: &AppHandle, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
     let (status, reader) = open(app, method, path, body, Some(READ_TIMEOUT))?;
     let mut text = String::new();
     reader.take(MAX_BODY).read_to_string(&mut text).map_err(|e| e.to_string())?;
@@ -144,6 +144,15 @@ mod tests {
         assert!(r.contains("\r\nx-routebound-shell: tok\r\n"));
         assert!(r.contains("\r\nx-soullink: 1\r\n"));
         assert!(r.ends_with("Content-Length: 16\r\n\r\n{\"name\":\"retry\"}"));
+    }
+
+    #[test]
+    fn config_patch_request_names_the_route() {
+        let body = r#"{"key":"overviewBounds","value":{"x":1}}"#;
+        let r = request_text("POST", "/__shell/config", "127.0.0.1:47390", "tok", body);
+        assert!(r.starts_with("POST /__shell/config HTTP/1.0\r\n"));
+        assert!(r.contains("\r\nx-routebound-shell: tok\r\n"));
+        assert!(r.ends_with(&format!("\r\n\r\n{body}")));
     }
 
     #[test]
