@@ -168,8 +168,9 @@ Findings from Phase 1b (carried to the next plan):
 - Windows: `taskkill /T` still finds the sidecar's children by parent pid; the proper fix is a Job Object / process
   group at spawn.
 - `CommandChild::kill` waits unbounded on quit.
-- Only the quit-time config POST has a short (2 s) timeout; the data-folder shell calls in `src-tauri/src/server.rs`
-  still use a fixed 120 s read timeout.
+- ~~Only the quit-time config POST has a short (2 s) timeout; the data-folder shell calls in `src-tauri/src/server.rs`
+  still use a fixed 120 s read timeout.~~ Fixed (Phase 1c Task 1): 10 s for quick routes, 120 s only for `pick` and
+  `remove-old`.
 - macOS: drive the emulator off `requestAnimationFrame` so a covered or hidden window keeps ≥ 55 fps (the criterion
   is not met today).
 

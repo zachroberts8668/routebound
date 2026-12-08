@@ -12,8 +12,12 @@ use tauri::{AppHandle, Manager};
 
 use crate::sidecar::AppState;
 
-/// How long an answer may take: checking a new place for the data folder counts every file in it.
-const READ_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long a quick route may take to answer (the sidecar's shell routes that do no work on the data folder's files): a
+/// sidecar that is alive but stuck holds the caller up only this long.
+pub const QUICK_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a route may take whose work grows with the data folder: pick's check counts every file in it, remove-old
+/// deletes the old folder.
+pub const LONG_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long a config.json patch may take (windows.rs patch_config): the quit waits for it, so a sidecar that is alive
 /// but stuck holds the quit up only this long.
 pub const CONFIG_TIMEOUT: Duration = Duration::from_secs(2);
@@ -76,12 +80,17 @@ fn open_at(addr: &str, token: &str, method: &str, path: &str, body: Option<&Valu
     Ok((status, reader))
 }
 
-/// One request, its JSON answer (blocking). A status other than 2xx is an error with the answer's text.
-pub(crate) fn call(app: &AppHandle, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
-    call_with_timeout(app, method, path, body, READ_TIMEOUT)
+/// The one route table: how long the sidecar may take to answer `path`. Only the routes that work on the data folder's
+/// files are long.
+fn timeout_for(path: &str) -> Duration {
+    match path {
+        "/__shell/data-folder/pick" | "/__shell/data-folder/remove-old" => LONG_TIMEOUT,
+        _ => QUICK_TIMEOUT,
+    }
 }
 
-/// call() with its own limit on how long the answer may take.
+/// One request, its JSON answer (blocking), with its own limit on how long the answer may take. A status other than 2xx
+/// is an error with the answer's text.
 pub(crate) fn call_with_timeout(app: &AppHandle, method: &str, path: &str, body: Option<&Value>, read_timeout: Duration) -> Result<Value, String> {
     let (addr, token) = target(app)?;
     call_at(&addr, &token, method, path, body, read_timeout)
@@ -102,13 +111,13 @@ fn call_at(addr: &str, token: &str, method: &str, path: &str, body: Option<&Valu
 /// GET `path` → its JSON answer (off the async runtime's threads).
 pub async fn get(app: &AppHandle, path: &str) -> Result<Value, String> {
     let (app, path) = (app.clone(), path.to_string());
-    tauri::async_runtime::spawn_blocking(move || call(&app, "GET", &path, None)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || call_with_timeout(&app, "GET", &path, None, timeout_for(&path))).await.map_err(|e| e.to_string())?
 }
 
 /// POST `body` to `path` → its JSON answer.
 pub async fn post(app: &AppHandle, path: &str, body: Value) -> Result<Value, String> {
     let (app, path) = (app.clone(), path.to_string());
-    tauri::async_runtime::spawn_blocking(move || call(&app, "POST", &path, Some(&body))).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || call_with_timeout(&app, "POST", &path, Some(&body), timeout_for(&path))).await.map_err(|e| e.to_string())?
 }
 
 /// Server-sent events of `path`: `on` gets each event's data (JSON) until the stream ends (blocking – its own thread).
@@ -185,6 +194,22 @@ mod tests {
         assert!(r.is_err(), "{r:?}");
         assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
         drop(held.join());
+    }
+
+    #[test]
+    fn quick_timeout_is_ten_seconds() {
+        assert_eq!(QUICK_TIMEOUT, Duration::from_secs(10));
+        assert_eq!(LONG_TIMEOUT, Duration::from_secs(120));
+    }
+
+    #[test]
+    fn long_routes_are_only_the_slow_ones() {
+        // remove-old deletes a whole folder; pick's check walks the data folder (planCopy)
+        assert_eq!(timeout_for("/__shell/data-folder/remove-old"), LONG_TIMEOUT);
+        assert_eq!(timeout_for("/__shell/data-folder/pick"), LONG_TIMEOUT);
+        for p in ["/__shell/data-folder", "/__shell/data-folder/apply", "/__shell/data-folder/unapply", "/move/state", "/move/action"] {
+            assert_eq!(timeout_for(p), QUICK_TIMEOUT, "{p}");
+        }
     }
 
     #[test]
