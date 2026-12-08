@@ -579,7 +579,8 @@ pub fn read_config(app: &AppHandle) -> serde_json::Map<String, Value> {
 
 /// Sets one key of config.json – through the sidecar (POST /__shell/config, server/sidecar.mjs), so that it stays
 /// the file's only writer. On a background thread; the handle lets a caller wait for it (the quit does, before it
-/// tells the sidecar to quit). With no engine running (a maintenance start) nothing is written.
+/// tells the sidecar to quit), so the answer may take only server::CONFIG_TIMEOUT. With no engine running (a
+/// maintenance start) nothing is written.
 fn patch_config(app: &AppHandle, key: &str, value: Value) -> Option<tauri::async_runtime::JoinHandle<()>> {
     if app.state::<AppState>().server_url.lock().unwrap().is_none() {
         eprintln!("config.json not patched: Routebound's engine is not running");
@@ -587,7 +588,7 @@ fn patch_config(app: &AppHandle, key: &str, value: Value) -> Option<tauri::async
     }
     let (app, key) = (app.clone(), key.to_string());
     Some(tauri::async_runtime::spawn_blocking(move || {
-        if let Err(e) = crate::server::call(&app, "POST", "/__shell/config", Some(&json!({ "key": key, "value": value }))) {
+        if let Err(e) = crate::server::call_with_timeout(&app, "POST", "/__shell/config", Some(&json!({ "key": key, "value": value })), crate::server::CONFIG_TIMEOUT) {
             eprintln!("config.json not patched: {e}");
         }
     }))

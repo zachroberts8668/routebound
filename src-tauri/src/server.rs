@@ -14,6 +14,9 @@ use crate::sidecar::AppState;
 
 /// How long an answer may take: checking a new place for the data folder counts every file in it.
 const READ_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long a config.json patch may take (windows.rs patch_config): the quit waits for it, so a sidecar that is alive
+/// but stuck holds the quit up only this long.
+pub const CONFIG_TIMEOUT: Duration = Duration::from_secs(2);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// The largest answer read (the shell's routes answer a few KB).
 const MAX_BODY: u64 = 4 << 20;
@@ -48,12 +51,17 @@ pub fn parse_status(line: &str) -> Option<u16> {
 /// Sends the request; → the status and the reader at the start of the body. `read_timeout` None: wait for ever (events).
 fn open(app: &AppHandle, method: &str, path: &str, body: Option<&Value>, read_timeout: Option<Duration>) -> Result<(u16, BufReader<TcpStream>), String> {
     let (addr, token) = target(app)?;
+    open_at(&addr, &token, method, path, body, read_timeout)
+}
+
+/// open() to a given address with a given token.
+fn open_at(addr: &str, token: &str, method: &str, path: &str, body: Option<&Value>, read_timeout: Option<Duration>) -> Result<(u16, BufReader<TcpStream>), String> {
     let sock: SocketAddr = addr.parse().map_err(|e| format!("bad engine address: {e}"))?;
     let mut stream = TcpStream::connect_timeout(&sock, CONNECT_TIMEOUT).map_err(|e| format!("can't reach Routebound's engine: {e}"))?;
     stream.set_read_timeout(read_timeout).map_err(|e| e.to_string())?;
     stream.set_write_timeout(Some(CONNECT_TIMEOUT)).map_err(|e| e.to_string())?;
     let body = body.map(Value::to_string).unwrap_or_default();
-    stream.write_all(request_text(method, path, &addr, &token, &body).as_bytes()).map_err(|e| e.to_string())?;
+    stream.write_all(request_text(method, path, addr, token, &body).as_bytes()).map_err(|e| e.to_string())?;
     let mut reader = BufReader::new(stream);
     let mut line = String::new();
     reader.read_line(&mut line).map_err(|e| e.to_string())?;
@@ -70,7 +78,18 @@ fn open(app: &AppHandle, method: &str, path: &str, body: Option<&Value>, read_ti
 
 /// One request, its JSON answer (blocking). A status other than 2xx is an error with the answer's text.
 pub(crate) fn call(app: &AppHandle, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
-    let (status, reader) = open(app, method, path, body, Some(READ_TIMEOUT))?;
+    call_with_timeout(app, method, path, body, READ_TIMEOUT)
+}
+
+/// call() with its own limit on how long the answer may take.
+pub(crate) fn call_with_timeout(app: &AppHandle, method: &str, path: &str, body: Option<&Value>, read_timeout: Duration) -> Result<Value, String> {
+    let (addr, token) = target(app)?;
+    call_at(&addr, &token, method, path, body, read_timeout)
+}
+
+/// call() to a given address with a given token.
+fn call_at(addr: &str, token: &str, method: &str, path: &str, body: Option<&Value>, read_timeout: Duration) -> Result<Value, String> {
+    let (status, reader) = open_at(addr, token, method, path, body, Some(read_timeout))?;
     let mut text = String::new();
     reader.take(MAX_BODY).read_to_string(&mut text).map_err(|e| e.to_string())?;
     if !(200..300).contains(&status) {
@@ -153,6 +172,19 @@ mod tests {
         assert!(r.starts_with("POST /__shell/config HTTP/1.0\r\n"));
         assert!(r.contains("\r\nx-routebound-shell: tok\r\n"));
         assert!(r.ends_with(&format!("\r\n\r\n{body}")));
+    }
+
+    // a sidecar that is alive but doesn't answer holds a short-timeout call only that long
+    #[test]
+    fn a_silent_engine_runs_into_the_read_timeout() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap().to_string();
+        let held = std::thread::spawn(move || listener.accept().map(|(conn, _)| conn)); // accepted, never answered
+        let started = std::time::Instant::now();
+        let r = call_at(&addr, "tok", "POST", "/__shell/config", Some(&serde_json::json!({ "key": "x" })), Duration::from_millis(300));
+        assert!(r.is_err(), "{r:?}");
+        assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
+        drop(held.join());
     }
 
     #[test]
