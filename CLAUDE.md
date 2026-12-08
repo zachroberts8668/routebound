@@ -23,6 +23,12 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
+**Phase 1b – shell hardening: DONE on branch `phase1b` (not pushed).** Plan: `docs/superpowers/plans/2026-12-07-routebound-phase1b-shell-hardening.md`.
+- Data-folder lock in the sidecar, Electron and `npm start`; `config.json` is written only by the sidecar.
+- Rust shell fixes (force-kill, own-page check, async reveal/open, one overview build at a time, quit and second-launch fixes) and Node/tooling fixes.
+- macOS: the covered window keeps running longer; Dock Quit now asks about unsaved progress. Logout/shutdown is an owner hand check.
+- Leftovers are in `docs/phase1-results.md`, "Deferred review findings".
+
 **Phase 1 – Tauri shell: Tasks 1–7 DONE and reviewed, pushed to `origin/routebound`; waiting at the Task 7 gate (owner checks).**
 - What's built:
   - The Tauri shell (`src-tauri/`) runs the Node server as a sidecar (`server/sidecar.mjs`), with a one-time boot cookie and a per-launch shell token.
@@ -35,21 +41,21 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
   - Idle RAM 570 vs 738 MB working set.
   - Cold start 1.9 vs 2.8 s.
   - The Tauri RAM and start numbers come from a debug build. Re-measure on the installed release build.
-- Both builds refuse to start while the other is running on port 47390 ("already running"). Never run both on one data folder.
+- Every start (Tauri, Electron, `npm start`) takes a lock on the data folder (`server/lib/datalock.mjs`) and refuses to start while another copy holds it ("already running"), also on a random port. Still never run two on one data folder on purpose.
 - Still needs the owner (the Step 6 checklist is in `docs/phase1-results.md`):
-  - Install the Tauri NSIS build and run the hand checks. Among them: WebView2 browser keys and the context menu are off, importing games works with no 403, and the uninstaller leaves the data folder.
+  - Install the Tauri NSIS build and run the hand checks. Among them: WebView2 browser keys and the context menu are off, importing games works with no 403, and the uninstaller leaves the data folder. New: the lock (Electron open, then Tauri gives "already running") and the overview window keeps its place after a restart.
   - Phase 1 is pushed (2026-12-06). The owner doesn't want CI run for now; don't start the Tauri workflow unless asked. For macOS, build on the Mac mini.
-  - The Mac background test with game sound.
+  - The macOS logout/shutdown check (steps in `docs/phase1-results.md`, including the quitting/last-moment and data-move cases).
 - Known gaps:
   - The CI macOS and Linux bundles are built without the native hosts or the 3DS part (`SLS_NO_NATIVE`, `SLS_NO_3DS`).
   - The "Stop moving?" dialog defaults to Stop, because rfd always makes the first button the default.
 - Incident (2026-12-06): a measurement script that walked processes by parent PID killed an unrelated Taskmgr process through PID reuse. Never pick processes by parent PID alone.
 - Spike findings:
   - Windows (WebView2): emulator engine (SharedArrayBuffer), WebGL, sound with no click and running in the background all ✅. Sound needs `--autoplay-policy=no-user-gesture-required` in `additionalBrowserArgs`.
-  - macOS (WKWebView, on the Mac mini): emulator engine, WebGL, sound and the MQTT connection ✅. **Background ❌**: covered, the page drops to ~30 fps with 1 Hz timers after ~60 s; hidden, it runs at 0 fps. `backgroundThrottling: "disabled"` and turning off App Nap did not help. Still to check: whether a game playing sound avoids the slowdown.
+  - macOS (WKWebView, on the Mac mini): emulator engine, WebGL, sound and the MQTT connection ✅. **Background ❌**: covered, the page drops to ~30 fps with 1 Hz timers after ~60 s; hidden, it runs at 0 fps. `backgroundThrottling: "disabled"` and turning off App Nap did not help. Phase 1b: a covered window now runs 60 fps for ~45 s, then 30 fps (was 0); minimised/hidden still 0 fps. A game playing sound doesn't help.
   - Owner checks on Windows ✅ (2026-12-05): a real Xbox 360 controller works in the emulator, and two-copy SoulLink sync works (catches sync both ways). A second local copy needs its own data folder: `PORT=7374 SLS_DATA_DIR=<empty dir> npm start`.
 
-**Next step:** the owner runs the Step 6 checks and decides on pushing and on CI. After that comes the next plan: remove Electron once all three platforms pass, fix the macOS background slowdown and the Dock quit gap, put a data-folder lock in both shells, and route config patches through the sidecar. Phase 1 used subagent-driven development; its ledger was deleted after the final review, and the git history is the record.
+**Next step:** the owner runs the Step 6 checks and decides on pushing and on CI. After that comes the next plan: remove Electron once all three platforms pass, drive the emulator off `requestAnimationFrame` on macOS (the rest of the background slowdown), and look into the game page restarting itself once per macOS background run. Phase 1 used subagent-driven development; its ledger was deleted after the final review, and the git history is the record.
 
 **Later phases:**
 - 0b: Cloudflare TURN relay worker. Needs the owner's Cloudflare login.

@@ -1,11 +1,13 @@
-// macOS: the game keeps running while the window is covered (docs/phase1-spike.md item 6). WKWebView throttles a
-// page whose window it sees as occluded – after about a minute covered, requestAnimationFrame drops to 30 fps and
-// timers to 1 Hz – and Tauri's backgroundThrottling and NSAppSleepDisabled don't change that. Two things do:
+// macOS: the game keeps running longer while the window is covered (docs/phase1-spike.md item 6). WKWebView
+// throttles a page whose window it sees as occluded, and Tauri's backgroundThrottling and NSAppSleepDisabled don't
+// change that. Two things did, as measured on the Mac mini:
 //   - WKWebView's private `_setWindowOcclusionDetectionEnabled:` NO: the page no longer hears that its window is
 //     covered. Asked through respondsToSelector first, so a WebKit without it just keeps its throttling;
 //   - one NSProcessInfo activity (user initiated allowing idle system sleep, latency critical) for the app's
-//     lifetime: no App Nap, no timer coalescing for the app; the Mac may still idle-sleep.
-// A minimized or hidden window still stops the page (docs/phase1-results.md › "Known differences").
+//     lifetime; the Mac may still idle-sleep.
+// Result: a covered window stays `visible` and runs at 60 fps for about 45 s, then at 30 fps with 1 Hz timers
+// (before: 0 fps within 2 s). A minimized or hidden window still stops the page (0 fps;
+// docs/phase1-results.md › "Known differences").
 //
 // Also: the Dock's Quit, logging out and shutting down go through the quit gate (lifecycle.rs) – see
 // hook_should_terminate below.
@@ -35,7 +37,7 @@ static ACTIVITY: OnceLock<Activity> = OnceLock::new();
 pub fn keep_running(window: &tauri::WebviewWindow) {
     ACTIVITY.get_or_init(|| {
         let reason = NSString::from_str("Playing a game");
-        // (allowing idle sleep: the Mac still sleeps when nobody uses it – the activity only stops App Nap and throttling)
+        // (allowing idle sleep: the Mac still sleeps when nobody uses it – the activity alone was not measured to change the covered-window slowdown)
         let options = NSActivityOptions::UserInitiatedAllowingIdleSystemSleep | NSActivityOptions::LatencyCritical;
         Activity(NSProcessInfo::processInfo().beginActivityWithOptions_reason(options, &reason))
     });

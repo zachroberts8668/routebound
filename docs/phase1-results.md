@@ -13,7 +13,7 @@ Windows 11 Pro 26320, NVIDIA RTX 5070 Ti, WebView2 159.0.4402.43; Tauri 2.12.7 (
 
 | | Tauri (`npm run tauri:build`) | Electron (`npm run dist:win`) | Tauri vs Electron |
 |---|---|---|---|
-| Installer (NSIS) | **88.6 MB** (84.5 MiB) `Routebound_0.1.0_x64-setup.exe` | 169.8 MB (161.9 MiB) `routebound-0.1.0-win-x64-setup.exe` | −48 % |
+| Installer (NSIS) | **88.6 MB** (84.5 MiB) `Routebound_0.1.0_x64-setup.exe` (Phase 1b: 88.6 MB, 84.5 MiB, unchanged) | 169.8 MB (161.9 MiB) `routebound-0.1.0-win-x64-setup.exe` | −48 % |
 | Installed size | **197.2 MB** (188.1 MiB), 1 739 files | 474.7 MB (452.7 MiB), 1 775 files | −58 % |
 | Idle RAM, Working Set (60 s, library screen, all processes) | **570 MB** (567 / 572 / 570); 553 MB without the debug build's 2 console hosts | 738 MB (699 / 790 / 682 / 782) | −23 % (−25 %) |
 | Idle RAM, Private bytes (≈ Task Manager "Memory") | **336 MB** (340 / 333 / 336); 333 MB without the console hosts | 409 MB (408 / 406 / 415 / 408) | −18 % |
@@ -81,6 +81,9 @@ Electron build.
       Electron build open, start the Tauri build – it says "Routebound is already running" and quits; and the other
       way round (the Electron build says the same). Another program on port 47390 instead still starts on a random
       port without a message
+- [ ] (owner) The lock (Phase 1b): with the Electron build open, start the Tauri build – it says "Routebound is
+      already running" (ALREADY_RUNNING) and quits; this also holds when the Electron copy is on a random port
+- [ ] (owner) The overview window's place and size are kept after a restart
 - [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
       removes `%APPDATA%\Routebound`
 
@@ -108,7 +111,9 @@ Things to check by hand on macOS:
   tried – **owner check**: with a run open and unsaved progress, Apple menu › Log Out → the question appears;
   "keep playing" → macOS reports that Routebound cancelled the logout and stays logged in; Log Out again → "quit
   anyway" → the logout goes on. With nothing unsaved, Log Out goes through without a question. (Shutdown the same
-  way, from Apple menu › Shut Down.)
+  way, from Apple menu › Shut Down.) Also try it while Routebound is already quitting (press Log Out at the last
+  moment of a quit) and during a data-folder move: a logout or shutdown is then cancelled and "Stop moving?" is
+  asked instead.
 - **Context menu and browser keys:** WebView2's are off in release builds; WKWebView's are not touched. Expected
   (unverified): right-click offers Reload and, with text selected, Look Up / Copy / Share / Speech; ⌘R is not
   bound by WKWebView itself (Routebound's own menu handles its keys). Check whether Reload in the context menu
@@ -132,10 +137,10 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
   (`server/lib/portprobe.mjs`).
 
 - **macOS: the game slows down or stops in the background** (Phase 1b Task 6, `src-tauri/src/mac.rs`; numbers in
-  `docs/phase1-spike.md` › "Background on macOS"). Electron keeps it at full speed. With WKWebView's occlusion
+  `docs/phase1-spike.md` › "Background on macOS"). Electron (`backgroundThrottling: false`) is expected to keep it at full speed; not measured on the Mac. With WKWebView's occlusion
   detection off and an App Nap activity held, a window fully covered by another window stays `visible` and runs the
   emulator at 60 fps for about 45 s, then WebKit drops it to **30 fps with 1 Hz timers** (before: `hidden` and
-  **0 fps** within 2 s). Minimized or hidden (⌘H) the page is `hidden` and the emulator stops (**0 fps**, timers
+  **0 fps** within 2 s; the original spike had measured about 30 fps covered, while this baseline went hidden at 0 fps within 2 s – see `docs/phase1-spike.md` › "Background on macOS"). Minimized or hidden (⌘H) the page is `hidden` and the emulator stops (**0 fps**, timers
   1 Hz) – an accepted limit; the sound clock keeps running in every case. Getting past the 30 fps cap would need
   more of WebKit's private API (asked of the owner first).
 
@@ -148,6 +153,17 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
   a few KB).
 
 ## Deferred review findings (for the next plan)
+
+Findings from Phase 1b (carried to the next plan):
+
+- macOS: the game page restarted itself once per background run (cause unknown; could lose unsaved progress).
+- macOS: a repeat `npm run tauri:build` fails on read-only JRE files under `src-tauri/target/release/tools`
+  (workaround: `chmod -R u+w src-tauri/target/release/tools`).
+- Windows: `taskkill /T` still finds the sidecar's children by parent pid; the proper fix is a Job Object / process
+  group at spawn.
+- `CommandChild::kill` waits unbounded on quit.
+- macOS: drive the emulator off `requestAnimationFrame` so a covered or hidden window keeps ≥ 55 fps (the criterion
+  is not met today).
 
 Minor findings from the Phase 1 task reviews that were deferred. Some were fixed later in Phase 1: the final review's triage marked those as fixed (CSP, icon alpha, port fallback, placeholder maintenance server, `force_kill /T`, the stacked "Stop?" dialogs, mojibake).
 
