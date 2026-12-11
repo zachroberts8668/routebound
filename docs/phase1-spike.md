@@ -138,7 +138,68 @@ for a user gesture, a suspended one) the old 25 ms timer (120 ms threshold) stay
 | Minimized | 0 | pending Task 4 Step 7 |
 | Hidden (⌘H) | 0 | pending Task 4 Step 7 |
 
-Windows: unit tests only so far (`test/bgclock.test.mjs`); see the Task 4 report for the browser check.
+Windows: checked in Edge in Task 5 (next section). Minimised, the game first stood still although the clock ticked
+(RetroArch paused it); with the fix there, 60 frames/s.
+
+### Phase 1c: memory on Windows (Task 5)
+
+**Question:** does the macOS runaway (Task 3: WebContent killed at 8 GB about every 120 s) happen on Windows too?
+**Answer: no.** Over 11 minutes the game's renderer stayed at ≈ 320–390 MB private bytes, the JS heap at
+≈ 20 MB, the Wasm heap at 128 MB, and the page never reloaded, visible and minimised. The macOS cause stays open
+for the Mac pass.
+
+Setup: Windows 11 PC, Microsoft Edge 160 (Chromium, the engine of WebView2), its own empty profile
+(`--user-data-dir`, `--remote-debugging-port`, `--autoplay-policy=no-user-gesture-required`, `--no-first-run`, none
+of the app's background switches). The server ran from the repo (`PORT=7374 SLS_DATA_DIR=<empty temp folder>`), with
+one Game Boy game copied into that folder's library (Pokémon Blue; no GBA game was at hand, `.gb` runs on the same
+mGBA core). `player.html?system=gb&rom=/api/library/rom?id=…` was the top page, threads on (cross-origin isolated,
+128 MB shared Wasm memory), the title music playing. A CDP probe (not committed) sampled every 2 s:
+`__emu.frames()`, `requestAnimationFrame`/s, `visibilityState`, the navigation type and a load counter, the JS heap
+(`Performance.getMetrics`), the size of the core's Wasm memory, and the private bytes / working set of every Edge
+process (`SystemInfo.getProcessInfo` for the PIDs and types, Windows' counters for the memory). The game's renderer is
+the one renderer that used CPU (66 s CPU over the run, the others < 1 s). Minimised: `Browser.setWindowBounds`
+`minimized`. Phases: visible 3 min, minimised 3 min, visible 2 min, visible 3 min. Means from 4 s after a change,
+range of the 2 s samples in brackets; memory in MB (MiB).
+
+Run 1, `player.html` as of abb9fe9 (Task 4):
+
+| Phase | frames/s | rAF/s | visibility | renderer private | renderer working set | JS heap | Wasm |
+|---|---|---|---|---|---|---|---|
+| Visible 3 min | 60.0 (59–61) | 60.0 | visible | 333 (310–349) | 224 | 8 | 128 |
+| Minimised 3 min | **0** (one sample 20) | 0 | hidden | 321 (316–343) | 217 | 7 | 128 |
+| Visible 2 min | 60.0 (59–61) | 60.0 | visible | 334 (317–346) | 231 | 8 | 128 |
+| Visible 3 min | 60.0 (59–61) | 60.0 | visible | 340 (328–351) | 237 | 8 | 128 |
+
+Run 5, with the fix below:
+
+| Phase | frames/s | rAF/s | visibility | renderer private | renderer working set | JS heap | Wasm |
+|---|---|---|---|---|---|---|---|
+| Visible 3 min | 60.0 (59.5–60.6) | 60.0 | visible | 382 (352–547) | 280 | 22 | 128 |
+| Minimised 3 min | **60.0 (59.1–61.3)** | 0 | hidden | 352 (340–362) | 263 | 20 | 128 |
+| Visible 2 min | 60.0 (59.6–61.0) | 60.0 | visible | 362 (345–377) | 275 | 19 | 128 |
+| Visible 3 min | 60.0 (59.5–60.6) | 60.0 | visible | 366 (353–380) | 279 | 19 | 128 |
+
+- No growth: the renderer's private bytes at 1 min and at 11 min differ by < 20 MB in both runs (run 5: 361 → 380);
+  all Edge processes together stayed at ≈ 1.5–1.8 GB (the GPU process ≈ 200–240 MB, the browser ≈ 155 MB) after a
+  ≈ 2–3 GB start-up peak in the first 20 s. Load counter 1 throughout each run, no reload.
+- The 547 MB is the first seconds after the page load.
+- **Task 4 check (minimised 60 s keeps running): failed at first, passes with the fix.** In run 1 the background
+  clock did tick (read from the page: its beats arrived, the pacer ran the core's main-loop steps), but the game's
+  frame counter stood still. The cause is in RetroArch's Emscripten platform: the core's glue code adds a
+  `visibilitychange` listener (`_platform_emscripten_update_window_hidden_cb`) that sets its "window hidden" flag, and
+  RetroArch then runs no frames. `pause_nonactive = "false"` in `retroarch.cfg` did not change that (2-minute run,
+  still 0). With that one listener kept out (first injected through CDP, then in `player.html`): 62.4 frames/s
+  minimised – 4 % fast, because the sound steering read a buffer that only drains while the page is hidden
+  (Emscripten's OpenAL schedules no sound for a hidden page) – and 60.0 after the steering was turned off while
+  hidden (run 4, 3 min minimised, and run 5). No burst on restore: the first 2 s samples after it were 60.4, 61.2,
+  60.0.
+- In the Tauri app on Windows the page doesn't go hidden when minimised (WebView2 in a Tauri window, above), so
+  there the game already ran; the fix matters for a browser and for macOS (minimised and ⌘H go `hidden` there).
+- Hypothesis for the Mac (not checked): what Chromium keeps flat – the JS heap, the 128 MB Wasm heap – is the same
+  code on WebKit, so the growth on the Mac is likely in what WebKit allocates for the page outside both (the Task 3
+  jump of ≈ 4 GB in ≈ 15 s is ≈ 250 MB/s, far more than this page allocates in JavaScript). For the Mac pass:
+  the same probe's JS heap and Wasm numbers next to `footprint`/`vmmap --summary` of the WebContent process by
+  category, around the jump.
 
 ## WebView2 browser arguments
 

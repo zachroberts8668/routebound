@@ -150,7 +150,11 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
   1 Hz) – an accepted limit; the sound clock keeps running in every case. Getting past the 30 fps cap would need
   more of WebKit's private API (asked of the owner first). Phase 1c Task 4 adds a background clock (an AudioWorklet
   that ticks the emulator's pacer when display frames stall) meant to keep minimized and hidden windows running;
-  its Mac result is pending.
+  its Mac result is pending. Task 4's Windows check (Step 6) was done in Phase 1c Task 5 in Edge: at first a
+  minimised game still stood at 0 frames/s although the clock ticked, because RetroArch's own visibility listener
+  paused the core for a hidden page. `player.html` now keeps that listener out; minimised the game then ran
+  60 frames/s for 3 minutes, with no burst on restore. From the code, the game is silent while hidden (Emscripten's
+  OpenAL schedules no sound for a hidden page, and `player.html` pauses its mixer then); not checked by ear. On the Mac this also applies to minimised and ⌘H windows; it needs the Mac check.
 
 - "Stop moving your data?" (data folder move): Enter chooses **Stop the move**; in Electron the default is
   **Keep copying**. The dialog plugin (rfd 0.16) always makes the first button the default (`nDefaultButton: 0`),
@@ -164,7 +168,12 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
 
 Findings from Phase 1b (carried to the next plan):
 
-- macOS: the game page restarted itself once per background run (cause unknown; could lose unsaved progress).
+- macOS: the game page restarted itself once per background run (could lose unsaved progress). Known now (Phase 1c
+  Tasks 3 and 5, `docs/phase1-spike.md`): on the Mac WebKit kills the page's WebContent process for passing its 8 GB
+  footprint limit, about every 120 s in every window state, and reloads it. **Windows does not have it**: the same
+  page in Edge (Chromium, as WebView2) stayed flat for 11 minutes (game renderer ≈ 320–390 MB private, JS heap
+  ≈ 20 MB, Wasm heap 128 MB, no reload), visible and minimised. So it is WebKit-specific; the cause is still open and
+  belongs to the Mac pass.
 - macOS: a repeat `npm run tauri:build` fails on read-only JRE files under `src-tauri/target/release/tools`
   (workaround: `chmod -R u+w src-tauri/target/release/tools`).
 - ~~Windows: `taskkill /T` still finds the sidecar's children by parent pid; the proper fix is a Job Object / process
