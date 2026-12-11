@@ -12,6 +12,7 @@ import { writeFileAtomic } from '../server/lib/fsutil.mjs';
 import { RENDERER_COOKIE } from '../server/lib/guard.mjs';
 import { routeboundAt, ALREADY_RUNNING } from '../server/lib/portprobe.mjs';
 import { acquireDataLock } from '../server/lib/datalock.mjs';
+import { killToolChildren } from '../server/lib/toolchildren.mjs';
 import { randomBytes } from 'node:crypto';
 import { grantPicked } from '../server/lib/grants.mjs';
 import { chromiumSwitches, startDecision, crashDecision, gpuInfoSummary, safeGraphicsRequested, withoutSafeGraphics } from '../shared/gpu.mjs';
@@ -166,7 +167,10 @@ let serverUrl = null;
 let dataLock = null; // one copy per data folder (server/lib/datalock.mjs); released before the process ends or relaunches
 // (app.exit() skips will-quit, so the exit event is the backstop – releasing is synchronous)
 const releaseDataLock = () => { dataLock?.release(); dataLock = null; };
-process.on('exit', releaseDataLock);
+process.on('exit', () => {
+  killToolChildren(); // the randomizer / 3DS host the server started (they would outlive the app and write on)
+  releaseDataLock();
+});
 let goOffline = null; // the Routebound account's "I'm offline now" (server/lib/accounts) – awaited once before quitting
 
 async function boot() {

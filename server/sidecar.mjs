@@ -16,6 +16,7 @@ import { createBoot } from './lib/boot.mjs';
 import { hostAllowed, apiRequestError, hasRendererCookie, sameSecret } from './lib/guard.mjs';
 import { routeboundAt, ALREADY_RUNNING } from './lib/portprobe.mjs';
 import { acquireDataLock } from './lib/datalock.mjs';
+import { killToolChildren } from './lib/toolchildren.mjs';
 
 // stdout carries exactly one line (the ready or failed line): anything the server logs through console.log / info /
 // debug (e.g. server/lib/upgrade.mjs on a version upgrade) goes to stderr instead
@@ -206,6 +207,7 @@ function exitWhenStdinCloses(goOffline, lock) {
     if (done) return;
     done = true;
     const quit = () => {
+      killToolChildren(); // the randomizer / 3DS host we started: nothing may write on after the lock is gone
       lock?.release(); // (sync) – the next start must not find our lock
       process.exit(0);
     };

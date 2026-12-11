@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { startServer } from './app.mjs';
 import { acquireDataLock } from './lib/datalock.mjs';
+import { killToolChildren } from './lib/toolchildren.mjs';
 import { DATA_DIR } from './lib/paths.mjs';
 
 const port = Number(process.env.PORT || 7373);
@@ -17,6 +18,7 @@ try {
   for (const sig of ['SIGINT', 'SIGTERM']) {
     process.once(sig, () => {
       const quit = () => {
+        killToolChildren(); // the randomizer / 3DS host we started (server/lib/toolchildren.mjs)
         lock.release();
         process.exit(0);
       };

@@ -6,6 +6,7 @@ import { join, delimiter, dirname, resolve, sep } from 'node:path';
 import { listZip, readZipEntry } from './zip.mjs';
 import { TOOLS_DIR, BUNDLED_TOOLS, CACHE_DIR } from './paths.mjs';
 import { httpError, removeQuietly } from './fsutil.mjs';
+import { trackChild } from './toolchildren.mjs';
 import { redactHome } from './ctr.mjs';
 import { PRESETS, buildValues, toProperties } from '../../shared/randomizer-options.mjs';
 
@@ -496,6 +497,7 @@ export function runBridge(args, { timeoutMs, ctr = false, onLine = null, spawnFn
       cwd: workDir,
       windowsHide: true, // no console window next to the app while the randomizer runs
     });
+    trackChild(child); // a clean quit of the server kills it (toolchildren.mjs)
     let out = '';
     let err = '';
     let partial = '';

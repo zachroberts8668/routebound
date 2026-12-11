@@ -16,6 +16,7 @@ import { homedir } from 'node:os';
 import { createHash, randomBytes } from 'node:crypto';
 import { BUNDLED_TOOLS, TOOLS_DIR, DATA_DIR, DEV, APP_ROOT, stableKey } from './paths.mjs';
 import { httpError } from './fsutil.mjs';
+import { trackChild } from './toolchildren.mjs';
 import { identifyCtr } from '../../shared/ctr.mjs';
 import { nextRenderer, rendererFailure, withRenderer, withArg, scaleFor } from './ctrrenderer.mjs';
 import { ctrIntegrity } from './ctrcheck.mjs';
@@ -437,6 +438,7 @@ export class CtrSessions {
       s.stream?.end();
       return;
     }
+    trackChild(child); // a clean quit of the server kills it (toolchildren.mjs)
     Object.assign(s, { child, exit: null, recorded: false, held: false, events: [], heldErrors: [], startedAt: Date.now() });
     // the host may still step down (3DS, "auto"): its error event waits until it is clear the session doesn't go on
     // with another renderer – the page would show "the game has stopped" for a game that is about to run
