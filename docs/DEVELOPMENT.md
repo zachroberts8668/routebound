@@ -453,6 +453,7 @@ The Electron shell (`electron/`) starts the local server (`server/`) in the same
 | `web/lib/invitecode.mjs` | Inviting with a 6-digit code |
 | `web/lib/turboaudio.mjs`, `web/lib/sdat*.mjs` | Turbo music: recorded loops and the DS sound-archive player |
 | `web/lib/pacer.mjs` | Frame pacing for the built-in emulator: runs the core's frames from the display's refresh (RetroArch's own sleeps are off – they depend on the system timer) |
+| `web/player.html` (vendored EmulatorJS cores) | After updating the vendored cores, re-run the minimise check: `player.html` skips RetroArch's visibilitychange listener by matching `_platform_emscripten_update_window_hidden_cb`, and a renamed function would silently bring the hidden-page pause back |
 | `shared/live/` | Reading team, battle and location from game memory (Gen 1–5) |
 | `shared/overlay.mjs` | The overlay snapshot (what stream tools may see) |
 | `shared/streamapi.mjs`, `server/lib/streamapi.mjs` | The open stream API `/api/v1` ([docs/STREAM_API.md](STREAM_API.md)): state, events, sprites, access rules |

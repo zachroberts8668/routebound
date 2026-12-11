@@ -143,6 +143,10 @@ fn run_bounded(f: impl FnOnce() + Send + 'static, limit: Duration) -> bool {
 /// - Nothing is found by pid number, so no unrelated process can be hit (the child is ended through its own handle,
 ///   the job through its job handle, the group by a pgid that can't be reused while the group has members).
 /// Not guaranteed: a child that moved itself into another process group or job on purpose escapes.
+/// External emulators: on Windows the job also holds the emulators the player started from Routebound (mGBA, melonDS,
+/// Azahar; `server/lib/emulator.mjs`), so a force-kill (the sidecar still running after the grace period) closes them
+/// too, as `taskkill /T` did before. On macOS and Linux they survive (setsid / `open -a`). A clean quit never gets here
+/// (the sidecar exits by itself and ends only its own randomizer and 3DS helpers), so the player keeps the emulator.
 ///
 /// `kill` waits for the exit with no limit of its own, so it runs under `run_bounded`; if it hangs the app quits anyway.
 fn force_kill(child: CommandChild) {

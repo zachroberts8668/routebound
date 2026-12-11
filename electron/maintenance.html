@@ -72,7 +72,10 @@
     $('keepOld').hidden = s.kind !== 'error';
     $('keepOld').textContent = w.keepOld;
   }
-  for (const id of ['cancel', 'retry', 'keepOld']) $(id).addEventListener('click', () => window.routeboundMove.action(id));
+  for (const id of ['cancel', 'retry', 'keepOld']) $(id).addEventListener('click', () => {
+    // (the answer isn't needed – the page follows the move over its stream – but a failed call must not go unhandled)
+    Promise.resolve(window.routeboundMove.action(id)).catch((e) => console.warn('move action failed:', e));
+  });
   window.routeboundMove.onState(render);
   window.routeboundMove.state().then(render);
 </script>

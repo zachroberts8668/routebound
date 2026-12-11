@@ -92,7 +92,11 @@ Electron build.
       Afterwards no node, java or native host process of Routebound is left in Task Manager
 - [ ] (owner) A minimised game keeps playing (Phase 1c Task 5: `player.html` keeps RetroArch's visibility listener
       out, the background clock ticks the pacer): start a game, minimise the app for a few minutes, restore it. The
-      game has moved on without a burst of catch-up. It is silent while minimised (from the code, not checked by ear)
+      game has moved on without a burst of catch-up. In the Tauri app on Windows the page does not go `hidden` when
+      minimised, so it keeps playing with sound as before (not checked by ear). The hidden-page path (the game pauses
+      silently) applies to a browser tab and to macOS
+- [ ] (owner) An external emulator keeps running on a normal quit: start one (mGBA, melonDS or Azahar) from the app,
+      quit normally: the emulator stays open (only a force-kill after the grace period closes it on Windows)
 - [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
       removes `%APPDATA%\Routebound`
 
@@ -115,6 +119,7 @@ Mac pass (later; the owner decided on 2026-12-10 to do Windows first):
 - Find the cause of the WebContent process being killed about every 120 s (WebKit's 8 GB footprint limit, game
   progress lost), then decide on a fix; the macOS hook from the original Phase 1c Task 5 belongs here.
 - The logout/shutdown check below.
+- A >= 10-min minimised run (Chromium's intensive timer throttling starts after 5 min hidden; Task 5 measured 3 min).
 
 Things to check by hand on macOS:
 

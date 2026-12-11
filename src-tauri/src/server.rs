@@ -82,6 +82,10 @@ fn open_at(addr: &str, token: &str, method: &str, path: &str, body: Option<&Valu
 
 /// The one route table: how long the sidecar may take to answer `path`. Only the routes that work on the data folder's
 /// files are long.
+///
+/// `/move/action` stays QUICK on purpose, although stop/cancel/keepOld can take longer on a huge folder: the sidecar
+/// finishes the stop whether or not this call waits, the relaunch arrives over the SSE stream, and a timeout here is
+/// only logged by the shell – nothing depends on the answer.
 fn timeout_for(path: &str) -> Duration {
     match path {
         "/__shell/data-folder/pick" | "/__shell/data-folder/remove-old" => LONG_TIMEOUT,
