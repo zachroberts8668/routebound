@@ -82,6 +82,18 @@
       return 0;
     };
   }
+  // ---- a hidden page keeps playing ---------------------------------------------------------------------------------
+  // RetroArch's Emscripten platform stops the game while the page is hidden (a minimised window; on macOS also ⌘H):
+  // the core's glue code adds a visibilitychange listener that sets its "window hidden" flag. The background clock
+  // (lib/bgclock.mjs) is there to keep the game going then, so that one listener is never added – measured in Edge
+  // (docs/phase1-spike.md, Task 5): minimised 0 frames/s with it, 60 without. Every other listener is added as usual.
+  {
+    const addListener = Document.prototype.addEventListener;
+    Document.prototype.addEventListener = function (type, fn, ...rest) {
+      if (type === 'visibilitychange' && typeof fn === 'function' && String(fn).includes('_platform_emscripten_update_window_hidden_cb')) return undefined;
+      return addListener.call(this, type, fn, ...rest);
+    };
+  }
   let fullTurbo = q.get('fullturbo') !== '0'; // Settings › "Full-power turbo" (play.mjs: ?fullturbo=0, __emu.setFullTurbo)
   let bgSync = () => {}; // the game runs / is paused → the background clock starts / stops (set below, called by syncAudio)
   const pacerReady = Promise.all([import('/lib/pacer.mjs'), import('/lib/bgclock.mjs')]).then(([{ Pacer, soundRate }, { BgClock, createWorkletSource }]) => {
@@ -1128,7 +1140,9 @@
   function steerSound() {
     const lead = soundLead();
     if (!pacer) return;
-    if (lead == null || speed > 1 || E()?.paused) {
+    // (hidden: Emscripten's OpenAL schedules none of the core's sound, the buffer only drains – steering by it would run
+    // the game up to 4 % fast)
+    if (lead == null || speed > 1 || E()?.paused || document.visibilityState === 'hidden') {
       pacer.corr = 0;
       sound.lead = null;
       return;

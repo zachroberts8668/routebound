@@ -119,3 +119,31 @@ test('alive(): true only while beats keep arriving', () => {
   r.bg.stop();
   assert.equal(r.bg.alive(100), false);
 });
+
+// player.html: RetroArch (its Emscripten platform) stops the game while the page is hidden – the core's glue adds a
+// visibilitychange listener that sets its "window hidden" flag. Measured in Edge (docs/phase1-spike.md, Task 5): with it,
+// a minimised window ran 0 frames/s although the background clock ticked; without it, 60.
+const playerHtml = async () => (await import('node:fs')).readFileSync(new URL('../web/player.html', import.meta.url), 'utf8');
+
+test('player.html never lets the core add its window-hidden listener; every other listener goes through', async () => {
+  const html = await playerHtml();
+  const block = html.match(/\/\/ ---- a hidden page keeps playing[\s\S]*?\n {2}\}\n/);
+  assert.ok(block, 'the hidden-page block is in player.html');
+  const added = [];
+  class FakeDocument {}
+  FakeDocument.prototype.addEventListener = function (type, fn) { added.push([type, fn]); };
+  new Function('Document', block[0])(FakeDocument);
+  const doc = new FakeDocument();
+  // the core's listener (as in mgba_libretro.js), minified or not
+  const core = function () { _platform_emscripten_update_window_hidden_cb(document.visibilityState === 'hidden'); }; // eslint-disable-line no-undef
+  const page = () => {};
+  doc.addEventListener('visibilitychange', core, false);
+  doc.addEventListener('visibilitychange', page);
+  doc.addEventListener('fullscreenchange', core);
+  assert.deepEqual(added.map(([t, f]) => [t, f === core ? 'core' : 'page']), [['visibilitychange', 'page'], ['fullscreenchange', 'core']]);
+});
+
+test('player.html: no sound steering while the page is hidden (the core’s sound isn’t scheduled then)', async () => {
+  const html = await playerHtml();
+  assert.match(html, /if \(lead == null \|\| speed > 1 \|\| E\(\)\?\.paused \|\| document\.visibilityState === 'hidden'\) \{/);
+});
