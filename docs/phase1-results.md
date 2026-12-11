@@ -87,6 +87,12 @@ Electron build.
 - [ ] (owner) `npm run tauri:dev` smoke test: the app opens, the overview window opens, a game imports.
 - [ ] (owner) Quit during a long data move: afterwards no Routebound sidecar process tree is left in Task Manager: no node,
       no JRE (java) and no native host (the force-kill fallback, `src-tauri/src/sidecar.rs` `force_kill`)
+- [ ] (owner) Process tree with the randomizer running (Phase 1c Task 2: the sidecar has its own job object, force-kill
+      has a 5 s limit): start a randomizer run in the installed build, then quit from the window while it runs.
+      Afterwards no node, java or native host process of Routebound is left in Task Manager
+- [ ] (owner) A minimised game keeps playing (Phase 1c Task 5: `player.html` keeps RetroArch's visibility listener
+      out, the background clock ticks the pacer): start a game, minimise the app for a few minutes, restore it. The
+      game has moved on without a burst of catch-up. It is silent while minimised (from the code, not checked by ear)
 - [ ] (owner) The uninstaller leaves the data folder (box "Delete the application data" left unticked); ticked, it
       removes `%APPDATA%\Routebound`
 
@@ -101,6 +107,14 @@ Not built on this PC. `.github/workflows/tauri.yml` (run by hand, after a push) 
 and the Linux AppImage and deb, runs `npm test` and `cargo test` first and keeps the bundles as artifacts. The macOS
 runners never started for this repository before (`ci.yml`); the Mac mini can build instead
 (`npm run tauri:build` there, see CLAUDE.md for the bundle transfer).
+
+Mac pass (later; the owner decided on 2026-12-10 to do Windows first):
+
+- Phase 1c Task 4 Step 7: measure the AudioWorklet background clock on the Mac (minimised and hidden windows: does the
+  game keep its 60 fps; no burst on restore).
+- Find the cause of the WebContent process being killed about every 120 s (WebKit's 8 GB footprint limit, game
+  progress lost), then decide on a fix; the macOS hook from the original Phase 1c Task 5 belongs here.
+- The logout/shutdown check below.
 
 Things to check by hand on macOS:
 
