@@ -22,7 +22,7 @@ export default [
   },
   { files: ['web/**/*.mjs'], languageOptions: { globals: globals.browser } },
   // AudioWorkletGlobalScope (not in this version of `globals`)
-  { files: ['web/lib/turboaudio-worklet.mjs', 'web/lib/native-audio-worklet.mjs'], languageOptions: { globals: { sampleRate: 'readonly', currentTime: 'readonly', AudioWorkletProcessor: 'readonly', registerProcessor: 'readonly' } } },
+  { files: ['web/lib/bgclock-worklet.js', 'web/lib/turboaudio-worklet.mjs', 'web/lib/native-audio-worklet.mjs'], languageOptions: { globals: { sampleRate: 'readonly', currentTime: 'readonly', AudioWorkletProcessor: 'readonly', registerProcessor: 'readonly' } } },
   { files: ['server/**/*.mjs', 'electron/**/*.mjs', 'scripts/**/*.mjs', 'test/**/*.mjs', 'eslint.config.mjs'], languageOptions: { globals: globals.node } },
   // the preload script (CommonJS, sandboxed: require + a limited process object)
   { files: ['electron/**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },

@@ -86,11 +86,14 @@ export class Pacer {
     return Number.isFinite(this.speed) ? 1000 / (this.fps * this.speed) : 0;
   }
 
-  /** A display frame at time `t` (ms): runs the steps that are due. Returns how many ran. */
-  tick(t) {
+  /**
+   * A display frame at time `t` (ms): runs the steps that are due. Returns how many ran. `beat`: not a display frame but
+   * the background clock (lib/bgclock.mjs) – it keeps time like a frame but doesn't count as the display's interval.
+   */
+  tick(t, beat = false) {
     const dt = this.last ? Math.min(250, t - this.last) : 0;
     this.last = t;
-    if (dt > 0 && dt < 60) this.disp = this.disp ? this.disp * 0.95 + dt * 0.05 : dt;
+    if (!beat && dt > 0 && dt < 60) this.disp = this.disp ? this.disp * 0.95 + dt * 0.05 : dt;
     this.ticks++;
     if (this.deadline) this.settle(this.due()); // full power: the last frame's slices didn't come round (busy page)
     if (!this.step) {

@@ -83,7 +83,8 @@
     };
   }
   let fullTurbo = q.get('fullturbo') !== '0'; // Settings › "Full-power turbo" (play.mjs: ?fullturbo=0, __emu.setFullTurbo)
-  const pacerReady = import('/lib/pacer.mjs').then(({ Pacer, soundRate }) => {
+  let bgSync = () => {}; // the game runs / is paused → the background clock starts / stops (set below, called by syncAudio)
+  const pacerReady = Promise.all([import('/lib/pacer.mjs'), import('/lib/bgclock.mjs')]).then(([{ Pacer, soundRate }, { BgClock, createWorkletSource }]) => {
     // the sound's rate (see "audio_out_rate" below) – set before EmulatorJS starts and the core makes its AudioContext
     outRate = soundRate(deviceRate);
     ctxRate = outRate && outRate !== Math.round(deviceRate) ? outRate : 0;
@@ -114,11 +115,15 @@
       carryOn();
     };
     nativeRaf(tick);
-    // No display frames (a hidden page, a minimised window): keep fast-forward going from a timer, as before.
+    // No display frames (a minimised or hidden window; macOS gives it none): the background clock (an audio worklet,
+    // lib/bgclock.mjs) ticks the pacer instead. It runs only while the game does. Until its beats arrive (no AudioWorklet,
+    // an audio context that waits for a user gesture, a suspended one) a timer does the same, as before.
+    const bg = new BgClock({ pacer, source: createWorkletSource(), after: carryOn });
+    bgSync = (running) => (running ? bg.start() : bg.stop());
     setInterval(() => {
       const now = performance.now();
-      if (now - pacer.last > 120) {
-        pacer.tick(now);
+      if (!bg.alive(now) && now - pacer.last > 120) {
+        pacer.tick(now, true);
         carryOn();
       }
     }, 25);
@@ -1189,6 +1194,7 @@
     steerSound();
     perfWindow();
     measureRate();
+    bgSync(!!E() && !E().paused);
     const paused = !!E()?.paused || document.visibilityState === 'hidden';
     if (paused !== audio.paused) {
       audio.paused = paused;

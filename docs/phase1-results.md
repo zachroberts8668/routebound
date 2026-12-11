@@ -148,7 +148,9 @@ Linux: nothing checked yet (WebKitGTK – autoplay, covered window, WebRTC host 
   emulator at 60 fps for about 45 s, then WebKit drops it to **30 fps with 1 Hz timers** (before: `hidden` and
   **0 fps** within 2 s; the original spike had measured about 30 fps covered, while this baseline went hidden at 0 fps within 2 s – see `docs/phase1-spike.md` › "Background on macOS"). Minimized or hidden (⌘H) the page is `hidden` and the emulator stops (**0 fps**, timers
   1 Hz) – an accepted limit; the sound clock keeps running in every case. Getting past the 30 fps cap would need
-  more of WebKit's private API (asked of the owner first).
+  more of WebKit's private API (asked of the owner first). Phase 1c Task 4 adds a background clock (an AudioWorklet
+  that ticks the emulator's pacer when display frames stall) meant to keep minimized and hidden windows running;
+  its Mac result is pending.
 
 - "Stop moving your data?" (data folder move): Enter chooses **Stop the move**; in Electron the default is
   **Keep copying**. The dialog plugin (rfd 0.16) always makes the first button the default (`nDefaultButton: 0`),

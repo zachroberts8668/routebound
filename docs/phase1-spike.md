@@ -123,6 +123,23 @@ frames, rAF and timers alike in all three runs, Worker and worklet from runs 1 a
 
 Background clock: worklet
 
+### Background clock in player.html (Phase 1c Task 4)
+
+`web/lib/bgclock.mjs` + `web/lib/bgclock-worklet.js` (no worker file): the worklet's beat (every 4th render quantum, on
+its own muted AudioContext) ticks the pacer when the display's last frame is 20 ms old or more. The pacer adds only
+the time since its last tick, so display frames and beats never add up to double speed. The clock runs only while the
+game runs (started and stopped from `syncAudio`'s 250 ms poll of `emu.paused`); on stop the context is suspended, which
+releases the audio device and keeps the loaded worklet. While no beat arrives (no AudioWorklet, a context that waits
+for a user gesture, a suspended one) the old 25 ms timer (120 ms threshold) stays on.
+
+| State | Before (frames/s) | After (frames/s) |
+|---|---|---|
+| Covered | 60 (Task 3 control run) | pending Task 4 Step 7 (Mac check) |
+| Minimized | 0 | pending Task 4 Step 7 |
+| Hidden (⌘H) | 0 | pending Task 4 Step 7 |
+
+Windows: unit tests only so far (`test/bgclock.test.mjs`); see the Task 4 report for the browser check.
+
 ## WebView2 browser arguments
 
 Set in `tauri.conf.json` › `app.windows[0].additionalBrowserArgs`. Setting this field **replaces** wry's default
