@@ -23,12 +23,13 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
-**Phase 1c – background and shutdown: Tasks 1–6 done on branch `phase1c` (not pushed); the whole-branch review and a small fix wave follow.** Plan: `docs/superpowers/plans/2026-12-08-routebound-phase1c-background-and-shutdown.md`. Owner decision (2026-12-10): Windows first, Mac builds and checks later.
+**Phase 1c – background and shutdown: DONE and reviewed on branch `phase1c` (not pushed; whole-branch review and its fix wave done 2026-12-10).** Plan: `docs/superpowers/plans/2026-12-08-routebound-phase1c-background-and-shutdown.md`. Owner decision (2026-12-10): Windows first, Mac builds and checks later.
 - Shell calls to the sidecar time out after 10 s (only `remove-old` and `pick` keep 120 s).
 - The sidecar runs in its own job object (Windows) / process group (Unix); force-kill ends the whole tree within 5 s. The `tauri:dev` smoke run is still an owner check.
 - Background clock: `web/lib/bgclock.mjs` ticks the emulator's pacer from an AudioWorklet when display frames stall. `player.html` also keeps RetroArch's own visibilitychange listener from pausing a hidden page: minimised on Windows = 60 fps, no burst; the game is silent while hidden.
 - Restart cause: on macOS WebKit kills the game page's process about every 120 s (8 GB memory limit) and reloads it, so progress is lost. Windows is flat over 11 min (Edge), so it is WebKit-only; the cause is open (Mac pass).
 - `tauri:build` can be repeated (read-only JRE files fixed).
+- On quit the server kills the randomizer's Java and the 3DS host it started (`server/lib/toolchildren.mjs`), in the sidecar, Electron and `npm start`. Never kill the sidecar's Windows job on a clean quit: it also holds external emulators the player started.
 - Mac pass (later, list in `docs/phase1-results.md`): measure the background clock, find the memory runaway, logout/shutdown check.
 
 **Phase 1b – shell hardening: DONE, pushed to `origin/routebound` (2026-12-08). Owner hand checks pending.** Plan: `docs/superpowers/plans/2026-12-07-routebound-phase1b-shell-hardening.md`.
