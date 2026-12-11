@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pacer } from '../web/lib/pacer.mjs';
-import { BgClock, STALL_MS, BG_PERIOD_MS } from '../web/lib/bgclock.mjs';
+import { BgClock, STALL_MS, BG_PERIOD_MS, createWorkletSource } from '../web/lib/bgclock.mjs';
 
 /** A pacer on a fake clock, a core step that costs nothing and asks for the next one, and a background clock on top. */
 function rig() {
@@ -146,4 +146,94 @@ test('player.html never lets the core add its window-hidden listener; every othe
 test('player.html: no sound steering while the page is hidden (the core’s sound isn’t scheduled then)', async () => {
   const html = await playerHtml();
   assert.match(html, /if \(lead == null \|\| speed > 1 \|\| E\(\)\?\.paused \|\| document\.visibilityState === 'hidden'\) \{/);
+});
+
+// ---- createWorkletSource, on a fake AudioContext ----
+
+/** A browser's audio API, reduced to what the source touches. resume() stays pending until `settle()`. */
+function fakeAudio({ failModule = false } = {}) {
+  const made = [];
+  class Ctx {
+    constructor() {
+      this.state = 'suspended';
+      this.closed = false;
+      this.pending = [];
+      this.destination = {};
+      this.audioWorklet = {
+        addModule: async () => {
+          if (failModule) throw new Error('no module');
+        },
+      };
+      made.push(this);
+    }
+    createGain() {
+      return { gain: { value: 1 }, connect: (d) => d };
+    }
+    resume() {
+      return new Promise((res) => this.pending.push(res));
+    }
+    /** the browser finishes the pending resume */
+    settle() {
+      this.state = 'running';
+      for (const r of this.pending.splice(0)) r();
+      this.onstatechange?.();
+    }
+    async suspend() {
+      this.state = 'suspended';
+    }
+    async close() {
+      this.closed = true;
+      this.state = 'closed';
+    }
+  }
+  class Node {
+    constructor() {
+      this.port = {};
+    }
+    connect(d) {
+      return { connect: () => d };
+    }
+  }
+  const saved = { AudioContext: globalThis.AudioContext, AudioWorkletNode: globalThis.AudioWorkletNode };
+  globalThis.AudioContext = Ctx;
+  globalThis.AudioWorkletNode = Node;
+  const restore = () => {
+    for (const k of Object.keys(saved)) saved[k] === undefined ? delete globalThis[k] : (globalThis[k] = saved[k]);
+  };
+  return { made, restore };
+}
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+test('stop() while a resume is pending leaves the context suspended once it settles', async () => {
+  const audio = fakeAudio();
+  try {
+    const src = createWorkletSource();
+    src.start(() => {});
+    await flush();
+    const [c] = audio.made;
+    assert.equal(c.pending.length, 1, 'the build asked for a resume');
+    src.stop(); // the context is not running yet, so stop() has nothing to suspend
+    c.settle(); // ... and now the browser starts it
+    await flush();
+    assert.equal(c.state, 'suspended');
+  } finally {
+    audio.restore();
+  }
+});
+
+test('a worklet that fails to load closes its context, and later starts do not build another', async () => {
+  const audio = fakeAudio({ failModule: true });
+  try {
+    const src = createWorkletSource();
+    src.start(() => {});
+    await flush();
+    assert.equal(audio.made.length, 1);
+    assert.equal(audio.made[0].closed, true);
+    src.stop();
+    src.start(() => {});
+    await flush();
+    assert.equal(audio.made.length, 1, 'no second context after a failure');
+  } finally {
+    audio.restore();
+  }
 });

@@ -72,27 +72,33 @@ export function createWorkletSource({ url = '/lib/bgclock-worklet.js' } = {}) {
   let cb = null;
   let want = false;
   let building = false;
+  let failed = false; // the worklet could not be set up: the timer fallback stays, no new context per start
   const resume = () => {
     if (want && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
   const build = async () => {
     building = true;
+    let c = null;
     try {
       const C = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!C || !globalThis.AudioWorkletNode) return;
-      const c = new C({ latencyHint: 'playback' });
+      c = new C({ latencyHint: 'playback' });
       await c.audioWorklet.addModule(url);
       const node = new AudioWorkletNode(c, 'bgclock', { numberOfInputs: 0, outputChannelCount: [1] });
       const mute = c.createGain();
       mute.gain.value = 0;
       node.connect(mute).connect(c.destination);
       node.port.onmessage = () => cb?.(performance.now());
-      c.onstatechange = resume; // interrupted by the system (macOS sleep, a device change): wake it again while wanted
+      // interrupted by the system (macOS sleep, a device change): wake it again while wanted; a resume that only
+      // finishes after stop() must not leave it running
+      c.onstatechange = () => (want ? resume() : c.state === 'running' && c.suspend().catch(() => {}));
       ctx = c;
       if (want) resume();
       else c.suspend().catch(() => {});
     } catch {
       ctx = null; // no beats: the caller's timer fallback stays on
+      failed = true;
+      c?.close().catch(() => {}); // not left open, and not built again by the next start
     } finally {
       building = false;
     }
@@ -102,7 +108,7 @@ export function createWorkletSource({ url = '/lib/bgclock-worklet.js' } = {}) {
       cb = f;
       want = true;
       if (ctx) resume();
-      else if (!building) build();
+      else if (!building && !failed) build();
     },
     stop() {
       want = false;
