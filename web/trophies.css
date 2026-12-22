@@ -113,7 +113,7 @@ html[data-tone='light']:where(:not([data-theme='contrast'])) { --r-common: #6d70
 .dd-stage.broken::after { inset: 40px; font-size: 48px; color: var(--lcd-3); background: var(--lcd-0); box-shadow: inset 0 0 0 3px var(--lcd-2); }
 .dex-marks { position: absolute; top: 4px; right: 5px; display: flex; gap: 2px; }
 .dex-mark { display: inline-flex; color: var(--ink-3); }
-.dex-mark.shiny { color: var(--r-legendary); filter: drop-shadow(0 0 4px #e7c24f88); }
+.dex-mark.shiny { color: var(--r-legendary); }
 .dex-mark.died { color: var(--cir); }
 .dex-mark.lock { color: #6b6872; }
 
@@ -131,11 +131,11 @@ html[data-tone='light']:where(:not([data-theme='contrast'])) { --r-common: #6d70
 .dex-detail.seen .dd-stage img { filter: grayscale(.7) drop-shadow(0 4px 0 #0005); }
 .dex-detail.locked .dd-stage img { filter: brightness(0) invert(.25); opacity: .6; }
 .dd-shiny { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #000; background: var(--lcd-1); color: var(--lcd-4); cursor: pointer; }
-.dd-shiny.on { background: #3a3010; color: var(--r-legendary); box-shadow: 0 0 12px #e7c24f66; }
+.dd-shiny.on { background: #3a3010; color: var(--r-legendary); }
 .dd-types .type { color: var(--lcd-5); }
 .dd-status { display: flex; align-items: center; gap: 8px; font-family: var(--font-pixel); font-size: 14px; color: var(--lcd-5); }
 .dd-dot { width: 9px; height: 9px; border-radius: 2px; background: var(--lcd-3); }
-.dd-status.caught .dd-dot { background: #b9e08a; box-shadow: 0 0 8px #b9e08a99; }
+.dd-status.caught .dd-dot { background: #b9e08a; }
 .dd-status.seen .dd-dot { background: var(--lcd-4); }
 .dd-status.locked .dd-dot { background: #4a5a46; }
 .dd-note { font-size: 12.5px; color: var(--lcd-4); line-height: 1.5; }

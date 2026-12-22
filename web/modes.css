@@ -81,7 +81,7 @@ button.mm-run-chip:hover { border-color: var(--edge-hi); }
 
 /* ---- the shared spin ---- */
 .mm-live { color: var(--ink-2); gap: 6px; }
-.mm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tri); box-shadow: 0 0 6px var(--tri); }
+.mm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tri); }
 .mm-spin-sub { margin: 0; }
 .mm-wheel-wrap { position: relative; display: grid; place-items: center; padding: 18px 0 6px; }
 .mm-pointer { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 2; filter: drop-shadow(0 2px 0 #0008); }

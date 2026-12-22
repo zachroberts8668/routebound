@@ -637,7 +637,7 @@ details.group details.group { margin: 0 14px 8px; }
 .pp-g { flex: none; font-size: 13px; line-height: 1; font-weight: 600; }
 .pp-g.m { color: #8eaee3; }
 .pp-g.f { color: #dc98b2; }
-.pp-shiny { flex: none; margin-left: auto; color: #e1c05a; font-size: 12px; line-height: 1; text-shadow: 0 0 6px #e1c05a55; }
+.pp-shiny { flex: none; margin-left: auto; color: #e1c05a; font-size: 12px; line-height: 1; }
 .pp-meta { grid-area: meta; display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: 12px; color: var(--ink-2); }
 .pp-lv { flex: none; font-family: var(--font-pixel); font-size: 12.5px; line-height: 1.2; color: var(--ink-2); }
 .pp-species { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); }
@@ -939,8 +939,8 @@ ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .ps-grip.right { right: 0; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 55%, var(--ink-3) 55% 62%, transparent 62% 72%, var(--ink-3) 72% 79%, transparent 79%); }
 .ps-grip.left { left: 0; cursor: nesw-resize; background: linear-gradient(225deg, transparent 0 55%, var(--ink-3) 55% 62%, transparent 62% 72%, var(--ink-3) 72% 79%, transparent 79%); }
 .ps:hover .ps-grip, .ps.is-dragging .ps-grip { opacity: 1; }
-.ps-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tri); box-shadow: 0 0 5px 1px color-mix(in srgb, var(--tri) 47%, transparent); }
-.ps-dot.stale { background: var(--warn); box-shadow: 0 0 5px 1px color-mix(in srgb, var(--warn) 33%, transparent); }
+.ps-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tri); }
+.ps-dot.stale { background: var(--warn); }
 .ps-dot.off { background: var(--ink-3); box-shadow: none; }
 /* in the dock: "Misty – in a window" (docks it again) */
 .ps-tab {
@@ -1146,7 +1146,7 @@ tr.pad-lit .kbd { border-color: var(--tri); color: var(--ink); }
 .onb-name { font-size: 22px; padding: 14px 16px; }
 .onb-pair { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; padding: 6px 10px; }
 .onb-pair svg { width: 100%; height: 30px; }
-.onb-pair path { fill: none; stroke: var(--tri); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tri) 60%, transparent)); }
+.onb-pair path { fill: none; stroke: var(--tri); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .onb-mon { display: grid; justify-items: center; gap: 2px; padding: 8px 14px; border-radius: var(--r-l); background: var(--shell-3); font-family: var(--font-pixel); font-size: 13px; }
 .onb-mon.p1 { box-shadow: inset 0 -3px 0 var(--p1); color: var(--p1); }
 .onb-mon.p2 { box-shadow: inset 0 -3px 0 var(--p2); color: var(--p2); }
@@ -1406,7 +1406,7 @@ dialog.nag[open] { animation: nag-in .16s steps(3, end); }
 html.pad-nav * { scroll-margin: 64px 28px; }
 html.pad-nav :focus:not(iframe, dialog, [tabindex="-1"], label.check > input, .cart) {
   outline: 3px solid var(--focus); outline-offset: 3px;
-  box-shadow: 0 0 0 7px color-mix(in srgb, var(--focus) 22%, transparent), 0 0 18px color-mix(in srgb, var(--focus) 35%, transparent);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--focus) 22%, transparent);
   transition: outline-offset .12s ease, box-shadow .12s ease;
 }
 html.pad-nav .nav a:focus { outline-offset: -4px; }
@@ -1414,11 +1414,11 @@ html.pad-nav input:focus, html.pad-nav select:focus, html.pad-nav textarea:focus
 /* a checkbox: the whole row with its text */
 html.pad-nav label.check > input:focus { outline: none; }
 html.pad-nav label.check:has(> input:focus) { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 8px; background: color-mix(in srgb, var(--focus) 8%, transparent); }
-/* a game cartridge lifts like on hover and glows along its cut-corner shape (the body is clipped, so no outline
+/* a game cartridge lifts like on hover (its body is clipped, so no outline
    there); the ring goes around cartridge and title */
 html.pad-nav .cart:focus { outline: 3px solid var(--focus); outline-offset: 8px; border-radius: 10px; }
 html.pad-nav .cart:focus .cart-body { transform: translateY(-4px) rotate(-0.6deg); }
-html.pad-nav .cart:focus .cart-slot { filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 12px color-mix(in srgb, var(--focus) 70%, transparent)) drop-shadow(0 8px 12px #0008); }
+html.pad-nav .cart:focus .cart-slot { filter: drop-shadow(0 8px 12px #0008); }
 html.pad-nav .cart:focus .cart-title { color: var(--focus); }
 @media (prefers-reduced-motion: reduce) { html.pad-nav :focus { transition: none; } }
 

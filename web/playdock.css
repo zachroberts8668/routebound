@@ -73,7 +73,7 @@ html.platform-linux .frame.rail-folded.app-native .rail-open ~ .main .session.fu
 
 /* "Show" from the attention card: the place lights up for a moment */
 .dock-flash { animation: dock-flash 1.6s ease-out; }
-@keyframes dock-flash { 0%, 30% { box-shadow: 0 0 0 2px var(--tri), 0 0 18px color-mix(in srgb, var(--tri) 40%, transparent); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@keyframes dock-flash { 0%, 30% { box-shadow: 0 0 0 2px var(--tri); } 100% { box-shadow: 0 0 0 2px transparent; } }
 
 /* folded: a slim strip – one button per section (with its dot), the partners' initials */
 .dock.folded { box-sizing: border-box; align-items: center; gap: 4px; padding: 6px; border-radius: 14px; background: var(--sk-well, #141318); box-shadow: var(--lt-inset, inset 0 1px 2px #0008); }
@@ -227,7 +227,7 @@ html.platform-win32 .app-native .rail-hint { left: 6px; }
 .gt-col.dead .gt-bead { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cir) 9%, var(--shell-2)); }
 .gt-col.failed { opacity: .8; }
 .gt-col.failed::before { border-left-style: dotted; border-color: var(--ink-3); }
-.gt-col.marked { border-color: color-mix(in srgb, var(--tri) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tri) 45%, transparent), 0 0 16px color-mix(in srgb, var(--tri) 18%, transparent); }
+.gt-col.marked { border-color: color-mix(in srgb, var(--tri) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tri) 45%, transparent); }
 .gt-col.marked.dead { border-color: color-mix(in srgb, var(--cir) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cir) 45%, transparent); }
 .gt-names .gwho { width: 16px; height: 16px; font-size: 10px; }
 

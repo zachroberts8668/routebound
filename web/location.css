@@ -2,17 +2,16 @@
    spirit of the games' location pop-ups: a dark inset plate with a riveted frame, the name big in the pixel font. */
 .loc-sign { display: grid; gap: 8px; flex: none; }
 .loc-plate {
-  position: relative; display: grid; gap: 4px; padding: 10px 14px 12px 16px; overflow: hidden;
-  border-radius: var(--r-l); border: 1px solid var(--sk-line);
+  position: relative; display: grid; gap: 4px; padding: 10px 14px 12px; overflow: hidden;
+  border-radius: var(--r-l); border: 1px solid color-mix(in srgb, var(--state, var(--sk-line)) 60%, var(--sk-line));
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), transparent 55%),
     repeating-linear-gradient(90deg, transparent 0 3px, color-mix(in srgb, var(--ink) 2.5%, transparent) 3px 4px),
-    var(--shell-3);
-  box-shadow: inset 0 -2px 0 #0005, 0 2px 0 #0007, 0 6px 14px -8px #000c;
+    color-mix(in srgb, var(--state, var(--shell-3)) 9%, var(--shell-3));
+  box-shadow: var(--lift);
   animation: loc-in .42s cubic-bezier(.2, .8, .25, 1) both;
 }
-/* accent rail on the left + the corner rivets */
-.loc-plate::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--rail, var(--tri)); box-shadow: 1px 0 0 #0006, inset -1px 0 0 #ffffff26; }
+/* the corner rivets */
 .loc-plate::after {
   content: ''; position: absolute; inset: 7px 7px 7px auto; width: 4px; opacity: .55;
   background: radial-gradient(circle, var(--ink-3) 0 1.3px, #0009 1.5px 2px, transparent 2.1px) top / 4px 4px no-repeat,
@@ -22,12 +21,14 @@
 .loc-post { color: var(--tri); flex: none; }
 .loc-name {
   font-family: var(--font-pixel); font-weight: 500; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.08; color: var(--ink);
-  letter-spacing: .01em; text-shadow: 0 2px 0 #0009; overflow-wrap: anywhere; min-width: 0;
+  letter-spacing: .01em; overflow-wrap: anywhere; min-width: 0;
 }
-/* the rail takes the colour of your own state here: open (green), caught (your colour), used up (grey), dead (red) */
-.loc-plate[data-state='caught'] { --rail: var(--crs); }
-.loc-plate[data-state='used'] { --rail: var(--ink-3); }
-.loc-plate[data-state='dead'] { --rail: var(--cir); }
+/* the frame and a light tint take the colour of your own state here: open (green), caught (your colour), used up
+   (grey), dead (red); outside a run the frame is neutral */
+.loc-plate[data-state='open'] { --state: var(--tri); }
+.loc-plate[data-state='caught'] { --state: var(--crs); }
+.loc-plate[data-state='used'] { --state: var(--ink-3); }
+.loc-plate[data-state='dead'] { --state: var(--cir); }
 .loc-plate[data-state='caught'] .loc-post { color: var(--crs); }
 .loc-plate[data-state='used'] .loc-post { color: var(--ink-3); }
 .loc-plate[data-state='dead'] .loc-post { color: var(--cir); }
@@ -46,7 +47,8 @@
 
 .loc-status { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .loc-status.group { display: grid; gap: 4px; }
-.loc-status.group li { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 8px; border-left: 3px solid var(--acc, var(--edge)); }
+.loc-status.group li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.loc-status.group li::before { content: ''; flex: none; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--acc, var(--edge)); }
 .loc-who { font-family: var(--font-pixel); font-weight: 400; font-size: 13px; color: var(--acc, var(--ink)); min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
 .loc-chip {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 9px 3px 8px; border-radius: 99px;

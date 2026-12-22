@@ -58,8 +58,8 @@
 
 /* Battle helper */
 .battle { position: relative; overflow: hidden; display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-l); background: var(--shell-2); border: 1px solid var(--edge); }
-.battle.shiny { border-color: #e1c25a88; box-shadow: 0 0 0 1px #e1c25a33, 0 0 22px #e1c25a22; }
-.battle.legend { border-color: #9f8ae088; box-shadow: 0 0 0 1px #9f8ae033, 0 0 22px #9f8ae022; }
+.battle.shiny { border-color: #e1c25a88; box-shadow: 0 0 0 1px #e1c25a33; }
+.battle.legend { border-color: #9f8ae088; box-shadow: 0 0 0 1px #9f8ae033; }
 .bt-foe { display: flex; align-items: center; gap: 8px; }
 .bt-foe-body { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .bt-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; font-size: 13px; }
@@ -146,13 +146,13 @@
 .enc-fx.legend { --glow: #b9a4ff; --glow2: #e6ddff; }
 /* white flash, then a pulsing coloured frame */
 .enc-fx::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, #fff 0%, var(--glow2) 30%, transparent 70%); animation: enc-flash .9s ease-out both; }
-.enc-fx::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--glow), inset 0 0 60px var(--glow); animation: enc-pulse 1.1s ease-in-out 4 both; }
+.enc-fx::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--glow); animation: enc-pulse 1.1s ease-in-out 4 both; }
 .enc-fx i { position: absolute; left: var(--x); top: var(--y); width: 26px; height: 26px; margin: -13px; opacity: 0;
   background: radial-gradient(circle, #fff 0 14%, transparent 16%), conic-gradient(from 45deg, transparent 0 21%, var(--glow2) 23% 27%, transparent 29% 46%, var(--glow2) 48% 52%, transparent 54% 71%, var(--glow2) 73% 77%, transparent 79%);
-  filter: drop-shadow(0 0 8px var(--glow)); animation: enc-star 1.3s ease-out calc(var(--i) * 70ms) 3 both; }
+  animation: enc-star 1.3s ease-out calc(var(--i) * 70ms) 3 both; }
 .enc-fx-label { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 14px; border-radius: 99px;
-  font-family: var(--font-pixel); font-size: 15px; color: var(--shell-2); white-space: nowrap;
-  background: linear-gradient(180deg, var(--glow2), var(--glow)); box-shadow: 0 0 0 2px #fff8, 0 0 30px var(--glow), 0 8px 26px #0009;
+  font-family: var(--font-pixel); font-size: 15px; color: #1a1c22; white-space: nowrap;
+  background: linear-gradient(180deg, var(--glow2), var(--glow)); box-shadow: 0 0 0 2px #fff8, 0 8px 26px #0009;
   animation: enc-pop .55s cubic-bezier(.2, 1.6, .4, 1) .25s both; }
 @keyframes enc-star { 0% { opacity: 0; transform: scale(.2) rotate(0); } 30% { opacity: 1; transform: scale(1.5) rotate(45deg); } 100% { opacity: 0; transform: scale(.5) rotate(110deg); } }
 @keyframes enc-pop { from { opacity: 0; transform: translateX(-50%) scale(.5); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
@@ -323,8 +323,8 @@
 .rp-top { display: flex; align-items: center; gap: 8px; }
 .rp-top b { font-family: var(--font-pixel); font-weight: 500; font-size: 16px; }
 .rule-preset .radio { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink-3); flex: none; }
-.rule-preset.on .radio { border: 4px solid var(--focus); box-shadow: 0 0 8px color-mix(in srgb, var(--focus) 50%, transparent); }
-.rule-preset.hardcore.on .radio { border-color: var(--cir); box-shadow: 0 0 8px color-mix(in srgb, var(--cir) 50%, transparent); }
+.rule-preset.on .radio { border: 4px solid var(--focus); }
+.rule-preset.hardcore.on .radio { border-color: var(--cir); }
 .rp-desc { font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
 .rule-preset.on .rp-desc { color: var(--ink-2); }
 @media (max-width: 760px) { .rule-presets { grid-template-columns: minmax(0, 1fr); } }
