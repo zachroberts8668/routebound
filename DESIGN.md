@@ -18,6 +18,7 @@ The approved prototype is in `design/run-board/`; its contract is `.impeccable/s
 - **Tone** (`data-tone`, setting `tone`): dark is the default, light is the same book by day.
 - **Scheme** (`data-theme`, setting `theme`): standard, high contrast (always dark), red-green safe, blue-yellow safe. Each has its own four inks.
 - `--p1` … `--p4` are the players' inks. A colour on the board means a player.
+- **Ink means live:** a stamp whose Pokémon is in the team is pressed in full ink; in the box it is an outline, lost it is grey. Nothing else is filled with a player's ink.
 - `--gold` marks a linked group that is in the team, and nothing else on the board.
 - Surfaces use `--shell` … `--shell-4`, `--sk-well`, `--edge`, `--sk-line`. Don't write hex colours for surfaces. Game screens, cartridges and the Pokédex LCD are the exceptions and stay dark.
 
@@ -26,7 +27,15 @@ The approved prototype is in `design/run-board/`; its contract is `.impeccable/s
 - **Dela Gothic One** (`--font-display`): page and section titles, stamp names, the void band. Nothing smaller than 13 px.
 - **Zen Kaku Gothic New** (`--font-body`): everything else, 400 and 700, tabular figures.
 
+## Covers
+
+- Every page starts with a cover: the bar's indigo (`--bar`) runs on behind the page title, edge to edge (`.topbar`, and `.rb-cover` on a run). Text on it uses `--bar-ink` / `--bar-mute` in both tones.
+- A run's cover also has the players' rings printed large and its lives as stamps. The rings go below 1320 px, and only a run has them.
+
 ## Stations
+
+- A stamp shows the Pokémon, its nickname, species and level.
+- A route nobody has visited is a low, empty card, so the stamped stations carry the page.
 
 - Stamped areas come first, newest on top. Below them, "Still open" follows the game's order with the bosses in between.
 - Footer tag: Linked (gold), In box, Waiting on …, Missed, In graveyard. A death lays a band across the stamps.

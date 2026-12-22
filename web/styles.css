@@ -161,6 +161,16 @@ img.pixel, .sprite img { image-rendering: pixelated; }
 .main-inner { padding: 26px 28px 60px; max-width: 1400px; margin: 0 auto; }
 .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; min-height: 40px; }
 .topbar h1 { margin-right: auto; }
+/* a page's own header is its cover: the bar's indigo runs on behind the title, from edge to edge (the shadow bleeds
+   sideways without making the page scroll) */
+.main-inner > * > .topbar:first-child { position: relative; z-index: 2; min-height: 64px; margin-bottom: 28px; padding-bottom: 24px; color: var(--bar-ink); }
+.main-inner > * > .topbar:first-child::before { content: ''; position: absolute; z-index: -1; inset: -60px 0 0; background: var(--bar); box-shadow: 0 0 0 100vmax var(--bar); clip-path: inset(0 -100vmax); }
+.main-inner > * > .topbar:first-child h1 { font-size: clamp(28px, 2.9vw, 40px); }
+.main-inner > * > .topbar:first-child :is(.muted, .faint) { color: var(--bar-mute); }
+.main-inner > * > .topbar:first-child .btn.primary { background: #f3f5fb; color: #1d2648; }
+.main-inner > * > .topbar:first-child .btn.primary:hover { background: #fff; }
+.main-inner > * > .topbar:first-child .btn.ghost { color: var(--bar-mute); }
+.main-inner > * > .topbar:first-child .btn.ghost:hover { color: var(--bar-ink); background: #ffffff14; }
 .titlebar-drag { position: fixed; top: 0; left: 0; right: 0; height: 26px; -webkit-app-region: drag; z-index: 30; }
 /* The onboarding covers the whole window (rail included), so it gets its own full-width strip above it –
    otherwise the window can't be moved until the onboarding is done. */
@@ -1102,11 +1112,13 @@ tr.pad-lit .kbd { border-color: var(--tri); color: var(--ink); }
 .fs-head h2 { margin: 0 0 2px; }
 .fs-bar { height: 8px; border-radius: 99px; background: var(--sk-well, #0007); box-shadow: var(--lt-inset, inset 0 1px 2px #0008); overflow: hidden; }
 .fs-bar i { display: block; height: 100%; border-radius: inherit; background: var(--focus); transition: width .5s cubic-bezier(.2,.8,.2,1); }
-.fs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+/* the step to take has the full width, what is done or skipped is a short row of stamps under it */
+.fs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.fs-step.next { flex: 1 0 100%; order: -1; }
+.fs-step:not(.next) { grid-template-columns: 28px auto; padding: 4px 6px; }
 .fs-step { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: var(--r-m); transition: background .2s, transform .2s; }
 .fs-step.next { background: var(--sk-well, #0005); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus) 45%, transparent); }
-.fs-step.done { opacity: .7; }
-.fs-step.done b { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+.fs-step.done b { font-weight: 400; color: var(--ink-2); }
 .fs-num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-pixel); font-size: 13px; background: var(--shell-4); color: var(--ink-2); box-shadow: var(--press); }
 .fs-step.next .fs-num { background: var(--focus); color: var(--shell-2); box-shadow: none; }
 .fs-step.done .fs-num { background: var(--tri); color: var(--shell-2); }

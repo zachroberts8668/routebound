@@ -72,15 +72,18 @@ export function Board() {
     ['log', t('board.log', 'Log')], ['stats', t('board.stats', 'Stats')], ['rules', t('board.rules', 'Rules')], ['spoiler', t('board.spoiler', 'Spoiler')],
   ];
   return html`<div class=${`rb-page ${tab === 'board' ? 'with-side' : ''}`} data-v=${docVersion}>
-    <div class="rb-main">
+    <header class="rb-cover">
+    <span class="rb-rings" aria-hidden="true">${slotsOf(manifest).map((s) => html`<i key=${s} style=${`--c:var(--${s})`}></i>`)}</span>
     <${BoardHead} inviting=${inviting} setInviting=${setInviting} />
-    <${RunModes} onOpen=${() => setTab('rules')} />
     <div class="tabbar"><div class="tabs" role="tablist" data-pad-tabs>
       ${TABS.map(([k, l]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${l}
         ${k === 'graves' && c.dead > 0 ? html`<span class="count">${c.dead}</span>` : ''}</button>`)}
     </div>
       <button class="btn small ghost" onClick=${() => navigate(isNuzlocke(manifest) ? 'nuzlocke' : 'soullink')}>${t('board.allRuns', 'All runs')}</button>
     </div>
+    </header>
+    <div class="rb-main">
+    <${RunModes} onOpen=${() => setTab('rules')} />
     ${tab === 'board' && html`<${StationsTab} />`}
     ${tab === 'team' && html`<${LiveTab} counts=${c} />`}
     ${tab === 'graves' && html`<${GravesTab} />`}
@@ -237,7 +240,7 @@ function BoardHead({ inviting, setInviting }) {
   const lv = getLives(doc, manifest);
   const shared = lv?.pools.all;
   const game = `${h ? h.name : g ? gameTitle(g) : manifest.game?.title || ''}${manifest.randomizer?.enabled ? ` · ${t('board.randomized', 'randomized')}` : ''}${shinyNote(manifest) ? ` · ${shinyNote(manifest)}` : ''}`;
-  return html`<div class="stack" style="margin-bottom:10px">
+  return html`<div class="stack rb-cover-in">
     <div class="rb-head"><div class="rb-title"><h1>${manifest.name}</h1>
       <div class="rb-meta">
         <span>${solo ? `${t('board.nuzlocke', 'Nuzlocke')} · ` : ''}${game}</span>
@@ -686,6 +689,7 @@ function Stamp({ enc, slot, pos, name, solo, area, pressing, onClick }) {
   const types = runData.types(enc.species, slot, enc.form || 0) || [];
   const full = [enc.nickname, species, enc.level ? `${t('common.lv', 'Lv')} ${enc.level}` : '', enc.shiny ? t('common.shiny', 'shiny') : '', types.map(typeLabel).join(' / ')].filter(Boolean).join(' · ');
   return html`<button type="button" class=${`${cls} ${pressing ? 'pressing' : ''}`} style=${style} disabled=${!onClick} onClick=${onClick} title=${full} aria-label=${`${area}, ${name}: ${full}`}>
+    <${Sprite} id=${enc.species} form=${enc.form || 0} shiny=${enc.shiny} size=${56} gen=${runData.gen} />
     <span class="nm">${enc.nickname || species}</span><span class="sp">${enc.nickname ? species : t('common.lv', 'Lv')}${enc.level ? `${enc.nickname ? ' ·' : ''} ${enc.level}` : ''}</span></button>`;
 }
 
@@ -770,7 +774,7 @@ function StationsTab() {
     }[st.state];
     const at = lastAt(item);
     const voidText = t('rb.void', 'VOID');
-    return html`<article class=${`rb-st ${st.state} ${inTeam && !solo ? 'gold' : ''} ${dead || st.state === 'failed' ? 'lost' : ''}`} key=${item.key} aria-label=${item.name}>
+    return html`<article class=${`rb-st ${st.state} ${inTeam ? 'team' : ''} ${inTeam && !solo ? 'gold' : ''} ${dead || st.state === 'failed' ? 'lost' : ''}`} key=${item.key} aria-label=${item.name}>
       <div class="rb-st-h"><h3>${item.name}</h3><span class="rb-when">${at ? ago(at) : t('rb.notVisited', 'Not visited')}</span></div>
       <p class="rb-note">${note}</p>
       <div class=${`rb-stamps n${n}`}>
@@ -808,7 +812,7 @@ function StationsTab() {
       </article>`)}</div>`}
     ${['all', 'open'].includes(filter) && (ahead.length > 0 || !ql) && html`<div class="rb-sec"><h2>${t('rb.ahead', 'Still open')}</h2>
       <button class="btn small" onClick=${() => setAdding(true)}><${Icon} name="plus" size=${14} />${t('routes.addArea', 'Add area')}</button></div>
-      <div class="rb-grid">${ahead.map((x) => (x.kind === 'boss' ? boss(x) : station(x)))}</div>`}
+      <div class="rb-grid ahead">${ahead.map((x) => (x.kind === 'boss' ? boss(x) : station(x)))}</div>`}
     ${stamped.length + extras.length + ahead.length === 0 && html`<div class="rb-empty">${t('rb.none', 'No routes match. Clear the search or pick another filter.')}</div>`}
     ${editing && html`<${EncounterModal} ...${editing} onClose=${() => setEditing(null)} />`}
     ${dying && html`<${DeathModal} area=${dying} onClose=${() => setDying(null)} />`}
