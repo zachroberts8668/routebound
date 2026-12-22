@@ -241,7 +241,7 @@ export function UpdateSection() {
   let line = null;
   if (!s.configured) line = t('upd.notConfigured', 'Updates are off in this build.');
   else if (s.phase === 'checking' || busy) line = t('upd.checking', 'Checking …');
-  else if (s.update && s.phase !== 'uptodate') line = t('upd.availableSide', 'Version {version} is available – see the sidebar.', { version: s.update.version });
+  else if (s.update && s.phase !== 'uptodate') line = t('upd.availableSide', 'Version {version} is available – see the top bar.', { version: s.update.version });
   else if (s.checkError?.code === 'BAD_SIGNATURE') line = t('upd.badSignature', 'The update could not be verified: its signature is missing or wrong, so it was not downloaded. Your installed version is unchanged.');
   else if (s.checkError) line = s.checkError.code === 'NOT_FOUND' ? t('upd.noRelease', 'No update has been published yet.') : t('upd.checkFailed', 'Could not check for updates: {error}', { error: updateErrorText(s.checkError) });
   else if (s.phase === 'uptodate') line = t('upd.upToDate', 'You have the latest version.');

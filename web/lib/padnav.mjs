@@ -368,9 +368,8 @@ function move(dir) {
     return fire(from, 'input', 'change');
   }
   let list = candidates(scope).filter((el) => el !== from && !el.contains(from));
-  // up / down stay on their side of the sidebar edge (the sidebar's last item is no way down from a page);
-  // left / right cross it
-  if (dir === 'up' || dir === 'down') {
+  // left / right stay on their side of the top bar's edge; up / down cross it
+  if (dir === 'left' || dir === 'right') {
     const inRail = (el) => !!el.closest('.rail');
     const same = list.filter((el) => inRail(el) === inRail(from));
     if (same.length) list = same;

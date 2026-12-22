@@ -1,0 +1,113 @@
+/* The run board as a stamp-rally book (views/board.mjs): every route is a station, every player stamps it in their own ink,
+   a SoulLink is two stamps overlapping. Gold marks a linked group that is in the team – nothing else. */
+.main-inner:has(> .rb-page) { max-width: none; padding: 0; min-height: 100%; display: grid; }
+.frame.rail-folded:has(.rail-open) .main-inner:has(> .rb-page) { padding-top: 48px; }
+.rb-page { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.rb-page.with-side { grid-template-columns: minmax(0, 1fr) 332px; }
+.rb-main { min-width: 0; padding: 24px 28px 56px; }
+.rb-page:not(.with-side) > .rb-main { width: 100%; max-width: 1400px; margin: 0 auto; }
+
+.rb-head { display: flex; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.rb-title { flex: 1 1 420px; min-width: 0; }
+.rb-title h1 { font-size: 30px; line-height: 1.12; overflow-wrap: anywhere; }
+.rb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 8px; color: var(--ink-2); font-size: 14px; }
+.rb-meta b { color: var(--ink); font-weight: 700; }
+.rb-lives { display: inline-flex; align-items: center; gap: 4px; }
+.rb-lives i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--led); }
+.rb-lives i:first-of-type { margin-left: 4px; }
+.rb-lives i.on { background: var(--led); box-shadow: inset 0 0 0 2px var(--shell); }
+.rb-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.rb-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 16px; }
+.rb-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-right: auto; font-size: 13px; color: var(--ink-2); }
+.rb-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.rb-legend .rb-who { color: var(--c); font-weight: 700; }
+.rb-legend .rb-who i { width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
+.rb-legend .rb-who.on i { background: currentColor; box-shadow: inset 0 0 0 2px var(--shell); }
+.rb-legend .rb-gold { color: var(--gold-ink); }
+.rb-bar input[type='search'] { width: 190px; padding: 6px 11px; font-size: 13px; }
+.rb-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-filters button { padding: 5px 12px; border: 1px solid var(--edge-hi); border-radius: 999px; background: var(--shell-2); color: var(--ink-2); font-weight: 700; font-size: 13px; cursor: pointer; transition: border-color .15s, color .15s; }
+.rb-filters button span { margin-left: 5px; font-weight: 400; color: var(--ink-3); }
+.rb-filters button:hover { color: var(--ink); border-color: var(--ink-3); }
+.rb-filters button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--shell); }
+.rb-filters button[aria-pressed='true'] span { color: inherit; }
+
+.rb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; }
+.rb-sec { display: flex; align-items: center; gap: 12px; margin: 30px 0 12px; }
+.rb-sec h2 { margin-right: auto; }
+.rb-st { position: relative; display: flex; flex-direction: column; min-height: 226px; padding: 14px 16px 12px; border: 1.5px solid var(--edge); border-radius: var(--r-xl); background: var(--shell-2); box-shadow: var(--lift); transition: border-color .25s, box-shadow .25s;
+  content-visibility: auto; contain-intrinsic-size: auto 232px; }
+.rb-st.gold { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold-tint), var(--lift); }
+.rb-st-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rb-st-h h3 { font-size: 15px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.rb-when { flex: none; font-size: 12px; color: var(--ink-3); }
+.rb-note { min-height: 19px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.rb-stamps { position: relative; isolation: isolate; flex: 1; width: 200px; min-height: 126px; margin: 4px auto 6px; }
+.rb-stamp { --turn: -7deg; position: absolute; width: 106px; height: 106px; padding: 0; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; line-height: 1.15; cursor: pointer;
+  color: var(--c); border: 2.5px solid currentColor; background: var(--stamp-fill); mix-blend-mode: var(--stamp-blend); transform: rotate(var(--turn)); transition: border-color .15s, color .15s; }
+.rb-stamp::before { content: ''; position: absolute; inset: 4.5px; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
+.rb-stamp .nm { max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 15px/1.2 var(--font-display); }
+.rb-stamp .sp { max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 700; }
+.rb-stamp:hover { border-width: 3.5px; }
+.rb-stamp:focus-visible, .rb-page .rb-stamp.blank:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 50%; z-index: 2; }
+.rb-stamp.blank { transform: none; padding: 0 12px; background: none; mix-blend-mode: normal; color: var(--ink-3); border: 1.5px dashed var(--edge-hi); font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+.rb-stamp.blank::before { display: none; }
+.rb-stamp.blank:hover { color: var(--c); border-color: var(--c); }
+.rb-stamp.missed { border-style: solid; border-color: var(--edge-hi); }
+.rb-stamp.missed .x { font-weight: 700; color: var(--ink-2); }
+/* where each player's stamp goes: two overlap; three and four are a little smaller, in a cluster */
+.rb-stamp.s1 { left: 0; top: 6px; } .rb-stamp.s2 { --turn: 6deg; right: 0; top: 17px; }
+.n1 .rb-stamp { left: 47px; top: 8px; }
+.n3.rb-stamps, .n4.rb-stamps { min-height: 160px; }
+.n3 .rb-stamp, .n4 .rb-stamp { width: 90px; height: 90px; }
+.n3 .rb-stamp .nm, .n4 .rb-stamp .nm { max-width: 68px; font-size: 13px; } .n3 .rb-stamp .sp, .n4 .rb-stamp .sp { max-width: 68px; font-size: 11px; }
+.n3 .s1, .n4 .s1 { left: 13px; top: 0; } .n3 .s2, .n4 .s2 { right: 13px; top: 4px; }
+.n3 .s3 { --turn: 3deg; left: 55px; top: 71px; } .n4 .s3 { --turn: 5deg; left: 9px; top: 73px; } .n4 .s4 { --turn: -5deg; right: 9px; top: 77px; }
+.rb-st.lost .rb-stamp:not(.blank) { color: var(--ink-3); }
+.rb-void { position: absolute; z-index: 1; left: -16px; right: -16px; top: 48px; transform: rotate(-11deg); padding: 9px 0 8px; pointer-events: none; text-align: center; color: var(--ink); background: var(--void-bg); border: 2.5px solid currentColor;
+  font: 400 21px/1 var(--font-display); letter-spacing: .3em; text-indent: .3em; }
+.rb-void::before { content: ''; position: absolute; inset: 3px; border: 1px solid currentColor; }
+.n3 .rb-void, .n4 .rb-void { top: 66px; }
+.rb-void.long { font-size: 18px; letter-spacing: .1em; text-indent: .1em; }
+.rb-st-f { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.rb-tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border: 1px solid var(--edge-hi); border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.rb-tag.wait { border-style: dashed; white-space: normal; }
+.rb-tag.gold { border-color: transparent; background: var(--gold-tint); color: var(--gold-ink); }
+.rb-tag.new { border-color: currentColor; color: var(--c); }
+.rb-act { flex: none; margin-left: auto; padding: 3px 8px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink-3); font-size: 12.5px; cursor: pointer; }
+.rb-act:hover { color: var(--ink); background: var(--shell-3); }
+
+/* the signature: a partner's new stamp presses in; a death is overprinted */
+@keyframes rb-press { 0% { opacity: 0; transform: rotate(calc(var(--turn) + 8deg)) scale(1.5); filter: blur(4px); } 55% { opacity: 1; transform: rotate(var(--turn)) scale(.94); filter: blur(0); } 100% { transform: rotate(var(--turn)); } }
+@keyframes rb-overprint { 0% { opacity: 0; transform: rotate(-20deg) scale(1.3); } 100% { opacity: 1; transform: rotate(-11deg); } }
+.rb-stamp.pressing { animation: rb-press .7s cubic-bezier(.16, 1, .3, 1) both; }
+.rb-void.pressing { animation: rb-overprint .55s cubic-bezier(.16, 1, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .rb-stamp.pressing, .rb-void.pressing { animation: none; } }
+
+.rb-boss { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 16px; border: 1.5px solid var(--edge); border-radius: 12px; font-size: 13.5px; color: var(--ink-2); }
+.rb-boss b { color: var(--ink); }
+.rb-boss.next { border-color: var(--ink-3); background: var(--shell-2); }
+.rb-boss.beaten b { font-weight: 400; color: var(--ink-3); }
+.rb-boss button { margin-left: auto; }
+.rb-empty { grid-column: 1 / -1; padding: 36px; border: 1.5px dashed var(--edge-hi); border-radius: var(--r-xl); text-align: center; color: var(--ink-2); }
+
+.rb-side { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding: 24px 22px 32px; border-left: 1px solid var(--edge); background: var(--shell-2); }
+.rb-side h2 { font-size: 16px; }
+.rb-side .rb-sec { margin: 0 0 6px; }
+.rb-side .inbox { margin: 0; padding: 12px 14px; } .rb-side .inbox-item { grid-template-columns: 40px minmax(0, 1fr); } .rb-side .inbox-item > .btn { grid-column: 2; justify-self: start; }
+.rb-side .inbox-item .row { flex-wrap: wrap; } .rb-side .inbox select { max-width: 100%; }
+.rb-side .run-steps { padding: 14px; } .rb-side .run-steps ol { grid-template-columns: minmax(0, 1fr); } .rb-side .run-steps .row p { flex-basis: 100%; }
+.rb-ack { padding: 13px 15px; border: 1.5px solid var(--c); border-radius: 12px; font-size: 13.5px; }
+.rb-ack b { color: var(--c); }
+.rb-ack .btn { margin-top: 10px; }
+.rb-feed { margin: 0; padding: 0; list-style: none; }
+.rb-feed li { display: grid; grid-template-columns: 11px minmax(0, 1fr); gap: 11px; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--edge); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.rb-feed li:last-child { border: 0; }
+.rb-feed i { width: 11px; height: 11px; margin-top: 4px; border: 2px solid var(--c); border-radius: 50%; }
+.rb-feed small { display: block; color: var(--ink-3); font-size: 12px; }
+.rb-side .rule-summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.rb-side .rule-summary > div { border: 0; padding: 4px 0; } .rb-side .rule-summary dd { font-weight: 700; }
+
+@media (max-width: 1100px) { .rb-page.with-side { grid-template-columns: minmax(0, 1fr); } .rb-side { border-left: 0; border-top: 1px solid var(--edge); } }
+@media (max-width: 640px) { .rb-main { padding: 18px 16px 40px; } .rb-title h1 { font-size: 24px; } .rb-bar input[type='search'] { width: 100%; } }

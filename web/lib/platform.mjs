@@ -24,6 +24,8 @@ export const IS_LINUX = PLATFORM === 'linux';
 // <html class="platform-win32"> – styles.css keeps the corner under the Windows title bar buttons free
 // (platform-linux: a normal window frame, no room needed)
 if (typeof document !== 'undefined') document.documentElement.classList.add(`platform-${PLATFORM}`);
+// <html class="os-frame">: the window has the system's own title bar (Tauri, Linux), nothing is drawn over the page (bar.css)
+if (typeof document !== 'undefined' && (globalThis.__TAURI_INTERNALS__ || PLATFORM === 'linux')) document.documentElement.classList.add('os-frame');
 
 /**
  * A keyboard shortcut for display: 'Mod+B' → '⌘B' on a Mac, 'Ctrl+B' elsewhere (German keyboards: 'Strg+B').

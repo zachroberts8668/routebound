@@ -23,6 +23,11 @@ Routebound is the owner's fork of souldew (github.com/souldewapp/souldew, GPL-3.
 - What's in it: souldew's hosted services are cut (`server/lib/hosted.mjs`, all empty), along with the Routebound identity, the codemod (`scripts/rebrand.mjs`, `npm run brand:check`), version 0.1.0, the credit line and the placeholder icon.
 - Re-run `node scripts/rebrand.mjs` after cherry-picking upstream souldew fixes.
 
+**Stamp Rally design: built in the real app on branch `stamp-rally` (on top of `phase1c`, not pushed; 2026-12-21).** Rules: `DESIGN.md`.
+- A top bar replaces the sidebar (`web/bar.css`), the run board is stations with stamps (`web/stations.css`, `web/views/board.mjs`), and there is a dark/light setting (`tone`) next to the colour schemes.
+- `html.os-frame` (`web/lib/platform.mjs`) = the window has the system's title bar (Tauri, Linux); only Electron on Windows/macOS leaves room for window buttons.
+- Checked in Edge only. Owner checks: the bar in the Tauri and Electron windows (dragging, window buttons), a real game with the bar folded, a real partner's catch.
+
 **Phase 1c – background and shutdown: DONE and reviewed on branch `phase1c` (not pushed; whole-branch review and its fix wave done 2026-12-10).** Plan: `docs/superpowers/plans/2026-12-08-routebound-phase1c-background-and-shutdown.md`. Owner decision (2026-12-10): Windows first, Mac builds and checks later.
 - Shell calls to the sidecar time out after 10 s (only `remove-old` and `pick` keep 120 s).
 - The sidecar runs in its own job object (Windows) / process group (Unix); force-kill ends the whole tree within 5 s. The `tauri:dev` smoke run is still an owner check.
@@ -74,7 +79,6 @@ Phase 1 used subagent-driven development; its ledger was deleted after the final
 **Later phases:**
 - 0b: Cloudflare TURN relay worker. Needs the owner's Cloudflare login.
 - 2+: port the Node server to Rust route by route.
-- Move the Stamp Rally design into the app.
 - Feature review.
 - The Routebound Rust backend for accounts and social features.
 - Discord Rich Presence stays off until the owner gives a Discord app ID.

@@ -36,6 +36,7 @@ function lookNow() {
   const skin = r.dataset.skin || null;
   return {
     theme: r.dataset.theme || null,
+    tone: r.dataset.tone || null,
     skin,
     skinCss: skin ? document.querySelector(`style[data-cos-skin="${CSS.escape(skin)}"]`)?.textContent || null : null,
     streamer: r.classList.contains('streamer'),

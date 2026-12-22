@@ -18,7 +18,7 @@
 .ty-total b { font-family: var(--font-pixel); font-size: 40px; font-weight: 500; line-height: 1; color: var(--ink); }
 .ty-total span { color: var(--ink-2); font-size: 15px; }
 .ty-live { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 8px; border-radius: 999px; color: var(--ink-2);
-  background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12); }
+  background: var(--shell-2); border: 1px solid var(--sk-line); }
 .ty-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .ty-dot.on { background: var(--tri); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tri) 22%, transparent); }
 .ty-live-off { color: var(--ink-2); }
@@ -26,7 +26,7 @@
 /* the moment for someone new: next to the live state, after everything else in the row (nothing moves for it) */
 .ty-moment-slot { display: flex; min-width: 0; pointer-events: none; }
 .ty-moment { display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px 8px 9px; border-radius: 999px; font-size: 14px; font-weight: 600;
-  color: var(--ink); background: var(--shell-3); border: 1px solid color-mix(in srgb, var(--ty-c, var(--ty-gold)) 55%, var(--sk-line, #0f0e12));
+  color: var(--ink); background: var(--shell-3); border: 1px solid color-mix(in srgb, var(--ty-c, var(--ty-gold)) 55%, var(--sk-line));
   box-shadow: 0 10px 26px -14px #000c; animation: ty-moment 5.2s ease both; }
 .ty-moment-legend, .ty-moment-plus { --ty-c: var(--ty-gold); }
 .ty-moment-supporter { --ty-c: var(--ty-dew); }
@@ -61,7 +61,7 @@
 
 /* Legend and Routebound+: a card on the person's own banner */
 .ty-legend, .ty-plus { position: relative; overflow: hidden; border-radius: var(--r-l); background: var(--shell-2);
-  border: 1px solid color-mix(in srgb, var(--ty-c) 38%, var(--sk-line, #0f0e12)); box-shadow: inset 0 1px 0 #ffffff08, 0 10px 26px -16px #000b; }
+  border: 1px solid color-mix(in srgb, var(--ty-c) 38%, var(--sk-line)); box-shadow: 0 10px 26px -16px #000b; }
 .ty-legend { border-radius: var(--r-xl); }
 .ty-banner { position: relative; height: 64px; overflow: hidden; background: var(--shell-3); }
 .ty-legend .ty-banner { height: 104px; }
@@ -80,12 +80,12 @@
 
 /* Supporter: a row with the framed picture */
 .ty-supporter { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); background: var(--shell-2);
-  border: 1px solid var(--sk-line, #0f0e12); }
+  border: 1px solid var(--sk-line); }
 .ty-supporter > .av-wrap { flex: none; }
 
 /* Coffee: a name tag */
 .ty-coffee { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 12px 5px 10px; border-radius: 999px; font-size: 13.5px;
-  background: var(--shell-2); border: 1px solid color-mix(in srgb, var(--ty-copper) 32%, var(--sk-line, #0f0e12)); }
+  background: var(--shell-2); border: 1px solid color-mix(in srgb, var(--ty-copper) 32%, var(--sk-line)); }
 .ty-coffee svg { display: block; flex: none; color: var(--ty-copper); }
 .ty-coffee .ty-name { font-weight: 500; }
 
@@ -103,7 +103,7 @@
 
 /* ---- the quiet way to help ---- */
 .ty-cta { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px 32px; align-items: center; padding: 20px 22px; border-radius: var(--r-xl);
-  background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12); }
+  background: var(--shell-2); border: 1px solid var(--sk-line); }
 .ty-cta-words { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ty-cta-words h2 { font-size: 18px; }
 .ty-cta-words p { margin: 0; max-width: 64ch; line-height: 1.5; }
@@ -119,7 +119,7 @@
 .ty-ask { display: flex; flex-direction: column; gap: 14px; max-width: 420px; }
 .ty-ask > p { margin: 0; }
 .ty-ask > p:first-child { font-size: 16px; }
-.ty-ask-preview { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-l); background: var(--shell); border: 1px solid var(--sk-line, #0f0e12);
+.ty-ask-preview { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-l); background: var(--shell); border: 1px solid var(--sk-line);
   --ty-gold: #d9ad4f; --ty-dew: var(--crs); --ty-copper: #c98a55; }
 .ty-ask-preview.ty-tier-legend, .ty-ask-preview.ty-tier-plus { --ty-c: var(--ty-gold); }
 .ty-ask-preview.ty-tier-supporter { --ty-c: var(--ty-dew); }

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { NAV_GROUPS, FOOT_SECTIONS, RAIL_ROUTES, railGroups } from '../web/lib/railnav.mjs';
 
 const app = readFileSync(new URL('../web/app.mjs', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../web/styles.css', import.meta.url), 'utf8');
+const css = ['styles.css', 'bar.css'].map((f) => readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8')).join('\n'); // the bar has its own file
 
 test('order: Library, SoulLink, Nuzlocke – a line – Friends, Community, Trophies – a line – Connection, Stream', () => {
   assert.deepEqual(NAV_GROUPS, [['library', 'soullink', 'nuzlocke'], ['friends', 'community', 'trophies'], ['link', 'stream']]);

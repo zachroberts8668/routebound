@@ -96,7 +96,7 @@ export function useFirstSteps(mode) {
     nuzlocke ? { id: 'run', title: t('fs.runSolo', 'Start a Nuzlocke'), text: t('fs.runSoloText', 'Pick your game, the rules (Classic, Hardcore or your own) and build – you play it on your own.'),
       action: t('runs.newSolo', 'New Nuzlocke'), go: () => navigate('nuzlocke', { new: '' }) }
     : { id: 'run', title: t('fs.runAny', 'Start a SoulLink (2–4) or a solo Nuzlocke – or join one'),
-      text: t('fs.runTextNav', 'SoulLink (in the sidebar): one of you hosts (game, randomizer, rules), the others join with the 6-digit code. A Nuzlocke you start under “Nuzlocke” and play on your own.'),
+      text: t('fs.runTextNav', 'SoulLink (in the top bar): one of you hosts (game, randomizer, rules), the others join with the 6-digit code. A Nuzlocke you start under “Nuzlocke” and play on your own.'),
       action: t('fs.runGoLink', 'SoulLink'), go: () => navigate('soullink'),
       alt: { action: t('fs.runGoSolo', 'Nuzlocke'), go: () => navigate('nuzlocke') } },
     { id: 'partner', title: t('fs.partner', 'Connect with your co-players'), text: t('fs.playersText', 'The host creates a code on the board (“Invite player”) and tells it to the others – their apps fetch the run once the host allows it.'),
@@ -135,7 +135,7 @@ export function FirstSteps({ mode } = {}) {
       <div><h2>${t('fs.title', 'First steps')}</h2><p class="small muted">${soloOnly ? t('fs.leadSolo', 'From zero to your first catch – {done} of {all} done.', { done: count, all: steps.length })
         : t('fs.lead', 'From zero to your first linked catch – {done} of {all} done.', { done: count, all: steps.length })}</p></div>
       <div class="fs-bar" role="progressbar" aria-valuemin="0" aria-valuemax=${steps.length} aria-valuenow=${count}><i style=${`width:${(count / steps.length) * 100}%`}></i></div>
-      <button class="btn small ghost fs-hide" onClick=${hide} title=${t('fs.hideHint', 'Hide the first steps here and in the sidebar – Settings or Help bring them back')}>
+      <button class="btn small ghost fs-hide" onClick=${hide} title=${t('fs.hideHint', 'Hide the first steps here and in the top bar – Settings or Help bring them back')}>
         <${Icon} name="close" size=${14} />${t('fs.hide', 'Hide')}</button>
     </div>
     <ol class="fs-list">
@@ -163,7 +163,7 @@ export function FirstStepsPill() {
       <span><b>${t('fs.title', 'First steps')}</b><span class="tiny muted">${t('fs.pillCount', '{done} of {all}', { done: count, all: steps.length })}</span></span>
     </button>
     <button class="fs-pill-x" onClick=${() => { hideFirstSteps(); toast?.({ kind: 'ok', title: t('fs.hiddenToast', 'First steps hidden'), text: t('fs.hiddenText', 'Settings or Help bring them back.') }); }}
-      title=${t('fs.hideHint', 'Hide the first steps here and in the sidebar – Settings or Help bring them back')} aria-label=${t('fs.hideAria', 'Hide the first steps')}><${Icon} name="close" size=${12} /></button>
+      title=${t('fs.hideHint', 'Hide the first steps here and in the top bar – Settings or Help bring them back')} aria-label=${t('fs.hideAria', 'Hide the first steps')}><${Icon} name="close" size=${12} /></button>
   </div>`;
 }
 
@@ -174,6 +174,6 @@ export function ShowFirstStepsButton({ className = 'btn ghost small' } = {}) {
   return html`<button class=${className} onClick=${() => {
     showFirstSteps();
     navigate('library');
-    toast?.({ kind: 'ok', title: t('fs.shownToast', 'First steps are back'), text: t('fs.shownText', 'In the library and in the sidebar.') });
+    toast?.({ kind: 'ok', title: t('fs.shownToast', 'First steps are back'), text: t('fs.shownText', 'In the library and in the top bar.') });
   }} disabled=${!hidden && !skipped.length} title=${!hidden && !skipped.length ? t('fs.notHidden', 'The first steps are showing') : undefined}>${t('fs.showAgain', 'Show first steps again')}</button>`;
 }

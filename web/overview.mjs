@@ -18,13 +18,15 @@ import { GravesTab } from './views/board.mjs';
 import { RulesSummary } from './views/nuzrules.mjs';
 import { Icon } from './lib/icons.mjs';
 
-/** html[data-theme] as lib/theme.mjs sets it – without saving anything (this window only mirrors the app window). */
-function setTheme(id) {
+/** html[data-theme] and html[data-tone] as lib/theme.mjs sets them – without saving anything (this window only mirrors the app window). */
+function setTheme(id, tone) {
+  if (tone === 'light') document.documentElement.dataset.tone = tone;
+  else delete document.documentElement.dataset.tone;
   if (THEME_IDS.includes(id) && id !== 'classic') document.documentElement.dataset.theme = id;
   else delete document.documentElement.dataset.theme;
 }
 try {
-  setTheme(localStorage.getItem('sl-theme')); // before the first picture: the colours this computer used last
+  setTheme(localStorage.getItem('sl-theme'), localStorage.getItem('sl-tone')); // before the first picture: the colours this computer used last
 } catch {
   // storage blocked – the app window's look comes with its first message
 }
@@ -41,7 +43,7 @@ function runDataOf(raw) {
 /** The app window's look: colour scheme, Routebound+ skin (its stylesheet comes along), streamer mode. */
 function applyLook(look) {
   if (!look) return;
-  setTheme(look.theme);
+  setTheme(look.theme, look.tone);
   const root = document.documentElement;
   root.classList.toggle('streamer', !!look.streamer);
   for (const el of document.querySelectorAll('style[data-cos-skin]')) if (el.dataset.cosSkin !== look.skin) el.remove();

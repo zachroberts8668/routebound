@@ -1,9 +1,9 @@
-import { html, useState, useEffect } from '/vendor/htm-preact.mjs';
+import { html, useState, useEffect, useRef } from '/vendor/htm-preact.mjs';
 import { useApp, Sprite, Types, Modal, SpeciesPicker, Led, copy, download } from '../lib/ui.mjs';
 import { Icon } from '../lib/icons.mjs';
 import { t, ago } from '../lib/i18n.mjs';
 import { api } from '../lib/api.mjs';
-import { speciesName, speciesFormName, gameById, hackById, gameTitle } from '../lib/data.mjs';
+import { speciesName, speciesFormName, typeLabel, gameById, hackById, gameTitle } from '../lib/data.mjs';
 import { play } from '../lib/sound.mjs';
 import {
   progression, pairState, setEncounter, markDead, revive, markExtraDead, party, live, counts, checks, feedList, feed, feedText, causeText, msg, areaName, joinNames,
@@ -21,7 +21,7 @@ import { RestartModal } from './restart.mjs';
 import { KeepIntroItem } from './introsave.mjs';
 import { SaveImportDialog } from './saveimport.mjs';
 import { useStreamer } from '../lib/streamer.mjs';
-import { NuzlockeRules, Choice, TypeHelpRule, LivesLeft, SoulLinkRules, SoulLinkAuto, HostRulesNote, BallsRule, LinkRules, GiftRule, RaidRules } from './nuzrules.mjs';
+import { NuzlockeRules, Choice, TypeHelpRule, LivesLeft, SoulLinkRules, SoulLinkAuto, HostRulesNote, BallsRule, LinkRules, GiftRule, RaidRules, RulesSummary } from './nuzrules.mjs';
 import { ShareButton, HallOfFame } from './liveshare.mjs';
 import { deathEvent } from '../lib/liveshare.mjs';
 import { LinkButtons, LinkGroupButton, HeadToHead, linkUnavailable } from './linkplay.mjs';
@@ -57,35 +57,62 @@ export function playTimeText(pt) {
   return `${pt.h ?? 0}:${String(pt.m ?? 0).padStart(2, '0')}`;
 }
 
+/** The board's old tab names in links (#/soullink?tab=live) – 'routes' is the board itself now. */
+const TAB_ALIAS = { live: 'team', routes: 'board' };
+
 export function Board() {
   const { manifest, doc, docVersion, route, navigate, runData } = useApp();
-  const [tab, setTab] = useState(route.params.tab || 'live');
+  const [tab, setTab] = useState(TAB_ALIAS[route.params.tab] || route.params.tab || 'board');
+  const [inviting, setInviting] = useState(false);
   if (!doc) return html`<div class="empty-state"><p class="muted">${t('common.loading', 'Loading …')}</p></div>`;
   const c = counts(doc, manifest);
   const warn = checks(doc, manifest, runData);
   const TABS = [
-    ['live', t('board.live', 'Live')], ['routes', t('board.routes', 'Routes')], ['graves', t('board.graves', 'Graveyard')],
+    ['board', t('board.boardTab', 'Board')], ['team', t('board.teamTab', 'Team')], ['graves', t('board.graves', 'Graveyard')],
     ['log', t('board.log', 'Log')], ['stats', t('board.stats', 'Stats')], ['rules', t('board.rules', 'Rules')], ['spoiler', t('board.spoiler', 'Spoiler')],
   ];
-  return html`<div data-v=${docVersion}>
-    <${BoardHead} counts=${c} />
+  return html`<div class=${`rb-page ${tab === 'board' ? 'with-side' : ''}`} data-v=${docVersion}>
+    <div class="rb-main">
+    <${BoardHead} inviting=${inviting} setInviting=${setInviting} />
     <${RunModes} onOpen=${() => setTab('rules')} />
     <div class="tabbar"><div class="tabs" role="tablist" data-pad-tabs>
       ${TABS.map(([k, l]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${l}
-        ${k === 'live' && warn.length > 0 ? html`<span class="count">${warn.length}</span>` : ''}${k === 'graves' && c.dead > 0 ? html`<span class="count">${c.dead}</span>` : ''}</button>`)}
-      </div>
-      <div class="row nowrap tabbar-end">
-        <button class="btn small ghost" onClick=${() => navigate(isNuzlocke(manifest) ? 'nuzlocke' : 'soullink')}>${t('board.allRuns', 'All runs')}</button>
-        <button class="btn small go" onClick=${() => navigate('play', { run: manifest.id })}><${Icon} name="play" size=${14} />${t('nav.play', 'Play')}</button></div>
+        ${k === 'graves' && c.dead > 0 ? html`<span class="count">${c.dead}</span>` : ''}</button>`)}
+      <span class="spacer"></span>
+      <button class="btn small ghost" onClick=${() => navigate(isNuzlocke(manifest) ? 'nuzlocke' : 'soullink')}>${t('board.allRuns', 'All runs')}</button></div>
     </div>
-    ${tab === 'live' && html`<${LiveTab} warnings=${warn} />`}
-    ${tab === 'routes' && html`<${RoutesTab} />`}
+    ${tab === 'board' && html`<${StationsTab} />`}
+    ${tab === 'team' && html`<${LiveTab} counts=${c} />`}
     ${tab === 'graves' && html`<${GravesTab} />`}
     ${tab === 'log' && html`<${LogTab} />`}
     ${tab === 'stats' && html`<${StatsTab} />`}
     ${tab === 'rules' && html`<${RulesTab} />`}
     ${tab === 'spoiler' && html`<${SpoilerTab} />`}
+    </div>
+    ${tab === 'board' && html`<${BoardSide} warnings=${warn} onInvite=${() => setInviting(true)} onTab=${setTab} />`}
   </div>`;
+}
+
+/** Everybody's connection, team and the run's counters – the head of the Team tab. */
+function PlayersPanel({ counts: c }) {
+  const { manifest, doc } = useApp();
+  const slots = slotsOf(manifest);
+  const solo = isNuzlocke(manifest);
+  const stat = (cls, n, label) => html`<div class=${`stat center ${cls} ${n === 0 ? 'zero' : ''}`}><b>${n}</b><span>${label}</span></div>`;
+  const sc = solo ? soloCounts(doc, manifest) : null;
+  // the lives rule with one pool (solo, or shared by everyone): how many are left, next to the dead
+  const shared = getLives(doc, manifest)?.pools.all;
+  const livesStat = shared ? stat(`lives ${shared.low || shared.out ? 'low' : ''}`, shared.left, t('board.livesLeft', 'life left|lives left', { count: shared.left })) : null;
+  const stats = solo
+    ? html`<div class="stat-strip">
+        ${stat('', sc.caught, t('board.caught', 'caught'))}${stat('', sc.missed, t('board.missed', 'missed'))}${stat('open', sc.open, t('board.openAreas', 'open areas'))}
+        ${stat('alive', sc.alive, t('board.alive', 'alive'))}${stat('dead', sc.dead, t('board.dead', 'dead'))}${livesStat}</div>`
+    : html`<div class="stat-strip" style="justify-content:center">
+        ${stat('alive', c.linked, t('board.alive', 'alive'))}${stat('dead', c.dead, t('board.dead', 'dead'))}${stat('', c.waiting, t('board.waiting', 'waiting'))}${livesStat}</div>`;
+  if (solo) return html`<div class="board-head panel solo"><${PlayerTag} slot="p1" />${stats}</div>`;
+  if (slots.length === 2) return html`<div class="board-head panel"><${PlayerTag} slot=${slots[0]} />${stats}<${PlayerTag} slot=${slots[1]} right /></div>`;
+  return html`<div class=${`board-head panel multi n${slots.length}`}>
+    <div class="bh-players">${slots.map((s) => html`<${PlayerTag} slot=${s} key=${s} />`)}</div>${stats}</div>`;
 }
 
 function PlayerTag({ slot, right }) {
@@ -183,7 +210,8 @@ function soloCounts(doc, manifest) {
   return { caught: s.caught, missed: s.missed, open: openAreas(doc, manifest, 'p1').length, alive: s.alive, dead: s.dead };
 }
 
-function BoardHead({ counts: c }) {
+/** The run's title line: who plays, badges, level cap, lives – and what can be done with the run. */
+function BoardHead({ inviting, setInviting }) {
   const app = useApp();
   const { manifest, doc, me } = app;
   const [modal, setModal] = useState(null);
@@ -203,23 +231,25 @@ function BoardHead({ counts: c }) {
   // HostCode hands out the next free slot by itself – the button stays while anybody is still missing
   const missing = slots.filter((s) => s !== me && !playerSeen(app, doc, s, slots));
   const invite = !solo && !manifest.imported && missing.length > 0;
-  const stat = (cls, n, label) => html`<div class=${`stat center ${cls} ${n === 0 ? 'zero' : ''}`}><b>${n}</b><span>${label}</span></div>`;
-  const sc = solo ? soloCounts(doc, manifest) : null;
-  // the lives rule with one pool (solo, or shared by everyone): how many are left, next to the dead
-  const shared = getLives(doc, manifest)?.pools.all;
-  const livesStat = shared ? stat(`lives ${shared.low || shared.out ? 'low' : ''}`, shared.left, t('board.livesLeft', 'life left|lives left', { count: shared.left })) : null;
-  const stats = solo
-    ? html`<div class="stat-strip">
-        ${stat('', sc.caught, t('board.caught', 'caught'))}${stat('', sc.missed, t('board.missed', 'missed'))}${stat('open', sc.open, t('board.openAreas', 'open areas'))}
-        ${stat('alive', sc.alive, t('board.alive', 'alive'))}${stat('dead', sc.dead, t('board.dead', 'dead'))}${livesStat}</div>`
-    : html`<div class="stat-strip" style="justify-content:center">
-        ${stat('alive', c.linked, t('board.alive', 'alive'))}${stat('dead', c.dead, t('board.dead', 'dead'))}${stat('', c.waiting, t('board.waiting', 'waiting'))}${livesStat}</div>`;
-  return html`<div class="stack" style="margin-bottom:6px">
-    <div class="row"><h1 style="margin-right:auto">${manifest.name}</h1>
-      <span class="small muted">${solo ? `${t('board.nuzlocke', 'Nuzlocke')} · ` : ''}${h ? h.name : g ? gameTitle(g) : manifest.game?.title || ''}${manifest.randomizer?.enabled ? ` · ${t('board.randomized', 'randomized')}` : ''}${shinyNote(manifest) ? ` · ${shinyNote(manifest)}` : ''}</span>
-      ${invite && html`<button class="btn primary small" onClick=${() => setModal('invite')}><${Icon} name="user" size=${14} />${t('board.invitePlayer', 'Invite player')}</button>`}
+  const l = live(doc, me);
+  const cap = levelCap(doc, manifest, me);
+  const showCap = cap.cap && getRules(doc, manifest).levelCaps;
+  const lv = getLives(doc, manifest);
+  const shared = lv?.pools.all;
+  const game = `${h ? h.name : g ? gameTitle(g) : manifest.game?.title || ''}${manifest.randomizer?.enabled ? ` · ${t('board.randomized', 'randomized')}` : ''}${shinyNote(manifest) ? ` · ${shinyNote(manifest)}` : ''}`;
+  return html`<div class="stack" style="margin-bottom:10px">
+    <div class="rb-head"><div class="rb-title"><h1>${manifest.name}</h1>
+      <div class="rb-meta">
+        <span>${solo ? `${t('board.nuzlocke', 'Nuzlocke')} · ` : ''}${game}</span>
+        ${l?.badges !== undefined && l?.badges !== null && html`<span><b>${t('board.badges', '{n} badge|{n} badges', { n: l.badges, count: l.badges })}</b></span>`}
+        ${showCap && html`<span title=${cap.source === 'scaled' ? capEstimateText(cap.pct) : undefined}>${t('cap.title', 'Level cap')} <b>${cap.source === 'scaled' ? '≈' : ''}${cap.cap}</b>${cap.boss?.name ? ` · ${cap.boss.name}` : ''}</span>`}
+        ${shared && html`<span class="rb-lives" role="img" aria-label=${t('rb.livesOf', '{n} of {all} lives left', { n: shared.left, all: lv.total })} title=${t('rb.livesOf', '{n} of {all} lives left', { n: shared.left, all: lv.total })}>${t('lives.title', 'Lives')}
+          ${lv.total <= 6 ? Array.from({ length: lv.total }, (_, i) => html`<i class=${i < shared.left ? 'on' : ''}></i>`) : html` <b>${shared.left}/${lv.total}</b>`}</span>`}
+      </div></div>
+      <div class="rb-acts">
+      ${invite && html`<button class="btn primary small" onClick=${() => setInviting(true)}><${Icon} name="user" size=${14} />${t('board.invitePlayer', 'Invite player')}</button>`}
       <${FilesMenu} />
-      ${!st && html`<button class="btn small ghost" onClick=${() => setModal('end')}><${Icon} name="grave" size=${14} />${t('board.endRun', 'End run')}</button>`}</div>
+      ${!st && html`<button class="btn small ghost" onClick=${() => setModal('end')}><${Icon} name="grave" size=${14} />${t('board.endRun', 'End run')}</button>`}</div></div>
     ${st && html`<div class=${`run-banner ${st.state}`} role="status">
       <${Icon} name=${st.state === 'won' ? 'heart' : st.state === 'failed' ? 'grave' : 'pause'} size=${28} />
       <div class="grow"><b>${{ failed: t('end.bannerFailed', 'This run has failed'), won: t('end.bannerWon', 'You made it – run won!'), ended: t('end.bannerEnded', 'This run has ended') }[st.state] || st.state}</b>
@@ -230,18 +260,11 @@ function BoardHead({ counts: c }) {
       <button class="btn small ghost" onClick=${() => resumeRun(doc, me)} title=${t('over.resumeHint', 'Undo: the run goes on as before, tracking resumes.')}>${t('end.resume', 'Play on after all')}</button>
       ${!solo && slots.length > 1 && html`<${BlameCard} compact />`}
     </div>`}
-    <${RunSteps} onInvite=${() => setModal('invite')} />
     ${modal === 'end' && html`<${EndRunModal} onClose=${() => setModal(null)} />`}
     ${modal === 'restart' && html`<${RestartModal} r=${manifest} rules=${doc.get('rules')} onClose=${() => setModal(null)} />`}
-    ${modal === 'invite' && html`<${Modal} open=${true} onClose=${() => setModal(null)}
+    ${inviting && missing.length > 0 && html`<${Modal} open=${true} onClose=${() => setInviting(false)}
       title=${missing.length === 1 ? t('board.inviteTitle', 'Invite {name}', { name: names[missing[0]].name }) : t('board.invitePlayers', 'Invite players')}
-      footer=${html`<button class="btn ghost" onClick=${() => setModal(null)}>${t('common.close', 'Close')}</button>`}><${InviteBody} manifest=${manifest} heading=${false} /><//>`}
-    ${solo
-      ? html`<div class="board-head panel solo" style="padding:14px 18px"><${PlayerTag} slot="p1" />${stats}</div>`
-      : slots.length === 2
-        ? html`<div class="board-head panel" style="padding:14px 18px"><${PlayerTag} slot=${slots[0]} />${stats}<${PlayerTag} slot=${slots[1]} right /></div>`
-        : html`<div class=${`board-head panel multi n${slots.length}`} style="padding:14px 18px">
-            <div class="bh-players">${slots.map((s) => html`<${PlayerTag} slot=${s} key=${s} />`)}</div>${stats}</div>`}
+      footer=${html`<button class="btn ghost" onClick=${() => setInviting(false)}>${t('common.close', 'Close')}</button>`}><${InviteBody} manifest=${manifest} heading=${false} /><//>`}
   </div>`;
 }
 
@@ -414,7 +437,7 @@ function Warnings({ list }) {
   </div>`;
 }
 
-function LiveTab({ warnings }) {
+function LiveTab({ counts: c }) {
   const { doc, manifest, runData, me } = useApp();
   const [view, setView] = useState(() => { try { return localStorage.getItem(LIVE_VIEW_KEY) || 'pairs'; } catch { return 'pairs'; } });
   const pickView = (v) => { setView(v); try { localStorage.setItem(LIVE_VIEW_KEY, v); } catch { /* per-viewer convenience only */ } };
@@ -464,8 +487,7 @@ function LiveTab({ warnings }) {
   const empty = rows.length + unassigned.length === 0;
   const shown = detail && ((detail.key && teams[detail.slot]?.find((m) => m.key === detail.key)) || (!detail.key && detail.mon));
   return html`<div class="stack-l">
-    <${Inbox} />
-    <${Warnings} list=${warnings} />
+    <${PlayersPanel} counts=${c} />
     ${empty
       ? html`<div class="panel empty-state"><${Icon} name="play" size=${56} /><h2>${t('board.emptyTitle', 'No team yet')}</h2>
           <p class="muted prose">${solo ? t('board.emptyTextSolo', 'Start the game – as soon as you have Pokémon, your team appears here live.')
@@ -558,127 +580,217 @@ function Inbox() {
   </section>`;
 }
 
-function RouteThread() {
-  return html`<div class="route-thread" aria-hidden="true"><svg viewBox="0 0 70 24"><path class="s l" d="M5 12 C 15 4, 25 20, 35 12" /><path class="s r" d="M35 12 C 45 4, 55 20, 65 12" /></svg></div>`;
+/** The board's right side: what needs an answer first, then the latest events and the rules in short. */
+function BoardSide({ warnings, onInvite, onTab }) {
+  const { doc, manifest } = useApp();
+  const names = getPlayers(doc, manifest);
+  const solo = isNuzlocke(manifest);
+  const latest = feedList(doc, 6);
+  return html`<aside class="rb-side" aria-label=${t('rb.side', 'What’s new and the rules')}>
+    <${RunSteps} onInvite=${onInvite} />
+    <${NewCatch} />
+    <${Inbox} />
+    <${Warnings} list=${warnings} />
+    <section><div class="rb-sec"><h2>${t('rb.latest', 'Latest')}</h2><button class="rb-act" onClick=${() => onTab('log')}>${t('rb.fullLog', 'Full log')}</button></div>
+      ${latest.length === 0 ? html`<p class="small muted">${t('log.emptySolo', 'Catches, deaths, badges and your notes show up here.')}</p>`
+        : html`<ul class="rb-feed">${latest.map((f) => html`<li key=${f.id} style=${`--c:var(--${f.type !== 'death' && names[f.slot] ? f.slot : 'ink-3'})`}><i aria-hidden="true"></i>
+          <div>${f.slot && !solo && names[f.slot] ? html`<b>${names[f.slot].name}</b> ` : ''}${feedText(doc, manifest, f)}<small>${ago(f.at)}</small></div></li>`)}</ul>`}</section>
+    ${!solo && html`<section><div class="rb-sec"><h2>${t('board.rules', 'Rules')}</h2><button class="rb-act" onClick=${() => onTab('rules')}>${t('rb.allRules', 'Open rules')}</button></div>
+      <${RulesSummary} rules=${getRules(doc, manifest)} players=${slotsOf(manifest).length} /></section>`}
+  </aside>`;
 }
 
-function MonButton({ enc, slot, right, onClick, label }) {
-  const { runData } = useApp();
-  const cls = `mon ${right ? 'right' : ''} acc`;
-  const style = `--acc:var(--${slot})`;
-  const aria = label ? { 'aria-label': label } : {};
-  if (!enc) return html`<button class=${cls} style=${style} onClick=${onClick} ...${aria}><span class="faint small">${t('routes.add', '+ add encounter')}</span></button>`;
-  if (enc.outcome === 'missed') return html`<button class=${cls} style=${style} onClick=${onClick} ...${aria}><span class="muted small">${t('routes.missed', 'missed')}${enc.species ? ` · ${speciesName(enc.species)}` : ''}</span></button>`;
-  return html`<button class=${cls} style=${style} onClick=${onClick} ...${aria}>
-    <${Sprite} id=${enc.species} form=${enc.form} shiny=${enc.shiny} size=${40} gen=${runData.gen} />
-    <span style="min-width:0"><b style="font-weight:500">${enc.nickname || speciesName(enc.species)}</b>
-      <span class="tiny faint" style="display:block">${speciesFormName(enc.species, enc.form, runData.gen)}${enc.level ? ` · ${t('common.lv', 'Lv')}\u00a0${enc.level}` : ''}</span>
-      <${Types} types=${runData.types(enc.species, slot, enc.form || 0)} /></span>
-  </button>`;
+/**
+ * The partners' catches this player hasn't acknowledged yet: `enc` keys ("route-32:p2") not in the list kept on this
+ * computer. The first look at a run takes everything as known. No clocks – the players' computers may disagree on the time.
+ */
+const KNOWN_KEY = (runId) => `sl-board-known:${runId}`;
+const knownListeners = new Set();
+function knownCatches(runId, current) {
+  try {
+    const raw = localStorage.getItem(KNOWN_KEY(runId));
+    if (raw) return new Set(JSON.parse(raw));
+    localStorage.setItem(KNOWN_KEY(runId), JSON.stringify(current));
+  } catch { /* no storage: nothing is new */ }
+  return new Set(current);
+}
+function useNewCatches() {
+  const { doc, manifest, me } = useApp();
+  const [, tick] = useState(0);
+  useEffect(() => { const fn = () => tick((n) => n + 1); knownListeners.add(fn); return () => knownListeners.delete(fn); }, []);
+  if (isNuzlocke(manifest)) return { fresh: new Set(), ack() {} };
+  const current = Object.entries(doc.scan('enc:')).filter(([k, e]) => e?.outcome === 'caught' && !k.endsWith(`:${me}`)).map(([k]) => k);
+  const known = knownCatches(manifest.id, current);
+  return {
+    fresh: new Set(current.filter((k) => !known.has(k))),
+    ack() {
+      try { localStorage.setItem(KNOWN_KEY(manifest.id), JSON.stringify(current)); } catch { /* shown again next time */ }
+      for (const fn of knownListeners) fn();
+    },
+  };
 }
 
-/** Solo status chip of an area: open / caught / missed / dead / bonus – always with an icon, never colour alone. */
+/** "Kim caught Mud (Wooper) on Route 32 – linked with your Static." until it is acknowledged. */
+function NewCatch() {
+  const { doc, manifest, me } = useApp();
+  const { fresh, ack } = useNewCatches();
+  if (!fresh.size) return null;
+  const names = getPlayers(doc, manifest);
+  const list = [...fresh].map((k) => { const i = k.lastIndexOf(':'); return { area: k.slice(0, i), slot: k.slice(i + 1), e: doc.get(`enc:${k}`) }; }).sort((a, b) => (b.e.at || 0) - (a.e.at || 0));
+  const { area, slot, e } = list[0];
+  const mine = encounter(doc, area, me);
+  const linked = pairState(doc, area, slotsOf(manifest)).state === 'linked';
+  return html`<div class="rb-ack" role="status" style=${`--c:var(--${slot})`}>
+    <b>${names[slot]?.name}</b> ${t('rb.caughtOn', 'caught {mon} on {area}.', { mon: e.nickname && e.nickname !== speciesName(e.species) ? `${e.nickname} (${speciesName(e.species)})` : speciesName(e.species), area: areaName(doc, manifest, area) })}
+    ${linked && mine ? ` ${t('rb.linkedWith', 'Linked with your {mon}.', { mon: mine.nickname || speciesName(mine.species) })}` : ''}
+    ${list.length > 1 ? ` ${t('rb.andMore', '{n} more new catch.|{n} more new catches.', { n: list.length - 1, count: list.length - 1 })}` : ''}
+    <div><button class="btn small primary" onClick=${ack}>${t('play.slowOk', 'Got it')}</button></div>
+  </div>`;
+}
+
+/** Solo status chip of a bonus Pokémon: bonus / dead – always with an icon, never colour alone. */
 function StatusChip({ status }) {
-  const [icon, label] = {
-    open: ['plus', t('routes.open', 'open')], caught: ['check', t('routes.caught', 'caught')], missed: ['close', t('routes.failed', 'missed')],
-    dead: ['grave', t('routes.dead', 'dead')], bonus: ['heart', t('routes.bonus', 'bonus')],
-  }[status];
-  return html`<span class=${`st-chip ${status}`}><${Icon} name=${icon} size=${10} />${label}</span>`;
+  const [icon, label] = { dead: ['grave', t('routes.dead', 'dead')], bonus: ['heart', t('routes.bonus', 'bonus')] }[status];
+  return html`<span class="rb-tag"><${Icon} name=${icon} size=${12} />${label}</span>`;
 }
 
-function RoutesTab() {
-  const { doc, manifest, me, toast } = useApp();
+/** One player's stamp in a station – or the dashed place where it will go. A click edits the encounter. */
+function Stamp({ enc, slot, pos, name, solo, area, pressing, onClick }) {
+  const { runData } = useApp();
+  const cls = `rb-stamp s${pos}`;
+  const style = `--c:var(--${slot})`;
+  if (!enc) return html`<button type="button" class=${`${cls} blank`} style=${style} onClick=${onClick} aria-label=${`${area}, ${solo ? '' : `${name}: `}${t('routes.add', '+ add encounter')}`} title=${t('routes.add', '+ add encounter')}><span>${solo ? t('routes.add', '+ add encounter') : name}</span></button>`;
+  const species = enc.species ? speciesFormName(enc.species, enc.form, runData.gen) : '';
+  if (enc.outcome === 'missed') {
+    return html`<button type="button" class=${`${cls} blank missed`} style=${style} onClick=${onClick} aria-label=${`${area}, ${name}: ${t('routes.missed', 'missed')} ${species}`}><span class="x">${t('routes.missed', 'missed')}</span>${species && html`<span>${species}</span>`}</button>`;
+  }
+  const types = runData.types(enc.species, slot, enc.form || 0) || [];
+  const full = [enc.nickname, species, enc.level ? `${t('common.lv', 'Lv')} ${enc.level}` : '', enc.shiny ? t('common.shiny', 'shiny') : '', types.map(typeLabel).join(' / ')].filter(Boolean).join(' · ');
+  return html`<button type="button" class=${`${cls} ${pressing ? 'pressing' : ''}`} style=${style} onClick=${onClick} title=${full} aria-label=${`${area}, ${name}: ${full}`}>
+    <span class="nm">${enc.nickname || species}</span><span class="sp">${enc.nickname ? species : t('common.lv', 'Lv')}${enc.level ? `${enc.nickname ? ' ·' : ''} ${enc.level}` : ''}</span></button>`;
+}
+
+/**
+ * The stamps and deaths that arrived from another computer while the board is open – only those press in. Whatever was
+ * there when the board opened, and this player's own edits, are simply there.
+ */
+function useArrivals(doc) {
+  const seen = useRef(null);
+  const arrived = useRef(new Map()); // key → when it came: a filter change that draws it again must not press it in again
+  const now = [...Object.entries(doc.scan('enc:')).filter(([, e]) => e?.outcome === 'caught').map(([k]) => `enc:${k}`),
+    ...Object.entries(doc.scan('pair:')).filter(([, p]) => p?.state === 'dead').map(([k]) => `pair:${k}`)];
+  if (seen.current) for (const k of now) if (!seen.current.has(k) && doc.entries[k]?.by !== doc.by) arrived.current.set(k, Date.now());
+  for (const [k, at] of arrived.current) if (Date.now() - at > 1500) arrived.current.delete(k);
+  seen.current = new Set(now);
+  return arrived.current;
+}
+
+const FILTERS = {
+  all: () => true, linked: (s) => s === 'linked', waiting: (s) => s === 'waiting', lost: (s) => s === 'dead' || s === 'failed', open: (s) => s === 'empty',
+};
+
+/** The run as a stamp-rally book: a station per area. Stamped ones first, the newest on top; then what is still open, in the game's order. */
+function StationsTab() {
+  const app = useApp();
+  const { doc, manifest, me, toast } = app;
   // (Random link moved Pokémon for this death: a later death that involves them goes first – lib/run.mjs revive)
   const undoDeath = (area) => {
     if (revive(doc, area, manifest)?.refused) toast({ kind: 'warn', title: t('routes.undoLater', 'Undo the later death first'), text: t('routes.undoLaterText', 'A Pokémon Random link moved for this death has died since or was moved again – undo that death first.') });
   };
   const [editing, setEditing] = useState(null);
   const [dying, setDying] = useState(null);
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const arrivals = useArrivals(doc);
+  const { fresh } = useNewCatches();
   const names = getPlayers(doc, manifest);
   const slots = slotsOf(manifest);
   const solo = isNuzlocke(manifest);
   const n = slots.length;
-  const prog = progression(doc, manifest);
   const cap = levelCap(doc, manifest, me);
   const bosses = doc.scan('boss:');
-  const ql = q.toLowerCase();
-  const head = solo
-    ? html`<span>${t('routes.area', 'Area')}</span><span>${t('routes.pokemon', 'Pokémon')}</span><span>${t('routes.status', 'Status')}</span><span></span>`
-    : n === 2
-      ? html`<span>${t('routes.area', 'Area')}</span><span class="who-p1">${names.p1.name}</span><span></span><span class="who-p2" style="text-align:right">${names.p2.name}</span><span></span>`
-      : html`<span>${t('routes.area', 'Area')}</span>${slots.map((s) => html`<span class=${`who-${s}`}>${names[s].name}</span>`)}<span></span>`;
-  const extras = solo ? Object.entries(doc.scan('extra:p1:')).filter(([, x]) => x?.species) : [];
-  return html`<div class="stack">
-    <div class="row">
-      <label class="check"><input type="checkbox" checked=${onlyOpen} onChange=${(e) => setOnlyOpen(e.target.checked)} /><span>${solo ? t('routes.onlyOpenAreas', 'Only open areas') : t('routes.onlyOpen', 'Only open routes')}</span></label>
+  const ql = q.trim().toLowerCase();
+  // in the team: as the game was last read, else as the run remembers it
+  const teamAreas = Object.fromEntries(slots.map((s) => {
+    const p = live(doc, s)?.party;
+    return [s, new Set(p?.length ? p.map((m) => m.area).filter(Boolean) : party(doc, s))];
+  }));
+  const items = progression(doc, manifest).map((item) => (item.kind === 'boss' ? item : { ...item, st: pairState(doc, item.key, slots) }));
+  const areas = items.filter((x) => x.kind !== 'boss');
+  const count = (f) => areas.filter((a) => FILTERS[f](a.st.state)).length;
+  const matches = (a) => FILTERS[filter](a.st.state)
+    && (!ql || a.name.toLowerCase().includes(ql) || slots.some((s) => { const e = a.st.encs[s]; return e && (speciesName(e.species) || '').toLowerCase().includes(ql) || (e?.nickname || '').toLowerCase().includes(ql); }));
+  const lastAt = (a) => Math.max(a.st.pair?.diedAt || 0, ...slots.map((s) => a.st.encs[s]?.at || 0));
+  const stamped = areas.filter((a) => a.st.state !== 'empty' && matches(a)).sort((a, b) => lastAt(b) - lastAt(a));
+  // the way ahead: open areas with the bosses between them (a search or another filter shows areas only)
+  const plain = !ql && ['all', 'open'].includes(filter);
+  const ahead = items.filter((x) => (x.kind === 'boss' ? plain : x.st.state === 'empty' && matches(x)));
+  const extras = solo && filter === 'all' ? Object.entries(doc.scan('extra:p1:')).filter(([, x]) => x?.species && (!ql || speciesName(x.species).toLowerCase().includes(ql))) : [];
+  const toggleBoss = (item, beaten) => {
+    doc.set(`boss:${item.key}`, beaten ? null : { at: Date.now(), by: me });
+    if (!beaten) feed(doc, { type: 'boss', slot: me, msg: msg('feed.boss', '{boss} defeated!', { boss: { area: item.key } }), text: t('feed.boss', '{boss} defeated!', { boss: item.name }) });
+  };
+
+  const station = (item) => {
+    const st = item.st;
+    const caught = slots.filter((s) => st.encs[s]?.outcome === 'caught');
+    const dead = st.state === 'dead';
+    const missing = joinNames(slots.filter((s) => !st.encs[s]).map((s) => names[s].name));
+    const inTeam = st.state === 'linked' && slots.every((s) => teamAreas[s].has(item.key));
+    const news = slots.find((s) => fresh.has(`${item.key}:${s}`));
+    // who it fell to beats the generic "X fainted" when the battle was seen
+    const why = dead ? (st.pair?.killer?.species ? t('routes.killedBy', 'fell to {foe}', { foe: killerText(st.pair.killer) }) : causeText(doc, manifest, st.pair?.cause)) : '';
+    const note = dead ? why : news ? t('rb.newBy', 'New from {name}', { name: names[news].name }) : '';
+    const tag = {
+      empty: null,
+      waiting: html`<span class="rb-tag wait">${t('rb.waitOn', 'Waiting on {names}', { names: missing })}</span>`,
+      linked: inTeam && !solo ? html`<span class="rb-tag gold"><${Icon} name="link" size=${13} />${t('rb.linked', 'Linked')}</span>` : html`<span class="rb-tag">${inTeam ? t('rb.inTeam', 'In team') : t('rb.inBox', 'In box')}</span>`,
+      failed: html`<span class="rb-tag">${t('rb.missed', 'Missed')}</span>`,
+      dead: html`<span class="rb-tag">${t('rb.inGrave', 'In graveyard')}</span>`,
+    }[st.state];
+    const at = lastAt(item);
+    const voidText = t('rb.void', 'VOID');
+    return html`<article class=${`rb-st ${st.state} ${inTeam && !solo ? 'gold' : ''} ${dead || st.state === 'failed' ? 'lost' : ''}`} key=${item.key} aria-label=${item.name}>
+      <div class="rb-st-h"><h3>${item.name}</h3><span class="rb-when">${at ? ago(at) : t('rb.notVisited', 'Not visited')}</span></div>
+      <p class="rb-note">${note}</p>
+      <div class=${`rb-stamps n${n}`}>
+        ${slots.map((s, i) => html`<${Stamp} key=${s} enc=${st.encs[s]} slot=${s} pos=${i + 1} name=${names[s].name} solo=${solo} area=${item.name} pressing=${arrivals.has(`enc:${item.key}:${s}`)} onClick=${() => setEditing({ area: item.key, slot: s })} />`)}
+        ${dead && html`<div class=${`rb-void ${voidText.length > 5 ? 'long' : ''} ${arrivals.has(`pair:${item.key}`) ? 'pressing' : ''}`}>${voidText}</div>`}
+      </div>
+      <div class="rb-st-f">${tag}${news && html`<span class="rb-tag new" style=${`--c:var(--${news})`}>${t('rb.new', 'New')}</span>`}
+        ${dead ? html`<button type="button" class="rb-act" onClick=${() => undoDeath(item.key)}>${t('routes.undo', 'undo')}</button>`
+          : caught.length > 0 && html`<button type="button" class="rb-act" onClick=${() => setDying(item.key)}>${t('routes.died', 'died')}</button>`}</div>
+    </article>`;
+  };
+  const boss = (item) => {
+    const beaten = !!bosses[item.key];
+    return html`<div class=${`rb-boss ${beaten ? 'beaten' : ''} ${cap.boss?.key === item.key ? 'next' : ''}`} key=${`b-${item.key}`}>
+      <b>${item.name}</b>${item.cap != null && html`<span>${item.estimated ? t('routes.capEstimated', 'Level cap ≈{n}', { n: item.cap }) : t('routes.cap', 'Level cap {n}', { n: item.cap })}</span>`}
+      <button type="button" class="btn small ghost" onClick=${() => toggleBoss(item, beaten)}>${beaten ? t('routes.beaten', 'defeated') : t('routes.markBeaten', 'mark as defeated')}</button></div>`;
+  };
+  const filters = [['all', t('rb.all', 'All')], ['linked', solo ? t('rb.caught', 'Caught') : t('rb.linked', 'Linked')], ...(solo ? [] : [['waiting', t('rb.waiting', 'Waiting')]]), ['lost', t('rb.lost', 'Lost')], ['open', t('rb.open', 'Open')]];
+  return html`<div>
+    <div class="rb-bar">
+      <div class="rb-legend">
+        ${!solo && slots.map((s) => { const on = slotOnline(app, s); return html`<span class=${`rb-who ${on ? 'on' : ''}`} style=${`--c:var(--${s})`} title=${on ? t('rb.online', '{name} is connected', { name: names[s].name }) : t('rb.offline', '{name} is not connected', { name: names[s].name })}><i aria-hidden="true"></i>${names[s].name}</span>`; })}
+        ${!solo && html`<span class="rb-gold"><${Icon} name="link" size=${15} />${n > 2 ? t('rb.goldGroup', 'Linked, all in the team') : t('rb.goldPair', 'Linked, both in the team')}</span>`}
+      </div>
       <input type="search" placeholder=${t('routes.search', 'Search route or Pokémon')} aria-label=${t('routes.search', 'Search route or Pokémon')} value=${q} onInput=${(e) => setQ(e.target.value)} />
-      <span class="spacer"></span>
-      <button class="btn small" onClick=${() => setAdding(true)}><${Icon} name="plus" size=${14} />${t('routes.addArea', 'Add area')}</button>
+      <div class="rb-filters" role="group" aria-label=${t('rb.filter', 'Filter routes')}>
+        ${filters.map(([k, label]) => html`<button type="button" key=${k} aria-pressed=${filter === k} onClick=${() => setFilter(k)}>${label}<span>${count(k)}</span></button>`)}</div>
     </div>
-    <div class=${`routes-wrap ${solo ? 'solo' : `n${n}`}`}>
-    <div class="route route-head" aria-hidden="true">${head}</div>
-    <div class="routes">
-      ${prog.map((item) => {
-        if (item.kind === 'boss') {
-          if (onlyOpen || q) return null;
-          const beaten = !!bosses[item.key];
-          return html`<div class=${`boss ${beaten ? 'beaten' : ''} ${cap.boss?.key === item.key ? 'next' : ''}`}>
-            <strong>${item.name}</strong>${item.cap != null && html`<span>${item.estimated ? t('routes.capEstimated', 'Level cap ≈{n}', { n: item.cap }) : t('routes.cap', 'Level cap {n}', { n: item.cap })}</span>`}<span class="spacer"></span>
-            <button class="btn small ghost" onClick=${() => { doc.set(`boss:${item.key}`, beaten ? null : { at: Date.now(), by: me }); if (!beaten) feed(doc, { type: 'boss', slot: me, msg: msg('feed.boss', '{boss} defeated!', { boss: { area: item.key } }), text: t('feed.boss', '{boss} defeated!', { boss: item.name }) }); }}>
-              ${beaten ? t('routes.beaten', 'defeated') : t('routes.markBeaten', 'mark as defeated')}</button>
-          </div>`;
-        }
-        const st = pairState(doc, item.key, slots);
-        const encs = slots.map((s) => st.encs[s]);
-        if (onlyOpen && !['empty', 'waiting'].includes(st.state)) return null;
-        if (q && !item.name.toLowerCase().includes(ql) && !encs.some((e) => speciesName(e?.species).toLowerCase().includes(ql))) return null;
-        const settled = st.state === 'dead' && (!st.pair?.diedAt || Date.now() - st.pair.diedAt > 4000);
-        // who it fell to beats the generic "X fainted" when the battle was seen
-        const why = st.state === 'dead' ? (st.pair?.killer?.species ? t('routes.killedBy', 'fell to {foe}', { foe: killerText(st.pair.killer) }) : causeText(doc, manifest, st.pair?.cause)) : '';
-        const cause = why ? ` · ${why}` : '';
-        const waitingFor = slots.filter((s) => !st.encs[s]).map((s) => names[s].name);
-        const stateText = {
-          empty: t('routes.open', 'open'),
-          waiting: n > 2 ? t('routes.waitingFor', 'waiting for {names}', { names: joinNames(waitingFor) }) : t('routes.waiting', 'waiting for partner'),
-          linked: t('routes.linked', 'linked'), failed: t('routes.failed', 'missed'), dead: t('routes.dead', 'dead'),
-        }[st.state];
-        const actions = html`<div class="row route-act" style="justify-content:flex-end">
-          ${st.state === 'dead'
-            ? html`<button class="btn small ghost" onClick=${() => undoDeath(item.key)}>${t('routes.undo', 'undo')}</button>`
-            : encs.some((e) => e?.outcome === 'caught') && html`<button class="btn small ghost" onClick=${() => setDying(item.key)}>${t('routes.died', 'died')}</button>`}
-        </div>`;
-        const edit = (s) => () => setEditing({ area: item.key, slot: s });
-        if (solo) {
-          const e = st.encs.p1;
-          const status = st.state === 'dead' ? 'dead' : !e ? 'open' : e.outcome === 'missed' ? 'missed' : 'caught';
-          return html`<div class=${`route solo ${st.state} ${settled ? 'settled' : ''}`} key=${item.key}>
-            <div class="area-name"><strong>${item.name}</strong>${cause && html`<span>${cause.slice(3)}</span>`}</div>
-            <${MonButton} enc=${e} slot="p1" onClick=${edit('p1')} />
-            <${StatusChip} status=${status} />
-            ${actions}
-          </div>`;
-        }
-        return html`<div class=${`route ${n > 2 ? 'grp' : ''} ${st.state} ${settled ? 'settled' : ''}`} key=${item.key}>
-          <div class="area-name"><strong>${item.name}</strong><span>${stateText}${cause}</span></div>
-          ${n === 2
-            ? html`<${MonButton} enc=${st.encs.p1} slot="p1" onClick=${edit('p1')} /><${RouteThread} /><${MonButton} enc=${st.encs.p2} slot="p2" right onClick=${edit('p2')} />`
-            : slots.map((s) => html`<${MonButton} key=${s} enc=${st.encs[s]} slot=${s} onClick=${edit(s)} label=${`${names[s].name}: ${st.encs[s]?.outcome === 'missed' ? t('routes.missed', 'missed') : st.encs[s]?.species ? speciesName(st.encs[s].species) : t('routes.add', '+ add encounter')}`} />`)}
-          ${actions}
-        </div>`;
-      })}
-      ${extras.length > 0 && !onlyOpen && html`<div class="boss bonus-head"><strong>${t('routes.bonusTitle', 'Bonus Pokémon')}</strong><span>${t('routes.bonusHint', 'Shinies and free gifts – they don’t use up an area')}</span></div>`}
-      ${!onlyOpen && extras.filter(([, x]) => !q || speciesName(x.species).toLowerCase().includes(ql)).map(([key, x]) => html`<div class=${`route solo ${x.dead ? 'dead settled' : 'linked'}`} key=${`x-${key}`}>
-        <div class="area-name"><strong>${{ shiny: t('routes.bonusShiny', 'Shiny'), gift: t('routes.bonusGift', 'Gift'), static: t('routes.bonusStatic', 'Static encounter') }[x.reason] || t('routes.bonus', 'bonus')}</strong></div>
-        <${MonButton} enc=${{ outcome: 'caught', ...x }} slot="p1" onClick=${() => {}} />
-        <${StatusChip} status=${x.dead ? 'dead' : 'bonus'} />
-        <div class="row route-act" style="justify-content:flex-end"><button class="btn small ghost" onClick=${() => markExtraDead(doc, manifest, 'p1', key, !x.dead)}>
-          ${x.dead ? t('routes.undo', 'undo') : t('routes.died', 'died')}</button></div>
-      </div>`)}
-    </div>
-    </div>
+    ${stamped.length > 0 && html`<div class="rb-grid">${stamped.map(station)}</div>`}
+    ${extras.length > 0 && html`<div class="rb-sec"><h2>${t('routes.bonusTitle', 'Bonus Pokémon')}</h2><span class="small muted">${t('routes.bonusHint', 'Shinies and free gifts – they don’t use up an area')}</span></div>
+      <div class="rb-grid">${extras.map(([key, x]) => html`<article class=${`rb-st ${x.dead ? 'lost' : ''}`} key=${`x-${key}`}>
+        <div class="rb-st-h"><h3>${{ shiny: t('routes.bonusShiny', 'Shiny'), gift: t('routes.bonusGift', 'Gift'), static: t('routes.bonusStatic', 'Static encounter') }[x.reason] || t('routes.bonus', 'bonus')}</h3></div><p class="rb-note"></p>
+        <div class="rb-stamps n1"><${Stamp} enc=${{ outcome: 'caught', ...x }} slot="p1" pos=${1} name=${names.p1.name} solo area=${t('routes.bonusTitle', 'Bonus Pokémon')} onClick=${() => {}} /></div>
+        <div class="rb-st-f"><${StatusChip} status=${x.dead ? 'dead' : 'bonus'} /><button type="button" class="rb-act" onClick=${() => markExtraDead(doc, manifest, 'p1', key, !x.dead)}>${x.dead ? t('routes.undo', 'undo') : t('routes.died', 'died')}</button></div>
+      </article>`)}</div>`}
+    ${['all', 'open'].includes(filter) && (ahead.length > 0 || !ql) && html`<div class="rb-sec"><h2>${t('rb.ahead', 'Still open')}</h2>
+      <button class="btn small" onClick=${() => setAdding(true)}><${Icon} name="plus" size=${14} />${t('routes.addArea', 'Add area')}</button></div>
+      <div class="rb-grid">${ahead.map((x) => (x.kind === 'boss' ? boss(x) : station(x)))}</div>`}
+    ${stamped.length + extras.length + ahead.length === 0 && html`<div class="rb-empty">${t('rb.none', 'No routes match. Clear the search or pick another filter.')}</div>`}
     ${editing && html`<${EncounterModal} ...${editing} onClose=${() => setEditing(null)} />`}
     ${dying && html`<${DeathModal} area=${dying} onClose=${() => setDying(null)} />`}
     ${adding && html`<${AddArea} onClose=${() => setAdding(false)} />`}

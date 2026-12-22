@@ -2,7 +2,7 @@
    components (web/lib/cosmetics/components.mjs). Every rule here is app UI; the skins themselves come from the pack. */
 
 /* the quiet Routebound+ mark – one fixed gold on every skin (a light skin's dark --warn would hide the plus) */
-.plus-mark { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; color: #1b1a1f; background: #e1b05a;
+.plus-mark { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; color: var(--shell-2); background: #e1b05a;
   box-shadow: inset 0 -1px 0 #0003, 0 0 0 1px #0000001a; line-height: 0; }
 .plus-mark svg { display: block; }
 
@@ -46,7 +46,7 @@
 /* ---- components ---- */
 .cos-art-host { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .cos-banner { position: relative; overflow: hidden; width: 100%; background: var(--shell-3); }
-.cos-banner--profile { height: 160px; border-radius: var(--r-l); box-shadow: inset 0 0 0 1px #0007, 0 1px 0 #ffffff08; }
+.cos-banner--profile { height: 160px; border-radius: var(--r-l); box-shadow: inset 0 0 0 1px #0007; }
 .cos-banner--friend { height: 92px; }
 .cos-banner--card { height: 54px; border-radius: var(--r-m); }
 .cos-banner--fill { height: 100%; }
@@ -92,7 +92,7 @@
 .cos-rarity.r-common { color: var(--ink-2); } .cos-rarity.r-rare { color: var(--crs); } .cos-rarity.r-epic { color: var(--p4, #a993e6); } .cos-rarity.r-legendary { color: var(--warn); }
 .cos-pair { color: var(--ok-ink, var(--tri)); }
 .cos-pick-frame { display: grid; place-items: center; }
-.cos-pick-av { display: block; width: 100%; height: 100%; border-radius: 26%; background: linear-gradient(160deg, var(--shell-4, #3a3942), var(--shell-2)); box-shadow: 0 0 0 1px #0d0c10; }
+.cos-pick-av { display: block; width: 100%; height: 100%; border-radius: 26%; background: linear-gradient(160deg, var(--shell-4, #3a3942), var(--shell-2)); box-shadow: 0 0 0 1px var(--sk-line); }
 .cos-pick-plate { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 10px; }
 .cos-pick-plate .cos-pick-av { width: 30px; height: 30px; flex: none; }
 .cos-pick-plate b { font-size: 13px; }
@@ -122,7 +122,7 @@
 
 /* a locked theme for someone who can't try it live: how the app looks in it */
 .skin-shot { margin: 10px 0 0; display: grid; gap: 6px; max-width: 560px; }
-.skin-shot .cos-preview { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r-m); border: 1px solid var(--sk-line, #0d0c10); image-rendering: auto; }
+.skin-shot .cos-preview { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r-m); border: 1px solid var(--sk-line); image-rendering: auto; }
 
 /* "What Routebound+ holds" */
 .plus-show { margin-top: 6px; }
@@ -131,7 +131,7 @@
 .plus-show-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); max-height: 460px; overflow: auto; padding-right: 4px; }
 .plus-show-grid--frames { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .plus-show-grid--skins { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.plus-show-item { display: grid; gap: 5px; padding: 6px; border-radius: var(--r-m); background: var(--shell-3); border: 1px solid var(--sk-line, #0d0c10); outline: none; }
+.plus-show-item { display: grid; gap: 5px; padding: 6px; border-radius: var(--r-m); background: var(--shell-3); border: 1px solid var(--sk-line); outline: none; }
 .plus-show-item:hover, .plus-show-item:focus-visible { border-color: var(--edge-hi); }
 .plus-show-item:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .plus-show-art { position: relative; display: block; border-radius: 6px; overflow: hidden; background: var(--shell-2); }

@@ -5,7 +5,7 @@ import { RunDoc } from './lib/doc.mjs';
 import { loadData, RunData, speciesName } from './lib/data.mjs';
 import { SyncLink, PARTNER_TTL } from './lib/sync.mjs';
 import { setLang, guessLang, t, onLangChange } from './lib/i18n.mjs';
-import { applyTheme, applyStoredTheme } from './lib/theme.mjs';
+import { applyTheme, applyTone, applyStoredTheme } from './lib/theme.mjs';
 import { applySkin, refreshPack, setPackAccessProvider, devPackAccess } from './lib/cosmetics/index.mjs';
 import { initFavourites } from './lib/favourites.mjs';
 import { initHandheld, prewarm as prewarmHandheld } from './lib/handheld/look.mjs';
@@ -165,15 +165,6 @@ function Boundary({ children, route }) {
 
 const NO_INBOX = { inbox: [], alerts: [] };
 
-/** Hover light of the rail: the pointer's spot inside the item, for the radial gradient (styles.css .nav a::before). */
-function navLight(e) {
-  const a = e.target.closest?.('.nav a');
-  if (!a) return;
-  const r = a.getBoundingClientRect();
-  a.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
-  a.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
-}
-
 /**
  * Routebound+ at the foot of the rail – where "Buy me a coffee" was: the page about it (#/plus), no price, no nag. Members
  * (any tier) read "thank you" under it. Folded, a small mark in the window's bottom left corner instead. The coffee
@@ -264,7 +255,7 @@ function RailHint() {
   }, [shown]);
   if (!shown) return null;
   return html`<div class="rail-hint no-drag" role="status">
-    <span>${t('rail.playHint', 'The sidebar folds away while you play. This button, the left edge of the window or {key} bring it back.', { key: shortcut('Mod+B') })}</span>
+    <span>${t('rail.playHint', 'The bar folds away while you play. This button, the top edge of the window or {key} bring it back.', { key: shortcut('Mod+B') })}</span>
     <button class="btn small ghost" onClick=${() => setShown(false)}>${t('play.slowOk', 'Got it')}</button>
   </div>`;
 }
@@ -272,14 +263,16 @@ function RailHint() {
 function RailRun({ manifest, names, me, onlineSlots, linkStatus, session, navigate }) {
   const playing = session?.target.runId === manifest.id;
   const built = !!manifest.outputs?.[me];
-  // not built yet (joined, game still to build): the run's page has the next step
-  const open = () => (built ? navigate('play', { run: manifest.id }) : navigate(runSection(manifest), { run: manifest.id }));
-  const action = playing ? t('play.backToGame', 'Back to the game') : built ? t('rail.openGame', 'Click to play') : t('rail.openRun', 'Click to open the run');
+  const open = () => navigate(runSection(manifest), { run: manifest.id });
+  // (not built yet – joined, game still to build: no Play button, the run's page has the next step)
+  const playBtn = built && html`<button type="button" class="rail-play" onClick=${() => navigate('play', { run: manifest.id })} title=${playing ? t('play.backToGame', 'Back to the game') : `${t('nav.play', 'Play')} – ${manifest.name}`}>
+    <${Icon} name="play" size=${14} /><span>${playing ? t('play.backToGame', 'Back to the game') : t('nav.play', 'Play')}</span></button>`;
+  const action = t('rail.openRun', 'Click to open the run');
   if (runMode(manifest) === 'nuzlocke') {
     return html`<button type="button" class="power" onClick=${open} title=${`${t('rail.soloHint', 'Solo Nuzlocke – nobody to connect with')} · ${action}`}>
       <${Led} on=${playing} />
-      <div class="stack-s" style="gap:0"><b>${manifest.name}</b><span class="tiny">${playing ? t('rail.soloPlaying', 'Solo Nuzlocke · playing') : t('rail.solo', 'Solo Nuzlocke')}</span></div>
-    </button>`;
+      <span class="power-text"><b>${manifest.name}</b><span class="tiny">${playing ? t('rail.soloPlaying', 'Solo Nuzlocke · playing') : t('rail.solo', 'Solo Nuzlocke')}</span></span>
+    </button>${playBtn}`;
   }
   const others = othersOf(me, manifest);
   const live = others.filter((s) => onlineSlots.has(s));
@@ -292,8 +285,8 @@ function RailRun({ manifest, names, me, onlineSlots, linkStatus, session, naviga
   return html`<button type="button" class="power" onClick=${open}
     title=${`${others.length === 1 ? t('rail.liveHintGreen', 'Green light: your partner is connected') : t('rail.liveHintGroup', 'Green light: somebody of your group is connected')} · ${action}`}>
     <${Led} on=${live.length > 0} blink=${!!linkStatus && live.length < others.length} />
-    <div class="stack-s" style="gap:0"><b>${manifest.name}</b><span class="tiny">${text}</span></div>
-  </button>`;
+    <span class="power-text"><b>${manifest.name}</b><span class="tiny">${text}</span></span>
+  </button>${playBtn}`;
 }
 
 /**
@@ -521,6 +514,7 @@ function App() {
     try {
       const s = await api.get('/api/status');
       setStatus(s);
+      applyTone(s.config?.tone);
       applyTheme(s.config?.theme);
       // Routebound+: the chosen skin is remembered now and shows as soon as the pack is loaded and verified (in the background)
       applySkin(s.config?.skin);
@@ -1256,15 +1250,15 @@ function App() {
       ${native && html`<div class="titlebar-drag"></div>`}
       ${folded && html`<div class="rail-edge" aria-hidden="true" onPointerEnter=${peekIn} onPointerLeave=${peekOut}></div>`}
       ${hosted && folded && !fs && !playFold && !peek && html`<${RailPlus} float thanks=${thanks} here=${here === 'plus'} fx=${coffee.fx} onOpen=${coffee.clicked} />`}
-      ${(railHidden || playFold) && !fs && !peek && html`<button class="rail-open no-drag" onClick=${() => (playFold ? setPeek(true) : setHidden(false))} title=${`${t('rail.show', 'Show the sidebar')} (${shortcut('Mod+B')})`} aria-label=${t('rail.show', 'Show the sidebar')}><${Icon} name="sidebar" size=${18} /></button>`}
+      ${(railHidden || playFold) && !fs && !peek && html`<button class="rail-open no-drag" onClick=${() => (playFold ? setPeek(true) : setHidden(false))} title=${`${t('rail.show', 'Show the bar')} (${shortcut('Mod+B')})`} aria-label=${t('rail.show', 'Show the bar')}><${Icon} name="sidebar" size=${18} /></button>`}
       ${playFold && !fs && !peek && html`<${RailHint} />`}
       <aside class=${`rail ${native ? '' : 'web'} ${native ? 'drag' : ''}`} onPointerEnter=${folded ? peekIn : undefined} onPointerLeave=${folded ? peekOut : undefined}
         onfocusin=${folded ? peekIn : undefined} onfocusout=${folded ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) peekOut(); } : undefined}>
         <div class="brand no-drag"><${AppMark} size=${34} /><div class="name">Routebound</div>
           ${streamer && html`<a href="#/stream" class="onair on brand-onair" title=${t('stream.onAirHint', 'Streamer mode is on – codes, keys, paths and spoilers are covered')}>${t('stream.live', 'LIVE')}</a>`}</div>
-        ${!fs && html`<button class="rail-toggle no-drag" onClick=${() => setHidden(!railHidden)} title=${`${railHidden ? t('rail.pin', 'Keep the sidebar open') : t('rail.hide', 'Hide the sidebar')} (${shortcut('Mod+B')})`}
-            aria-label=${railHidden ? t('rail.pin', 'Keep the sidebar open') : t('rail.hide', 'Hide the sidebar')} aria-pressed=${!railHidden}><${Icon} name="sidebar" size=${16} /></button>`}
-        <nav class="nav no-drag" aria-label=${t('nav.aria', 'Sections')} onPointerOver=${navLight} onPointerMove=${navLight}>
+        ${!fs && html`<button class="rail-toggle no-drag" onClick=${() => setHidden(!railHidden)} title=${`${railHidden ? t('rail.pin', 'Keep the bar open') : t('rail.hide', 'Hide the bar')} (${shortcut('Mod+B')})`}
+            aria-label=${railHidden ? t('rail.pin', 'Keep the bar open') : t('rail.hide', 'Hide the bar')} aria-pressed=${!railHidden}><${Icon} name="sidebar" size=${16} /></button>`}
+        <nav class="nav no-drag" aria-label=${t('nav.aria', 'Sections')}>
           ${railGroups(new Set(NAV.map((n) => n.id))).map((ids, i) => html`${i > 0 && html`<hr class="nav-rule" />`}${ids.map((id) => NAV.find((n) => n.id === id)).map((n) => html`<${NavItem} key=${n.id} n=${n} here=${here} playingIn=${playingIn} session=${session} />`)}`)}
         </nav>
         <div class="rail-foot no-drag">
@@ -1274,7 +1268,7 @@ function App() {
           ${social.signedIn && social.me && html`<a class="rail-me" href="#/profile" aria-current=${route.route === 'profile' && !route.params.id ? 'page' : undefined} title=${t('pf.yours', 'Your profile')}>
             <${Avatar} user=${social.me} size=${30} /><span class="stack-s" style="gap:0"><b class="ellipsis">${social.me.name}</b><span class="tiny ellipsis">${social.me.status || `@${social.me.handle || ''}`}</span></span></a>`}
           ${hosted && !social.signedIn && html`<${RailSignIn} toast=${toast} />`}
-          <div class="nav rail-tools" onPointerOver=${navLight} onPointerMove=${navLight}>
+          <div class="nav rail-tools">
             ${hosted && html`<${RailPlus} thanks=${thanks} here=${here === 'plus'} fx=${!folded || peek ? coffee.fx : null} onOpen=${coffee.clicked} />`}
             ${FOOT_SECTIONS.map((id) => NAV.find((n) => n.id === id)).map((n) => html`<a key=${n.id} href=${`#/${n.id}`} class=${`rail-icon ${here === n.id ? 'active' : ''}`}
               aria-current=${here === n.id ? 'page' : undefined} title=${n.label} aria-label=${n.label} style=${`--na:${n.accent}`}><${NavIcon} name=${n.icon} /></a>`)}

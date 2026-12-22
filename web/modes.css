@@ -50,7 +50,7 @@
 .is-on .ms-screen { color: var(--lcd-5); --mi-accent: var(--lcd-4); }
 .ms-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, #00000022 0 1px, transparent 1px 3px); }
 
-.mm-blame { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-m); background: var(--sk-well, #15141a); border: 1px solid var(--sk-line, #0d0c10); }
+.mm-blame { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-m); background: var(--sk-well, #15141a); border: 1px solid var(--sk-line); }
 .mm-blame p { margin: 0; }
 .mm-old { margin: 0; }
 
@@ -104,7 +104,7 @@ button.mm-run-chip:hover { border-color: var(--edge-hi); }
 /* ---- the blame verdict ---- */
 .mm-verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: stretch; }
 .mm-who { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 14px 16px; border-radius: var(--r-l); background: var(--shell-3); border: 1px solid var(--edge);
-  box-shadow: inset 3px 0 0 var(--acc, var(--edge-hi)); }
+  box-shadow: inset 0 0 0 1px var(--acc, var(--edge-hi)); }
 .mm-who.most { border-color: color-mix(in srgb, var(--warn) 50%, var(--edge)); }
 .mm-big { font-size: 40px; line-height: 1.1; }
 .mm-tally { display: flex; gap: 4px; margin-top: 6px; height: 18px; flex-wrap: wrap; }

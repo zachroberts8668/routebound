@@ -1133,6 +1133,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
         shareScreen: config.shareScreen !== false,
         controls: config.controls || null,
         theme: config.theme || 'classic',
+        tone: config.tone || 'dark',
         speedGuard: config.speedGuard === true,
         turboMax: config.turboMax === true,
         fullTurbo: config.fullTurbo !== false,
@@ -1179,7 +1180,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
     const allowed = {};
     // No path-like keys here: emulatorPaths decides which program /launch runs, libraryFolders which folders are
     // scanned (set via /api/library/folders). Neither may be writable by a plain config POST.
-    for (const k of ['lang', 'onboarded', 'playerName', 'emulatorFor', 'lastRun', 'bootAnimation', 'sounds', 'shareScreen', 'shortcuts', 'controls', 'theme', 'pads', 'speedGuard', 'turboMax', 'fullTurbo', 'nativeCore', 'nativeEngine', 'gbLook', 'gpuBackend', 'gpuFallback', 'nag', 'nagOff', 'padNav', 'ctrRenderer', 'ctrScale', 'wholePixels', 'skin', 'launchAnimation', 'launchPace', 'launchClear', 'handheld', 'favourites', 'presence', 'usageCount', 'updateCheck', 'whatsNew', 'uiScale', 'uiScaleHint', 'ctrFfHintOff']) {
+    for (const k of ['lang', 'onboarded', 'playerName', 'emulatorFor', 'lastRun', 'bootAnimation', 'sounds', 'shareScreen', 'shortcuts', 'controls', 'theme', 'tone', 'pads', 'speedGuard', 'turboMax', 'fullTurbo', 'nativeCore', 'nativeEngine', 'gbLook', 'gpuBackend', 'gpuFallback', 'nag', 'nagOff', 'padNav', 'ctrRenderer', 'ctrScale', 'wholePixels', 'skin', 'launchAnimation', 'launchPace', 'launchClear', 'handheld', 'favourites', 'presence', 'usageCount', 'updateCheck', 'whatsNew', 'uiScale', 'uiScaleHint', 'ctrFfHintOff']) {
       if (k in body) allowed[k] = body[k];
     }
     // Discord Rich Presence (server/lib/discordactivity.mjs): on unless switched off
@@ -1225,6 +1226,7 @@ export function startServer({ port = 7373, host = '127.0.0.1', background = true
       }
     }
     // shape checks for the newer keys – the page validates too, but the config file shouldn't hold junk
+    if ('tone' in allowed && !['dark', 'light'].includes(allowed.tone)) delete allowed.tone;
     if ('theme' in allowed && !['classic', 'contrast', 'deutan', 'tritan'].includes(allowed.theme)) delete allowed.theme;
     if ('speedGuard' in allowed) allowed.speedGuard = allowed.speedGuard === true;
     if ('turboMax' in allowed) allowed.turboMax = allowed.turboMax === true;

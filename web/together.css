@@ -11,7 +11,7 @@
 .cards-dock .rps-cards { position: static; transform: none; width: auto; left: auto; bottom: auto; }
 .cards-dock:empty { display: none; }
 .tg-cards { display: flex; flex-direction: column; gap: 8px; }
-.tg-card { background: var(--shell-3); color: var(--ink); border: 1px solid var(--sk-line, #0d0c10); border-left: 3px solid var(--c, var(--ink-3)); border-radius: var(--r-l);
+.tg-card { background: var(--shell-3); color: var(--ink); border: 1px solid var(--sk-line); border: 1px solid var(--c, var(--ink-3)); border-radius: var(--r-l);
   padding: 10px 12px 11px; box-shadow: var(--lt-pop-shadow, 0 14px 30px #000a); animation: toast-in 0.22s cubic-bezier(.2,.8,.2,1); }
 .tg-card h4 { margin: 0; font-size: 13px; display: flex; gap: 8px; align-items: center; min-width: 0; }
 .tg-card h4 .grow { flex: 1; min-width: 0; }
@@ -28,11 +28,11 @@
 
 /* the gift picker */
 .tg-items { display: flex; flex-direction: column; gap: 2px; max-height: min(320px, 46vh); overflow: auto; padding: 3px; border-radius: var(--r-m);
-  background: var(--sk-well, #15141a); border: 1px solid var(--sk-line, #0d0c10); }
+  background: var(--sk-well, #15141a); border: 1px solid var(--sk-line); }
 .tg-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--ink);
   font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .tg-item:hover { background: var(--lt-hover, var(--shell-3)); }
-.tg-item.on { background: color-mix(in srgb, var(--crs) 22%, transparent); box-shadow: inset 2px 0 0 var(--crs); }
+.tg-item.on { background: color-mix(in srgb, var(--crs) 22%, transparent); box-shadow: inset 0 0 0 1px var(--crs); }
 .tg-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .tg-count { gap: 8px; align-items: center; }
 .tg-count b { min-width: 2ch; text-align: center; }

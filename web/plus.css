@@ -29,9 +29,9 @@
 .plus-lede { margin: 0; max-width: 58ch; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
 .plus-fine { margin: 0; max-width: 62ch; line-height: 1.5; }
 .plus-trial-msg { flex-basis: 100%; margin: 0; }
-.plus-member { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border-radius: var(--r-l); background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12); }
+.plus-member { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border-radius: var(--r-l); background: var(--shell-2); border: 1px solid var(--sk-line); }
 
-.plus-you { margin: 0; padding: 0; overflow: hidden; border-radius: var(--r-xl); background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12); box-shadow: inset 0 1px 0 #ffffff08, 0 10px 30px -12px #000a; }
+.plus-you { margin: 0; padding: 0; overflow: hidden; border-radius: var(--r-xl); background: var(--shell-2); border: 1px solid var(--sk-line); box-shadow: 0 10px 30px -12px #000a; }
 .plus-you-banner { position: relative; height: 140px; overflow: hidden; }
 .plus-you-banner > .cos-banner { height: 100%; }
 .plus-you-id { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 14px; padding: 0 20px; }
@@ -51,7 +51,7 @@
 
 /* a friends-list row with a nameplate behind it */
 .plus-plate { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: var(--r-m); overflow: hidden;
-  background: var(--shell-3); border: 1px solid var(--sk-line, #0f0e12); }
+  background: var(--shell-3); border: 1px solid var(--sk-line); }
 .plus-plate--pic > .cos-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
 .plus-plate > :not(.cos-preview):not(.cos-art-host) { position: relative; z-index: 1; }
 .plus-plate-av { flex: none; display: grid; place-items: center; }
@@ -61,11 +61,11 @@
 
 /* ---- themes, kept small: a strip of swatches and a small live preview (a dressed-up profile in the theme's colours) ---- */
 .plus-tbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 32px; align-items: center; padding: 20px 22px; border-radius: var(--r-xl);
-  background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12); box-shadow: inset 0 1px 0 #ffffff08; }
+  background: var(--shell-2); border: 1px solid var(--sk-line); box-shadow: inset 0 1px 0 #ffffff08; }
 .plus-tside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .plus-tstrip { display: grid; grid-template-columns: repeat(8, 34px); gap: 10px; }
 .plus-tchip { position: relative; width: 34px; height: 34px; padding: 0; border-radius: 10px; cursor: pointer; border: 0;
-  background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%); box-shadow: inset 0 0 0 1px #0000004d, inset 0 1px 0 #ffffff1f; transition: transform .12s ease; }
+  background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%); box-shadow: inset 0 0 0 1px #0000004d; transition: transform .12s ease; }
 .plus-tchip i { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--b); }
 .plus-tchip:hover { transform: translateY(-1px); }
 .plus-tchip.on { box-shadow: 0 0 0 2px var(--shell-2), 0 0 0 4px var(--ink); }
@@ -137,7 +137,7 @@
 .plus-look-pick { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
   border-radius: var(--r-l); }
 .plus-look-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.plus-look-art { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--r-l); background: #0b0a0e;
+.plus-look-art { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--r-l); background: var(--sk-well);
   box-shadow: 0 0 0 1px var(--edge, #2f2e36); transition: box-shadow .12s; }
 .plus-look-pick:hover .plus-look-art { box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus) 60%, var(--edge, #2f2e36)); }
 /* the one selected: a clear ring and a tick – there is only ever one */
@@ -172,8 +172,8 @@
 
 /* ---- the three tiers ---- */
 .plus-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
-.plus-tier { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-xl); background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12);
-  box-shadow: inset 0 1px 0 #ffffff08; }
+.plus-tier { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-xl); background: var(--shell-2); border: 1px solid var(--sk-line);
+  box-shadow: none; }
 .plus-tier .btn { align-self: flex-start; margin-top: auto; }
 .plus-tier .plus-ticks { margin-bottom: 6px; }
 .plus-tier.featured { background: linear-gradient(170deg, color-mix(in srgb, #e1b05a 12%, var(--shell-2)), var(--shell-2) 60%); border-color: color-mix(in srgb, #e1b05a 42%, var(--edge)); }
@@ -187,7 +187,7 @@
 .plus-cur { font-size: 20px; font-weight: 600; }
 
 /* ---- always free · where the money goes ---- */
-.plus-panel { padding: 24px 26px; border-radius: var(--r-xl); background: var(--shell-2); border: 1px solid var(--sk-line, #0f0e12); box-shadow: inset 0 1px 0 #ffffff08; }
+.plus-panel { padding: 24px 26px; border-radius: var(--r-xl); background: var(--shell-2); border: 1px solid var(--sk-line); box-shadow: none; }
 .plus-panel .plus-head { margin-bottom: 18px; }
 .plus-panel .plus-head h2 { font-size: 19px; }
 .plus-money { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
@@ -201,8 +201,8 @@
 .plus-cancel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
 .plus-cancel b { display: block; margin-bottom: 6px; font-weight: 600; }
 .plus-cancel p { margin: 0; line-height: 1.5; }
-.plus-faq { display: flex; flex-direction: column; max-width: 860px; border-top: 1px solid var(--sk-line, #0f0e12); }
-.plus-q { border-bottom: 1px solid var(--sk-line, #0f0e12); }
+.plus-faq { display: flex; flex-direction: column; max-width: 860px; border-top: 1px solid var(--sk-line); }
+.plus-q { border-bottom: 1px solid var(--sk-line); }
 .plus-q summary { display: flex; align-items: center; gap: 12px; padding: 16px 4px; font-weight: 600; cursor: pointer; list-style: none; }
 .plus-q summary::-webkit-details-marker { display: none; }
 .plus-q summary::after { content: '+'; margin-left: auto; font-family: var(--font-pixel); font-size: 18px; color: var(--ink-3); }

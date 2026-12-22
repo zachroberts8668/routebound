@@ -71,7 +71,7 @@ export const SHORTCUTS = (controls = null) => {
     ...(window.sls?.native ? [
       [shortcut('Mod+1–5', { space: true }), t('keys.sectionsNavStream', 'Library · SoulLink · Nuzlocke · Connection · Stream')],
       [shortcut('Mod+O', { space: true }), t('keys.add', 'Add games')],
-      [shortcut('Mod+B', { space: true }), t('keys.sidebarPlay', 'Show / hide the sidebar (while playing it slides in over the game)')],
+      [shortcut('Mod+B', { space: true }), t('keys.sidebarPlay', 'Show / hide the top bar (while playing it slides in over the game)')],
       // the interface size (lib/uiscale.mjs) – while a game fills the window, a shortcut above on the same key goes first
       [Object.values(uiScaleKeys({ space: true })).join('  '), t('keys.uiScale', 'Interface bigger · smaller · 100 % (while a game fills the window, its own shortcuts on these keys go first)')],
     ] : []),
@@ -137,7 +137,7 @@ export function GuideView() {
         [t('guide.s1t', 'Add your games'), t('guide.s1', 'Library › Add files. ROMs (.gb, .gbc, .gba, .nds, .zip) and ROM-hack patches are copied into your library.')],
         [t('guide.s2t', 'Create a SoulLink'), t('guide.s2Nav', 'SoulLink › Host new SoulLink: pick a game (and optionally a hack), the number of players, a randomizer preset and the names. The app builds the games in seconds.')],
         [t('guide.s3t', 'Invite the others'), t('guide.s3Nav', 'Create a code for each player (or send the invite file). Everyone adds their own copy of the game and gets an identical game – no ROM ever has to be shared. Playing alone? Use Nuzlocke › New Nuzlocke instead and skip this step.')],
-        [t('guide.s4t', 'Play'), t('guide.s4Nav', 'Press “Play” on the board or “Continue” in the overview. Your team, levels and HP are read live and appear on everyone’s board within a second. The game keeps running in the corner while you look elsewhere – the green light in the sidebar shows where it belongs.')],
+        [t('guide.s4t', 'Play'), t('guide.s4Nav', 'Press “Play” on the board or “Continue” in the overview. Your team, levels and HP are read live and appear on everyone’s board within a second. The game keeps running in the corner while you look elsewhere – the green light in the top bar shows where it belongs.')],
         [t('guide.s5t', 'Live together'), t('guide.s5', 'If a linked Pokémon faints, the pair dies for both of you automatically. The board, the graveyard and the log keep the score.')],
       ].map(([title, text], i) => html`<div class="step"><span class="n">${i + 1}</span><div><h3>${title}</h3><p>${text}</p></div><span></span></div>`)}
       <div class="row guide-fs"><span class="small muted grow">${t('fs.guideHint', 'The checklist in the library walks you through these steps.')}</span><${ShowFirstStepsButton} className="btn small" /></div>

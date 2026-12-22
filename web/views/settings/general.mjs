@@ -2,7 +2,7 @@
 // scheme and the Routebound+ theme.
 import { html, useState, useEffect } from '/vendor/htm-preact.mjs';
 import { t, LANGS, setLang, currentLang } from '../../lib/i18n.mjs';
-import { applyTheme } from '../../lib/theme.mjs';
+import { applyTheme, applyTone } from '../../lib/theme.mjs';
 import { Item, Group, Check } from './parts.mjs';
 import { SkinSetting } from './cosmetics.mjs';
 import { ShowFirstStepsButton } from '../firststeps.mjs';
@@ -13,9 +13,17 @@ import { resolveHotkeys, HOTKEY_IDS } from '../../lib/controls.mjs';
 import { IS_MAC } from '../../lib/platform.mjs';
 import { hotkeyLabel } from '../guide.mjs';
 
+/** Dark or light; a pick applies at once. */
+export function TonePicker({ value, onPick, disabled = false }) {
+  const cur = value || 'dark';
+  return html`<div class="seg" role="group" aria-label=${t('set.tone', 'Brightness')}>
+    ${[['dark', t('tone.dark', 'Dark')], ['light', t('tone.light', 'Light')]].map(([id, label]) => html`<button type="button" disabled=${disabled} class=${cur === id ? 'on' : ''} aria-pressed=${cur === id}
+      onClick=${() => { applyTone(id); onPick(id); }}>${label}</button>`)}</div>`;
+}
+
 const THEMES = () => [
-  ['classic', t('theme.classic', 'Classic'), t('theme.classicHint', 'Dark, the original colours')],
-  ['contrast', t('theme.contrast', 'High contrast'), t('theme.contrastHint', 'Black background, brighter text and edges')],
+  ['classic', t('theme.classic', 'Standard'), t('theme.classicHint', 'Vermilion, green, blue and violet inks')],
+  ['contrast', t('theme.contrast', 'High contrast'), t('theme.contrastHint', 'Black background, brighter text and edges – always dark')],
   ['deutan', t('theme.deutan', 'Red-green safe'), t('theme.deutanHint', 'For deuteranopia / protanopia: blue and orange instead of green and red')],
   ['tritan', t('theme.tritan', 'Blue-yellow safe'), t('theme.tritanHint', 'For tritanopia: teal and magenta instead of blue and yellow')],
 ];
@@ -85,6 +93,7 @@ export function GeneralSection({ cfg, save }) {
         <button class="btn ghost small" onClick=${() => dispatchEvent(new Event(WHATS_NEW_EVENT))}>${t('wn.open', 'What’s new in 3.0')}</button></div><//>
     <//>
     <${Group} title=${t('set.appearance', 'Appearance')} note=${t('set.themeText', 'Colour scheme of the whole app. The colour-blind schemes replace the green/red signals (alive, dead, warnings) with colours that stay apart with that colour vision.')}>
+      <${Item} id="tone"><${TonePicker} value=${cfg.tone} disabled=${cfg.theme === 'contrast'} onPick=${(id) => save({ tone: id })} /><//>
       <${Item} id="theme"><${ThemePicker} value=${cfg.theme} onPick=${(id) => save({ theme: id })} /><//>
       <${Item} id="skin"><${SkinSetting} cfg=${cfg} save=${save} /><//>
     <//>`;

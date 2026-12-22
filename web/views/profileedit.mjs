@@ -51,7 +51,7 @@ const partLabel = (id) => ({
 }[id]);
 const partWhere = (id) => ({
   banner: t('pe.whereBanner', 'Top of your profile'), frame: t('pe.whereFrame', 'Round your picture, everywhere it shows'), nameplate: t('pe.whereNameplate', 'Behind your row in friends’ lists'),
-  accent: t('pe.whereAccent', 'Your picture’s backdrop, the edge of your title and the page’s rules'), name: t('pe.whereName', 'Under your banner and in your sidebar chip'),
+  accent: t('pe.whereAccent', 'Your picture’s backdrop, the edge of your title and the page’s rules'), name: t('pe.whereName', 'Under your banner and in your chip in the top bar'),
   title: t('pe.whereTitle', 'Next to your name – a trophy you earned'), layout: t('pe.whereLayout', 'How your showcase sits on the page'), trophies: t('pe.whereTrophies', 'The three places in your showcase'),
   trusted: t('pe.whereTrusted', 'The Pokémon in your showcase'), fav: t('pe.whereFav', 'The cartridge in your showcase'), privacy: t('pe.wherePrivacy', 'Your profile, your numbers, what you’re playing'),
 }[id]);
@@ -149,8 +149,8 @@ function FriendsScene({ prof, accent, small = false }) {
         ${row({ name: 'Ida' }, null, t('pe.sampleIda', 'Platinum'), 'playing', '#7fb8d8', false)}
         ${row({ name: 'Mo' }, null, t('fr.offline', 'Offline'), 'offline', '#d49a2a', false)}
       </div></div>
-    <div class="pe-fs-col"><span class="pe-kicker">${t('pe.inSidebar', 'In your sidebar')}</span>${chip}
-      <p class="pe-hint">${t('pe.plateHint', 'The nameplate shows behind your row wherever friends list you. The sidebar chip shows your frame and status line.')}</p></div>
+    <div class="pe-fs-col"><span class="pe-kicker">${t('pe.inSidebar', 'In the top bar')}</span>${chip}
+      <p class="pe-hint">${t('pe.plateHint', 'The nameplate shows behind your row wherever friends list you. The chip in the top bar shows your frame and status line.')}</p></div>
   </div>`;
 }
 
@@ -293,7 +293,7 @@ function NamePick({ d, set, me, focus }) {
     <label class="field"><span>${t('pf.displayName', 'Display name')}</span><div class="row nowrap"><input type="text" class="grow" data-pad-first maxLength=${NAME_MAX} value=${d.name} placeholder=${discord} onInput=${(e) => set({ name: e.target.value })} /><span class="small faint">@${me.handle}</span></div>
       <span class="hint">${t('pf.displayNameHint', 'Empty: your Discord name ({name}).', { name: discord })}</span></label>
     <label class="field"><span>${t('pf.status', 'Status line')}</span><div class="row nowrap"><input ref=${st} type="text" class="grow" maxLength=${STATUS_MAX} value=${d.status} placeholder=${t('pf.statusPh', 'e.g. grinding Victory Road')} onInput=${(e) => set({ status: e.target.value })} />
-      <span class="small muted pf-count">${Array.from(d.status).length}/${STATUS_MAX}</span></div><span class="hint">${t('pe.statusHint', 'Under your name and in your sidebar chip.')}</span></label>
+      <span class="small muted pf-count">${Array.from(d.status).length}/${STATUS_MAX}</span></div><span class="hint">${t('pe.statusHint', 'Under your name and in your chip in the top bar.')}</span></label>
   </div>`;
 }
 

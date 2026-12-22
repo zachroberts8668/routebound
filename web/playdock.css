@@ -110,8 +110,8 @@ html.platform-linux .frame.rail-folded.app-native .rail-open ~ .main .session.fu
 /* ---- partner tiles ---------------------------------------------------------------------------------------------- */
 .ptiles { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 8px; min-width: 0; }
 .ptiles.bottom { display: flex; gap: 8px; height: 100%; }
-.pt { display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; background: #141318; border: 1px solid var(--edge-hi); border-radius: var(--r-l); overflow: hidden;
-  box-shadow: inset 0 1px 0 #ffffff0a; user-select: none; }
+.pt { display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; background: var(--sk-well); border: 1px solid var(--edge-hi); border-radius: var(--r-l); overflow: hidden;
+  box-shadow: none; user-select: none; }
 .pt-head { flex: none; box-sizing: border-box; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 9px; min-width: 0; color: var(--ink-2); font-size: 12px; line-height: 1; }
 .pt-head .ps-name { font-size: 12.5px; font-weight: 400; }
 .pt-screen { position: relative; margin: 0 6px 6px; border-radius: 6px; background: #000; overflow: hidden; aspect-ratio: var(--ar, 1.5); box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #ffffff08; }
@@ -128,7 +128,7 @@ html.platform-linux .frame.rail-folded.app-native .rail-open ~ .main .session.fu
 .session-stage { position: relative; }
 .attn { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(520px, calc(100% - 24px)); box-sizing: border-box; overflow: hidden;
   display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--sk-field, #141318) 94%, transparent);
-  border: 1px solid var(--edge-hi); border-left: 3px solid var(--cir); box-shadow: 0 18px 44px #000c;
+  border: 1px solid var(--edge-hi); border: 1px solid var(--cir); box-shadow: 0 18px 44px #000c;
   animation: attn-in .28s cubic-bezier(.2, .8, .2, 1); }
 .attn.catch { border-left-color: var(--tri); }
 .attn.cap { border-left-color: var(--warn); }
@@ -180,7 +180,7 @@ html.platform-win32 .app-native .rail-hint { left: 6px; }
 .gstrip-arrow:hover { background: var(--shell-3); }
 .gtrack-sum { color: var(--lcd-4); white-space: nowrap; }
 .gtrack-empty { position: relative; z-index: 1; }
-.gwho { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-family: var(--font-pixel); font-size: 11px; line-height: 1; color: #121116; position: relative; z-index: 1; }
+.gwho { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-family: var(--font-pixel); font-size: 11px; line-height: 1; color: var(--shell-2); position: relative; z-index: 1; }
 .gwho.who-bg-p1 { background: var(--p1); } .gwho.who-bg-p2 { background: var(--p2); } .gwho.who-bg-p3 { background: var(--p3); } .gwho.who-bg-p4 { background: var(--p4); }
 .gmon { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .gmon-top { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
@@ -247,7 +247,7 @@ html.platform-win32 .app-native .rail-hint { left: 6px; }
 .link-bar.inline[data-phase='invited'], .link-bar.stage[data-phase='invited'] { border-color: color-mix(in srgb, var(--tri) 55%, var(--edge-hi)); }
 .dock.bottom .dock-sec.link { width: 280px; }
 .link-bar.stage { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; width: min(560px, calc(100% - 24px)); max-width: none; box-sizing: border-box;
-  border-left: 3px solid var(--tri); box-shadow: 0 18px 44px #000c; animation: attn-pop .2s ease-out; }
+  border: 1px solid var(--tri); box-shadow: 0 18px 44px #000c; animation: attn-pop .2s ease-out; }
 .link-bar.stage ~ .attn { top: 84px; }
 /* the Shared World switch at the end of the live status (bottom dock: on the same row, to the right) */
 .live-status .world-toggle { align-self: flex-start; margin-left: -4px; font-size: 12.5px; }

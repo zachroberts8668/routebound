@@ -303,8 +303,8 @@ function PadPanel({ saved, save, nav, saveNav }) {
     </div>
     <${PadPicker} pads=${pads} saved=${saved} pad=${pad} onPick=${choose} />
     <${Item} id="pad-nav"><label class="check"><input type="checkbox" checked=${nav} onChange=${(e) => saveNav(e.target.checked)} /><span>${t('pad.nav', 'Navigate the app with a controller')}
-      <span class="hint">${pause ? t('pad.navHint', 'D-pad or left stick moves between buttons, A presses, B goes back, L and R switch sections or tabs, Start jumps to the sidebar, the right stick scrolls. While a game runs, the controller belongs to the game – pause it ({button} or Home) to use the menus.', { button: pause })
-        : t('pad.navHintHome', 'D-pad or left stick moves between buttons, A presses, B goes back, L and R switch sections or tabs, Start jumps to the sidebar, the right stick scrolls. While a game runs, the controller belongs to the game – pause it (Home) to use the menus.')}</span></span></label><//>
+      <span class="hint">${pause ? t('pad.navHint', 'D-pad or left stick moves between buttons, A presses, B goes back, L and R switch sections or tabs, Start jumps to the top bar, the right stick scrolls. While a game runs, the controller belongs to the game – pause it ({button} or Home) to use the menus.', { button: pause })
+        : t('pad.navHintHome', 'D-pad or left stick moves between buttons, A presses, B goes back, L and R switch sections or tabs, Start jumps to the top bar, the right stick scrolls. While a game runs, the controller belongs to the game – pause it (Home) to use the menus.')}</span></span></label><//>
     <div class="row">
       <div class="seg" role="group" aria-label=${t('pad.layouts', 'Button layout')}>
         ${PAD_PRESETS.map((p) => html`<button type="button" class=${!custom && preset.id === p.id ? 'on' : ''} aria-pressed=${!custom && preset.id === p.id} onClick=${() => pick(p.id)}>${p.id === 'nintendo' ? t('pad.nintendo', 'Nintendo layout (A right)') : t('pad.xbox', 'Xbox layout (A bottom)')}</button>`)}

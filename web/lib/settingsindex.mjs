@@ -32,6 +32,7 @@ export const SETTINGS = [
   { id: 'animations', section: 'general', keys: ['set.boot'], kw: 'boot intro start-up startup cartridge animation motion reduce motion' },
   { id: 'sounds', section: 'general', keys: ['set.soundsAll'], kw: 'audio chime ping notification sfx effects töne geräusche klänge sons sonidos suoni' },
   { id: 'tour', section: 'general', keys: ['set.replayOnboarding', 'fs.showAgain', 'wn.open'], kw: 'onboarding welcome intro tutorial first start first steps checklist whats new news 3.0 update neuigkeiten neu nouveautés novedades novità willkommen erste schritte bienvenue premiers pas bienvenida primeros pasos benvenuto primi passi' },
+  { id: 'tone', section: 'general', keys: ['set.tone', 'tone.dark', 'tone.light'], kw: 'light mode dark mode brightness day night white bright hell dunkel helligkeit clair sombre claro oscuro chiaro scuro' },
   { id: 'theme', section: 'general', keys: ['set.appearance', 'set.theme', 'set.themeText', 'theme.classic', 'theme.contrast', 'theme.deutan', 'theme.tritan'],
     kw: 'appearance colour color colors colours dark mode high contrast colour-blind colorblind color blind accessibility a11y design look darstellung farbe farbenblind kontrast couleur daltonien contraste color daltónico colore daltonico' },
   { id: 'skin', section: 'general', keys: ['skin.title', 'skin.note', 'skin.dark', 'skin.light'],

@@ -443,28 +443,88 @@ function pathFor(name) {
 /** An icon's 16×16 bitmap as SVG path data – for drawing it elsewhere (the share card's canvas: Path2D). */
 export const pixelIconPath = (name) => pathFor(name);
 
+// Line icons (24 px grid, round caps), the app's one icon set. A leading F: a filled shape (play, fast). Names without one
+// here (the Discord mark) keep their bitmap; the bitmaps also draw the share card (pixelIconPath).
+const LINES = {
+  library: 'M4 4h5v16H4zM9 4h5v16H9zM15.5 5l3.6-.9L22 19l-3.6.9z',
+  link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
+  play: 'F6 4l14 8-14 8z',
+  signal: 'M12 18h.01M8.5 14.5a5 5 0 0 1 7 0M5.5 11a9.3 9.3 0 0 1 13 0M2.5 7.6a13.6 13.6 0 0 1 19 0',
+  scroll: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  gear: 'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.9-2.6 2.2-2.6 4M12 17.5h.01',
+  grave: 'M6 21V10a6 6 0 0 1 12 0v11M3.5 21h17M12 8v6M9.8 10.2h4.4',
+  plus: 'M12 5v14M5 12h14',
+  folder: 'M3 6.5h6l2 2.5h10v10.5H3z',
+  fast: 'F3 5l8.5 7L3 19zM12.5 5l8.5 7-8.5 7z',
+  pause: 'M8 5v14M16 5v14',
+  resume: 'F6 4l14 8-14 8z',
+  save: 'M4 4h12.5L20 7.5V20H4zM8 4v5h7V4M8 20v-6h8v6',
+  load: 'M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v5h16v-5',
+  download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v5h16v-5',
+  camera: 'M3 7.5h4.5L9 5h6l1.5 2.5H21V19H3zM12 9.8a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z',
+  sound: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.2a8 8 0 0 1 0 11.6',
+  mute: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  shrink: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  reset: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4 4v4.5h4.5',
+  sync: 'M20 11a8 8 0 0 0-14.3-4M4 4v4h4M4 13a8 8 0 0 0 14.3 4M20 20v-4h-4',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20.5 20.5',
+  check: 'M4.5 12.5l5 5L19.5 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  ball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h6M15 12h6M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  candy: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM8 9.5L3 6v5zM16 14.5l5 3.5v-5zM10.5 10.5l3 3',
+  coin: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8v8M9.5 8h5M9.5 16h5',
+  repel: 'M8 9h7v12H8zM9.5 9V6h4v3M13.5 4.5H9.5M17 4h.01M20 3h.01M20 6h.01',
+  user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0',
+  friends: 'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.4a3.3 3.3 0 0 1 0 6.2M17.5 14.6a6 6 0 0 1 3.7 5.4',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  heart: 'M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  popout: 'M4 5h16v14H4zM12 12h6v5h-6z',
+  layoutTb: 'M4 4h16v16H4zM4 12h16',
+  layoutLr: 'M4 4h16v16H4zM12 4v16',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  map: 'M3.5 6l5.5-2 6 2 5.5-2v14L15 20l-6-2-5.5 2zM9 4v14M15 6v14',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2',
+  move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+  lock: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11',
+  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  stream: 'M3 5h18v12H3zM9 21h6M12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  sidebar: 'M4 4h16v16H4zM4 9h16',
+  stack: 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
+  tiles: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  panelLeft: 'M4 4h16v16H4zM9.5 4v16',
+  panelRight: 'M4 4h16v16H4zM14.5 4v16',
+  chevDown: 'M5 9l7 7 7-7',
+  chevUp: 'M5 15l7-7 7 7',
+  trophy: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3.3 4M17 6h3a3 3 0 0 1-3.3 4M12 14v4M8 20.5h8',
+  star: 'M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.200 9.600l6.1-.8z',
+  dice: 'M4 4h16v16H4zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',
+  bolt: 'M13 2.500L5 13.500h6L10 21.500l8.500-11.500h-6z',
+  crown: 'M4 18V7l4.500 4.500L12 5l3.500 6.500L20 7v11zM4 21h16',
+  badge: 'M12 3l6.500 3.500v7L12 21l-6.500-7.500v-7zM12 8.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',
+  coffee: 'M5 10h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11.500h2a2.500 2.500 0 0 1 0 5h-2M8 3.500v3M12 3.500v3',
+};
+
 export function Icon({ name, size, title }) {
+  const line = LINES[name];
+  if (line) {
+    const filled = line[0] === 'F';
+    return html`<svg class="ic" viewBox="0 0 24 24" width=${size} height=${size} fill=${filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width=${filled ? 1.5 : size && size <= 12 ? 3 : size && size >= 32 ? 1.5 : 2}
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden=${title ? undefined : 'true'} role=${title ? 'img' : undefined}>
+      ${title && html`<title>${title}</title>`}<path d=${filled ? `M${line.slice(1)}` : line} /></svg>`;
+  }
   return html`<svg viewBox="0 0 16 16" width=${size} height=${size} shape-rendering="crispEdges" aria-hidden=${title ? undefined : 'true'} role=${title ? 'img' : undefined}>
     ${title && html`<title>${title}</title>`}<path d=${pathFor(name)} fill="currentColor" />
   </svg>`;
 }
 
 
-/** The app icon in small: handheld with the two linked rings (build/icon.svg, without the buttons). */
+/** The mark: two stamps overlapping, one ink each. */
 export function AppMark({ size = 32 }) {
-  return html`<svg class="app-mark" viewBox="100 100 824 824" width=${size} height=${size} aria-hidden="true">
-    <defs>
-      <linearGradient id="am-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34323f" /><stop offset="1" stop-color="#0c0b10" /></linearGradient>
-      <filter id="am-glow" filterUnits="userSpaceOnUse" x="150" y="150" width="724" height="560"><feGaussianBlur stdDeviation="22" /></filter>
-    </defs>
-    <rect x="100" y="100" width="824" height="824" rx="190" fill="url(#am-body)" />
-    <rect x="160" y="170" width="704" height="560" rx="70" fill="#060508" />
-    <rect x="190" y="200" width="644" height="500" rx="44" fill="#13201a" />
-    <g filter="url(#am-glow)"><g transform="translate(272 330) scale(15)"><path fill="#6f9bff" d="M4 2h6v2H4zM2 4h2v8H2zM10 4h2v2h-2zM10 10h2v2h-2zM4 12h6v2H4z" /><path fill="#ff74d4" d="M22 2h6v2h-6zM28 4h2v8h-2zM20 4h2v2h-2zM20 10h2v2h-2zM22 12h6v2h-6z" /></g></g>
-    <g shape-rendering="crispEdges" transform="translate(272 330) scale(15)"><path fill="#8cb0ff" d="M4 2h6v2H4zM2 4h2v8H2zM10 4h2v2h-2zM10 10h2v2h-2zM4 12h6v2H4z" /><path fill="#ff8fdc" d="M22 2h6v2h-6zM28 4h2v8h-2zM20 4h2v2h-2zM20 10h2v2h-2zM22 12h6v2h-6z" /><path fill="#f2ffdc" d="M12 6h8v4h-8z" /></g>
-    <circle cx="300" cy="820" r="30" fill="#ff4a3d" />
-    <circle cx="640" cy="820" r="40" fill="#ff74d4" opacity=".7" /><circle cx="760" cy="790" r="40" fill="#6f9bff" opacity=".7" />
-  </svg>`;
+  return html`<svg class="app-mark" viewBox="0 0 32 32" width=${size} height=${size} aria-hidden="true">
+    <circle cx="12" cy="16" r="9" fill="none" stroke="#ff7058" stroke-width="2.6" /><circle cx="20" cy="16" r="9" fill="none" stroke="#46c48e" stroke-width="2.6" /></svg>`;
 }
 
 // Fine line icons for the main navigation (24 px grid, 1.6 px strokes) – each one has its own small hover motion

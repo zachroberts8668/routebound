@@ -4,7 +4,7 @@
 
 /* sticky bar: the frame's own top colour, so it is invisible until content slides under it */
 .set-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 16px; margin: 0 -36px 18px; padding: 16px 36px 12px;
-  background: linear-gradient(var(--bg-top, #1c1b21) 84%, transparent); }
+  background: linear-gradient(var(--shell) 84%, transparent); }
 .app-native .set-bar { padding-top: 28px; } /* stuck, the tabs stay clear of the window's drag strip */
 html.platform-win32 .app-native .set-bar { padding-top: 40px; }
 /* whatever gets the focus (Tab, the controller) scrolls into view below the bar, not under it */
@@ -18,7 +18,7 @@ html.platform-win32 .app-native .main:has(.set-bar) { scroll-padding-top: 120px;
 
 /* the search: the app's input as a pill, with its lens and a key hint */
 .set-search { display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 150px; margin-left: auto; height: 38px; padding: 0 10px 0 13px;
-  border-radius: 999px; background: var(--sk-field, #121116); border: 1px solid var(--sk-line, #0b0a0e); box-shadow: var(--lt-inset, inset 0 1px 2px #0007); color: var(--ink-3); cursor: text; }
+  border-radius: 999px; background: var(--sk-field, #121116); border: 1px solid var(--sk-line); box-shadow: var(--lt-inset, inset 0 1px 2px #0007); color: var(--ink-3); cursor: text; }
 .set-search:focus-within { border-color: var(--focus, var(--crs)); color: var(--ink-2); }
 .set-search > svg { flex: none; display: block; position: relative; top: 1px; } /* measured: the lens sat 0.6 px (bbox) / 1.3 px (ink) above the pill's centre */
 .set-search input[type='search'] { flex: 1; min-width: 0; width: auto; height: 100%; padding: 0; border: 0; background: transparent; box-shadow: none; }
@@ -52,7 +52,7 @@ html.platform-win32 .app-native .main:has(.set-bar) { scroll-padding-top: 120px;
 @media (prefers-reduced-motion: reduce) { .set-item.set-flash { animation: none; outline-color: var(--focus, var(--crs)); } }
 
 .set-note { margin-top: -6px; }
-.set-elsewhere { display: flex; gap: 8px; align-items: center; color: var(--ink-3); padding-top: 12px; border-top: 1px solid #0f0e12; }
+.set-elsewhere { display: flex; gap: 8px; align-items: center; color: var(--ink-3); padding-top: 12px; border-top: 1px solid var(--sk-line); }
 .set-elsewhere svg { flex: none; display: block; position: relative; top: 1px; } /* measured 0.7–1.1 px above the text line's centre */
 .set-elsewhere a { color: var(--ink-2); }
 .set-elsewhere a:hover { color: var(--ink); }

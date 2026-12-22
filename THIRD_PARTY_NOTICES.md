@@ -18,6 +18,8 @@ this repository are linked; the others are available at the linked projects.
 | Universal Pokémon Randomizer ZX | 4.6.1 | GPL-3.0 | `tools/upr/PokeRandoZX.jar` (Gen 1–7, also the 3DS games); two of its classes in a modified form, source next to them: `tools/upr-bridge/com/dabomstew/pkrandom/pokemon/Effectiveness.java` (EnumMap instead of HashMap) and `tools/upr-bridge/com/dabomstew/pkrandom/SysConstants.java` (`-Dsouldew.upr.root` working folder) | https://github.com/Ajarmar/universal-pokemon-randomizer-zx (corresponding source: tag v4.6.1) |
 | Pixelify Sans (font) | – | SIL OFL 1.1 ([text](web/assets/fonts/OFL-PixelifySans.txt)) | `web/assets/fonts/PixelifySans-*` | https://github.com/eifetx/Pixelify-Sans |
 | IBM Plex Sans / Plex Mono (fonts) | – | SIL OFL 1.1 ([text](web/assets/fonts/OFL-IBMPlex.txt)) | `web/assets/fonts/IBMPlex*` | https://github.com/IBM/plex |
+| Dela Gothic One (font) | – | SIL OFL 1.1 ([text](web/assets/fonts/OFL-DelaGothicOne.txt)) | `web/assets/fonts/DelaGothicOne-*` | https://github.com/syakuzen/DelaGothic |
+| Zen Kaku Gothic New (font) | – | SIL OFL 1.1 ([text](web/assets/fonts/OFL-ZenKakuGothicNew.txt)) | `web/assets/fonts/ZenKakuGothicNew-*` | https://github.com/googlefonts/zen-kakugothic |
 | libretro API headers (`libretro.h`, `libretro_vulkan.h`) | from libretro-common | MIT (in the files) | `native/ctr-host/` | https://github.com/libretro/libretro-common |
 
 `web/assets/fonts/PixelDigits-*.ttf` is made by this project (`scripts/build-pixel-digits.mjs`) and is under the

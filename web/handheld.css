@@ -42,7 +42,7 @@
 .hh-foot { flex: none; display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px 12px; border-top: 1px solid color-mix(in srgb, var(--edge) 55%, transparent); }
 .hh-menu { position: relative; }
 .hh-menu-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; display: flex; flex-direction: column; min-width: 220px; padding: 6px; border-radius: 12px;
-  background: var(--sk-field, var(--shell-2)); border: 1px solid var(--sk-line, #0f0e12); box-shadow: 0 10px 30px #0008; }
+  background: var(--sk-field, var(--shell-2)); border: 1px solid var(--sk-line); box-shadow: 0 10px 30px #0008; }
 .hh-menu-pop > button { text-align: left; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
 .hh-menu-pop > button:hover, .hh-menu-pop > button:focus-visible { background: var(--lt-hover, var(--shell-3)); }
 .hh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -53,12 +53,12 @@
 .hh-stage:active { cursor: grabbing; }
 .hh-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hh-views { position: absolute; left: 14px; top: 14px; display: flex; gap: 2px; padding: 3px; border-radius: 999px;
-  background: color-mix(in srgb, var(--shell-2) 82%, transparent); border: 1px solid var(--sk-line, #0f0e12); backdrop-filter: blur(6px); }
+  background: color-mix(in srgb, var(--shell-2) 82%, transparent); border: 1px solid var(--sk-line); backdrop-filter: blur(6px); }
 .hh-view { border: 0; background: none; color: var(--ink-2, #b9b4aa); font: inherit; font-size: 13px; padding: 6px 13px; border-radius: 999px; cursor: pointer; }
 .hh-view.on { background: var(--shell-4); color: var(--ink, #ebe6da); }
 .hh-tools { position: absolute; right: 14px; top: 14px; display: flex; gap: 4px; }
 .hh-hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 9px 14px; border-radius: 10px; font-size: 13px; white-space: nowrap;
-  background: color-mix(in srgb, var(--shell-2) 92%, transparent); border: 1px solid var(--sk-line, #0f0e12); box-shadow: 0 6px 24px #0006; }
+  background: color-mix(in srgb, var(--shell-2) 92%, transparent); border: 1px solid var(--sk-line); box-shadow: 0 6px 24px #0006; }
 .hh-ring { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; border-radius: 10px;
   border: 1.5px dashed color-mix(in srgb, var(--sk-accent, var(--tri)) 80%, #fff); transition: opacity .15s; }
 .hh-knob { position: absolute; width: 13px; height: 13px; border-radius: 50%; pointer-events: auto; background: var(--sk-accent, var(--tri));
@@ -75,7 +75,7 @@
 .hh-crumbs > span { color: var(--ink-3, #8a8579); }
 .hh-ptitle { padding-top: 16px; }
 .hh-variant { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; text-decoration: none; color: inherit;
-  background: var(--sk-well, var(--shell)); border: 1px solid var(--sk-line, #0f0e12); }
+  background: var(--sk-well, var(--shell)); border: 1px solid var(--sk-line); }
 .hh-variant > b { font-size: 13px; font-weight: 600; flex: 1; }
 .hh-shellnote { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--amber, #e1b05a) 12%, transparent); color: var(--ink-2, #b9b4aa); }
 .hh-skins.muted-skins .hh-skin:not(.none) .hh-skin-art { filter: saturate(.55) brightness(.8); }
@@ -106,7 +106,7 @@
 .hh-skin.satin .hh-skin-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(125deg, #ffffff14 0, transparent 50%); }
 .hh-skin.none .hh-skin-art { background: color-mix(in srgb, var(--sk-accent, var(--tri)) 58%, var(--shell-4)); }
 .hh-fin { display: flex; gap: 4px; }
-.hh-finb { flex: 1; border: 1px solid var(--sk-line, #0f0e12); background: var(--sk-well, var(--shell)); color: var(--ink-2, #b9b4aa); font: inherit; font-size: 13px;
+.hh-finb { flex: 1; border: 1px solid var(--sk-line); background: var(--sk-well, var(--shell)); color: var(--ink-2, #b9b4aa); font: inherit; font-size: 13px;
   padding: 6px 0; border-radius: 9px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; justify-content: center; }
 .hh-finb.on { color: var(--ink, #ebe6da); border-color: color-mix(in srgb, var(--sk-accent, var(--tri)) 60%, transparent); }
 .hh-finb.f-holo.on { background: linear-gradient(110deg, #f4c8e830, #c8f0f430, #f8f0c030); }
@@ -149,7 +149,7 @@
 .hh-cell > .hh-stk .hh-stk-m { right: auto; left: 4px; }
 .hh-skins .hh-cell .hh-fav { top: 8px; right: 8px; }
 .hh-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
-.hh-filter { border: 1px solid var(--sk-line, #0f0e12); background: var(--sk-well, var(--shell)); color: var(--ink-2, #b9b4aa); font: inherit; font-size: 12.5px;
+.hh-filter { border: 1px solid var(--sk-line); background: var(--sk-well, var(--shell)); color: var(--ink-2, #b9b4aa); font: inherit; font-size: 12.5px;
   padding: 5px 11px; border-radius: 999px; cursor: pointer; }
 .hh-filter.on { color: var(--ink, #ebe6da); border-color: color-mix(in srgb, var(--sk-accent, var(--tri)) 60%, transparent); background: color-mix(in srgb, var(--sk-accent, var(--tri)) 14%, var(--sk-well, var(--shell))); }
 .hh-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 12px; border-radius: 12px; border: 1px dashed var(--sk-line, #3a3940); text-align: center; }
