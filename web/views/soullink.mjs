@@ -7,7 +7,7 @@ import { buildLogText, serverErrorText, javaCrashText } from '../lib/errors.mjs'
 import { diag } from '../lib/diag.mjs';
 import { catalog, gameById, hackById, gameTitle, patchLabel, patchFits, patchDiag, genFromSystem } from '../lib/data.mjs';
 import { PRESETS, DEFAULT_VALUES, localizeRandomizer, randomSeed, sameSettings, withDefaults, fieldActive, fieldEnabled, forGen, buildValues, lockedOptions, valuesForGame } from '/shared/randomizer-options.mjs';
-import { Cart, coverOf } from './library.mjs';
+import { coverOf } from './library.mjs';
 import { RestartModal } from './restart.mjs';
 import { mySlotIn } from '../lib/restart.mjs';
 import { numberedName, baseRomsFor, needsIdenticalRom, pairJoin, joinGameId, isHackRun, ownWorldJoin, sharedSeedOf } from '/shared/restart.mjs';
@@ -143,7 +143,19 @@ function RunCaption({ r }) {
   </div>`;
 }
 
-/** Cartridge + status caption + a small menu (restart / delete); actions: buttons under the caption. */
+/** A run as a stamp book: its cover in the game's colour with the players' rings; a finished run is stamped with how it ended. */
+function RunBook({ r, title, sub, cover, color, onClick }) {
+  const st = runState(r);
+  const [broken, setBroken] = useState(null);
+  return html`<button class=${`book ${st}`} style=${color ? `--k:${color}` : ''} onClick=${onClick}>
+    <span class="book-rings" aria-hidden="true">${slotsOf(r).map((s) => html`<i key=${s} style=${`--c:var(--${s})`}></i>`)}</span>
+    <b class="book-title">${title}</b><span class="book-sub">${sub}</span>
+    ${cover && broken !== cover && html`<img class="pixel" src=${cover} alt="" loading="lazy" onError=${() => setBroken(cover)} />`}
+    ${st !== 'active' && html`<span class="book-end">${stateLabel(st)}</span>`}
+  </button>`;
+}
+
+/** The run's book + status caption + a small menu (restart / delete); actions: buttons under the caption. */
 export function RunCard({ r, sub, onOpen, actions }) {
   const { library, setRunId, navigate } = useApp();
   // a SoulLink with partners restarts from its own page: only there is its live document open, which tells the
@@ -163,8 +175,8 @@ export function RunCard({ r, sub, onOpen, actions }) {
   // the menu closes when the pointer leaves the card or the keyboard focus leaves the menu
   return html`<div class=${`run-card ${st}`} onMouseLeave=${() => setMenu(false)} onKeyDown=${(e) => e.key === 'Escape' && setMenu(false)}
     onfocusout=${(e) => menu && !(e.currentTarget.contains(e.relatedTarget) && e.relatedTarget.closest('.run-menu, .run-menu-btn')) && setMenu(false)}>
-    <${Cart} title=${r.name || (h ? h.name : g ? gameTitle(g) : r.game?.title) || t('runs.untitled', 'Run')} sub=${sub ?? (h ? h.name : g ? gameTitle(g) : r.game?.title || '')} cover=${coverOf(library, { gameId: r.game?.id, hackId: r.game?.hackId })}
-      color=${h?.color || g?.color} system=${r.game?.system} hack=${!!h} missing=${st !== 'active'} owned=${st === 'active'} onClick=${onOpen} />
+    <${RunBook} r=${r} title=${r.name || (h ? h.name : g ? gameTitle(g) : r.game?.title) || t('runs.untitled', 'Run')} sub=${sub ?? (h ? h.name : g ? gameTitle(g) : r.game?.title || '')} cover=${coverOf(library, { gameId: r.game?.id, hackId: r.game?.hackId })}
+      color=${h?.color || g?.color} onClick=${onOpen} />
     <button class="run-menu-btn" aria-haspopup="menu" aria-expanded=${menu} aria-label=${t('runs.menu', 'Run options')} onClick=${() => setMenu(!menu)}>⋯</button>
     ${menu && html`<div class="run-menu" role="menu">
       ${st !== 'active' && html`<button role="menuitem" onClick=${() => { setMenu(false); restartHere(); }}><${Icon} name="reset" size=${14} />${t('runs.restart', 'New attempt …')}</button>`}
@@ -274,7 +286,7 @@ function RunsHome({ mode }) {
     <${FirstSteps} mode=${mode} />
     <${RunningHere} mode=${mode} />
     <${RunStats} runs=${all} mode=${mode} />
-    ${runs.length > 0 && html`<section class="stack"><h2>${solo ? t('runs.yourSolos', 'Your Nuzlockes') : t('runs.yourLinks', 'Your SoulLinks')}</h2><div class="shelf">
+    ${runs.length > 0 && html`<section class="stack"><h2>${solo ? t('runs.yourSolos', 'Your Nuzlockes') : t('runs.yourLinks', 'Your SoulLinks')}</h2><div class="shelf books">
       ${runs.map((r) => {
         const g = gameById(r.game?.id);
         const h = r.game?.hackId ? hackById(r.game.hackId) : null;
@@ -282,7 +294,7 @@ function RunsHome({ mode }) {
           onOpen=${() => board(r)} actions=${actions(r)} />`;
       })}
     </div></section>`}
-    ${togethers.length > 0 && html`<section class="stack"><h2>${t('pt.yourRuns', 'Playing together')}</h2><div class="shelf">
+    ${togethers.length > 0 && html`<section class="stack"><h2>${t('pt.yourRuns', 'Playing together')}</h2><div class="shelf books">
       ${togethers.map((r) => html`<${RunCard} key=${r.id} r=${r} sub=${[t('pt.title', 'Play together'), ago(when(r))].join(' · ')} onOpen=${() => board(r)} actions=${actions(r)} />`)}
     </div></section>`}
     ${runs.length === 0 && (solo ? html`<div class="grid-2 entry-choices">

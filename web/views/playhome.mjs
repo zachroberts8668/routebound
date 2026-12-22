@@ -32,7 +32,7 @@ export function PlayHome() {
   }
   return html`<div class="stack-l">
     <div class="topbar"><h1>${t('nav.play', 'Play')}</h1>${sections}</div>
-    ${runs.length > 0 && html`<section class="stack"><h2>${t('play.continueRuns', 'Continue a run')}</h2><div class="shelf">
+    ${runs.length > 0 && html`<section class="stack"><h2>${t('play.continueRuns', 'Continue a run')}</h2><div class="shelf books">
       ${runs.map((r) => html`<${RunCard} key=${r.id} r=${r} onOpen=${() => navigate('play', { run: r.id })}
         actions=${html`<button class="btn small go" onClick=${() => navigate('play', { run: r.id })}><${Icon} name="play" size=${14} />${t('runs.continue', 'Continue')}</button>
           <button class="btn small ghost" onClick=${() => navigate(runSection(r), { run: r.id })}>${t('runs.board', 'Board')}</button>`} />`)}</div></section>`}

@@ -119,7 +119,21 @@ html[data-theme='contrast'] .rb-cover { border-bottom: 1px solid var(--bar-line)
 @keyframes rb-overprint { 0% { opacity: 0; transform: rotate(-20deg) scale(1.3); } 100% { opacity: 1; transform: rotate(-11deg); } }
 .rb-stamp.pressing { animation: rb-press .7s cubic-bezier(.16, 1, .3, 1) both; }
 .rb-void.pressing { animation: rb-overprint .55s cubic-bezier(.16, 1, .3, 1) both; }
-@media (prefers-reduced-motion: reduce) { .rb-stamp.pressing, .rb-void.pressing { animation: none; } }
+/* the biggest moment: a group is complete – the stamps land one after the other, the last one shakes the card, and gold
+   spreads from where they overlap. (.gilt can come later on its own: the team is read a moment after the catch.) */
+.rb-st { isolation: isolate; }
+.rb-st.struck { --hit: .55s; animation: rb-thump .45s var(--hit) cubic-bezier(.16, 1, .3, 1); }
+.rb-st.struck.p3 { --hit: .85s; } .rb-st.struck.p4 { --hit: 1.15s; }
+.rb-st.struck .rb-stamp:not(.blank) { animation: rb-press .6s cubic-bezier(.16, 1, .3, 1) both; }
+.rb-st.struck .rb-stamp.s2 { animation-delay: .3s; } .rb-st.struck .rb-stamp.s3 { animation-delay: .6s; } .rb-st.struck .rb-stamp.s4 { animation-delay: .9s; }
+.rb-st.gilt { animation: rb-thump .45s var(--hit, 0s) cubic-bezier(.16, 1, .3, 1), rb-gild .5s var(--hit, 0s) ease-out backwards; }
+.rb-st.gilt::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 13px; background: var(--gold); animation: rb-spread 1.1s var(--hit, 0s) cubic-bezier(.16, 1, .3, 1) both; }
+.rb-st.gilt .rb-tag.gold { animation: rb-pop .45s calc(var(--hit, 0s) + .3s) cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes rb-thump { 0% { transform: none; } 30% { transform: scale(.97) rotate(-.6deg); } 65% { transform: scale(1.02) rotate(.3deg); } 100% { transform: none; } }
+@keyframes rb-gild { 0% { border-color: var(--edge); background: var(--shell-2); } }
+@keyframes rb-spread { 0% { clip-path: circle(0 at 50% 54%); opacity: .95; } 55% { clip-path: circle(75% at 50% 54%); opacity: .8; } 100% { clip-path: circle(100% at 50% 54%); opacity: 0; } }
+@keyframes rb-pop { 0% { opacity: 0; transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .rb-stamp.pressing, .rb-void.pressing, .rb-st:is(.struck, .gilt), .rb-st.struck .rb-stamp:not(.blank), .rb-st.gilt .rb-tag.gold { animation: none; } .rb-st.gilt::before { display: none; } }
 
 .rb-boss { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 16px; border: 1.5px solid var(--edge); border-radius: 12px; font-size: 13.5px; color: var(--ink-2); }
 .rb-boss b { color: var(--ink); }
@@ -158,3 +172,55 @@ html[data-theme='contrast'] .rb-cover { border-bottom: 1px solid var(--bar-line)
   .rb-page.with-side .rb-info { order: 3; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--edge); }
 }
 @media (max-width: 640px) { .rb-main { padding: 18px 16px 40px; } .rb-page.with-side { padding: 0 16px 40px; } .rb-page > .rb-cover, .rb-page.with-side > .rb-cover { padding: 18px 16px 0; } .rb-page.with-side > .rb-cover { margin: 0 -16px 18px; } .rb-title h1 { font-size: 26px; } .rb-bar input[type='search'] { width: 100%; } }
+
+/* The Team tab: everybody here is in the team, so every stamp is in full ink. A linked pair is one gold card whose stamps
+   overlap in the middle, as on the board. */
+.rb-team .pp { --sp: 76px; overflow: visible; column-gap: 14px; }
+.rb-team .pp-sprite { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); }
+.rb-team .pp-sprite::before { content: ''; position: absolute; inset: 4px; border: 1.5px solid var(--shell-2); border-radius: 50%; pointer-events: none; }
+.rb-team .pp-item { right: 4px; bottom: 4px; z-index: 1; }
+.rb-team .pp.fainted .pp-sprite { background: none; border: 2px solid var(--ink-3); } .rb-team .pp.fainted .pp-sprite::before { border-color: var(--ink-3); }
+.rb-team .pp-name { font-family: var(--font-display); font-size: 16px; line-height: 1.3; }
+.rb-team .pair-who { font-weight: 700; }
+.rb-team :is(.pair-row, .group-row).gold { border: 2.5px solid var(--gold); border-radius: var(--r-xl); background: color-mix(in srgb, var(--gold) 9%, var(--shell-2)); }
+.rb-team .gold .pp { border-color: transparent; background: none; box-shadow: none; }
+.rb-team .gold .pp.pick:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.rb-team .gold :is(.pair-knot, .group-knot) svg { display: none; }
+.rb-team .gold :is(.pair-knot, .group-knot) .area { color: var(--ink); font-size: 14px; font-weight: 700; }
+.rb-team .pairboard { gap: 12px; }
+@media (min-width: 861px) {
+  .rb-team .pair-row.gold { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; padding: 10px 14px 12px; }
+  .rb-team .pair-row.gold .pair-knot { grid-column: 1 / -1; order: -1; flex-direction: row; }
+  .rb-team .pair-row.gold .pp { --sp: 96px; padding: 4px 0; }
+  .rb-team .pair-row.gold .pp-sprite { width: 96px; height: 96px; mix-blend-mode: var(--stamp-blend); }
+  .rb-team .pair-row.gold .pp:last-child { left: -7px; }
+  .rb-team .pair-row.gold .pp:nth-child(1) { left: 7px; grid-template-columns: minmax(0, 1fr) var(--sp); grid-template-areas: 'top sp' 'meta sp' 'hp sp' 'cap cap'; }
+  .rb-team .pair-row.gold .pp:nth-child(1) :is(.pp-top, .pp-meta) { justify-content: flex-end; }
+  .rb-team .pair-row.gold .pp:nth-child(1) .pp-hp { justify-self: end; width: 100%; }
+  .rb-team .pair-row.gold .pp-sprite img { width: 72px; height: 72px; }
+}
+
+/* The Graveyard: the stations of the lost pairs */
+.rb-grave .grave-killer { font-size: 12.5px; }
+.rb-grave .grave-killer img { width: 24px; height: 24px; }
+.rb-grave .btn.live-share { margin-left: auto; }
+
+/* Runs as stamp books on a shelf (views/soullink.mjs RunBook) */
+.shelf.books { grid-template-columns: repeat(auto-fill, minmax(216px, 236px)); gap: 26px 24px; }
+.book { --face: color-mix(in oklab, var(--k, var(--bar)) 26%, #26325c); position: relative; display: flex; flex-direction: column; align-items: flex-start; width: 100%; aspect-ratio: 4 / 5; padding: 20px 18px 16px 30px; overflow: hidden; border: 0; border-radius: 5px 14px 14px 5px; background: var(--face); color: #f3f5fb; text-align: left; box-shadow: var(--lift); cursor: pointer; }
+.book::after { content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 1px; background: #0000004d; }
+html[data-theme='contrast'] .book { border: 1px solid var(--edge); background: #000; }
+.book-title { position: relative; z-index: 1; max-width: 100%; font: 400 22px/1.15 var(--font-display); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.book:has(.book-end) .book-title { -webkit-line-clamp: 3; } /* (room for the band) */
+.book-sub { position: relative; z-index: 1; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: #d3d9ec; }
+.book img { position: relative; z-index: 1; width: 58px; height: 58px; margin-top: auto; object-fit: cover; border-radius: 6px; }
+.book-rings { position: absolute; right: -34px; bottom: -30px; display: flex; }
+.book-rings i { width: 122px; height: 122px; margin-left: -46px; border: 8px solid color-mix(in oklab, var(--c), #fff 12%); border-radius: 50%; }
+.book-rings i:nth-child(odd) { margin-top: -34px; margin-bottom: 34px; }
+.book-rings i:nth-last-child(n+3), .book-rings i:nth-last-child(n+3) ~ i { width: 104px; height: 104px; margin-left: -52px; border-width: 7px; }
+.book:is(.failed, .ended) .book-rings { filter: grayscale(1); opacity: .5; }
+.book-end { position: absolute; z-index: 2; left: 4px; right: -8px; top: 52%; padding: 9px 0 8px; transform: rotate(-9deg); text-align: center; text-transform: uppercase; font: 400 20px/1 var(--font-display); letter-spacing: .12em; border: 2.5px solid currentColor; background: #141931e6; }
+.book.won .book-end { color: #2b2204; background: #e3bb45; }
+.run-card .book { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.run-card:has(.book):hover { transform: none; box-shadow: none; } .run-card:has(.book):hover .book { transform: translateY(-4px) rotate(-.6deg); }
+@media (prefers-reduced-motion: reduce) { .run-card:has(.book):hover .book { transform: none; } }

@@ -1,4 +1,5 @@
 import { html, useState, useEffect, useRef } from '/vendor/htm-preact.mjs';
+import { newArrivals, trackArrivals } from '../lib/arrivals.mjs';
 import { useApp, Sprite, Types, Modal, SpeciesPicker, Led, copy, download } from '../lib/ui.mjs';
 import { Icon } from '../lib/icons.mjs';
 import { t, ago } from '../lib/i18n.mjs';
@@ -395,6 +396,7 @@ function GroupRow({ area, mons, leads, onPick, marksOf }) {
   const slots = slotsOf(manifest);
   const st = area ? pairState(doc, area, slots).state : 'empty';
   const dead = st === 'dead';
+  const gold = st === 'linked' && slots.every((s) => mons[s]); // (all of them in the team)
   // (the challenge modes' markers: the roulette's pick, the bomb – on every Pokémon of the group)
   const marks = marksOf && area && !dead ? marksOf(area) : [];
   const side = (slot) => {
@@ -405,11 +407,11 @@ function GroupRow({ area, mons, leads, onPick, marksOf }) {
   const label = area ? areaName(doc, manifest, area) : t('board.unlinked', 'unassigned');
   const strand = html`<svg viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><path class="strand" vector-effect="non-scaling-stroke" d="M1 13 C 30 2, 50 24, 60 13 S 92 2, 119 13" /></svg>`;
   if (slots.length === 2) {
-    return html`<div class=${`pair-row ${dead ? 'dead' : st === 'linked' ? 'alive' : ''} ${marks.includes('roulette') ? 'mm-pick' : ''}`}>
+    return html`<div class=${`pair-row ${gold ? 'gold' : ''} ${dead ? 'dead' : st === 'linked' ? 'alive' : ''} ${marks.includes('roulette') ? 'mm-pick' : ''}`}>
       ${side(slots[0])}<div class="pair-knot">${strand}<span class="area" title=${label}>${label}</span></div>${side(slots[1])}
     </div>`;
   }
-  return html`<div class=${`group-row ${dead ? 'dead' : st === 'linked' ? 'alive' : st} ${marks.includes('roulette') ? 'mm-pick' : ''}`}>
+  return html`<div class=${`group-row ${gold ? 'gold' : ''} ${dead ? 'dead' : st === 'linked' ? 'alive' : st} ${marks.includes('roulette') ? 'mm-pick' : ''}`}>
     <div class="group-knot">${strand}<span class="area" title=${label}>${label}</span>${area && html`<span class="group-st">${stateLabel(st, slots.length)}</span>`}</div>
     <div class=${`group-mons n${slots.length}`}>${slots.map((s) => html`<div class="group-cell" key=${s}>${side(s)}</div>`)}</div>
   </div>`;
@@ -496,7 +498,7 @@ function LiveTab({ counts: c }) {
     typesOf=${(id, s) => runData.types(id, s)} caption=${areaOf} isDead=${deadPair} onPick=${pick} marksOf=${marksOf} />`;
   const empty = rows.length + unassigned.length === 0;
   const shown = detail && ((detail.key && teams[detail.slot]?.find((m) => m.key === detail.key)) || (!detail.key && detail.mon));
-  return html`<div class="stack-l">
+  return html`<div class="stack-l rb-team">
     <${PlayersPanel} counts=${c} />
     ${empty
       ? html`<div class="panel empty-state"><${Icon} name="play" size=${56} /><h2>${t('board.emptyTitle', 'No team yet')}</h2>
@@ -695,17 +697,15 @@ function Stamp({ enc, slot, pos, name, solo, area, pressing, onClick }) {
 
 /**
  * The stamps and deaths that arrived from another computer while the board is open – only those press in. Whatever was
- * there when the board opened, and this player's own edits, are simply there.
+ * there when the board opened, and this player's own edits, are simply there. A group that has just become complete lands
+ * together and turns gold, whoever caught last (lib/arrivals.mjs).
  */
-function useArrivals(doc) {
-  const seen = useRef(null);
-  const arrived = useRef(new Map()); // key → when it came: a filter change that draws it again must not press it in again
-  const now = [...Object.entries(doc.scan('enc:')).filter(([, e]) => e?.outcome === 'caught').map(([k]) => `enc:${k}`),
+function useArrivals(doc, linked, gold) {
+  const state = useRef(null); // (kept over redraws: a filter change must not press a stamp in again)
+  if (state.current?.doc !== doc) state.current = { doc, ...newArrivals() };
+  const keys = [...Object.entries(doc.scan('enc:')).filter(([, e]) => e?.outcome === 'caught').map(([k]) => `enc:${k}`),
     ...Object.entries(doc.scan('pair:')).filter(([, p]) => p?.state === 'dead').map(([k]) => `pair:${k}`)];
-  if (seen.current) for (const k of now) if (!seen.current.has(k) && doc.entries[k]?.by !== doc.by) arrived.current.set(k, Date.now());
-  for (const [k, at] of arrived.current) if (Date.now() - at > 1500) arrived.current.delete(k);
-  seen.current = new Set(now);
-  return arrived.current;
+  return trackArrivals(state.current, { keys: keys.map((k) => [k, doc.entries[k]?.by === doc.by]), linked, gold }, Date.now());
 }
 
 const FILTERS = {
@@ -725,7 +725,6 @@ function StationsTab() {
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
-  const arrivals = useArrivals(doc);
   const { fresh } = useNewCatches();
   const names = getPlayers(doc, manifest);
   const slots = slotsOf(manifest);
@@ -741,6 +740,8 @@ function StationsTab() {
   }));
   const items = progression(doc, manifest).map((item) => (item.kind === 'boss' ? item : { ...item, st: pairState(doc, item.key, slots) }));
   const areas = items.filter((x) => x.kind !== 'boss');
+  const inTeamAt = (item) => item.st.state === 'linked' && slots.every((s) => teamAreas[s].has(item.key));
+  const arrivals = useArrivals(doc, solo ? [] : areas.filter((a) => a.st.state === 'linked').map((a) => a.key), solo ? [] : areas.filter(inTeamAt).map((a) => a.key));
   const count = (f) => areas.filter((a) => FILTERS[f](a.st.state)).length;
   const matches = (a) => FILTERS[filter](a.st.state)
     && (!ql || a.name.toLowerCase().includes(ql) || slots.some((s) => { const e = a.st.encs[s]; return e && (speciesName(e.species) || '').toLowerCase().includes(ql) || (e?.nickname || '').toLowerCase().includes(ql); }));
@@ -760,7 +761,7 @@ function StationsTab() {
     const caught = slots.filter((s) => st.encs[s]?.outcome === 'caught');
     const dead = st.state === 'dead';
     const missing = joinNames(slots.filter((s) => !st.encs[s]).map((s) => names[s].name));
-    const inTeam = st.state === 'linked' && slots.every((s) => teamAreas[s].has(item.key));
+    const inTeam = inTeamAt(item);
     const news = slots.find((s) => fresh.has(`${item.key}:${s}`));
     // who it fell to beats the generic "X fainted" when the battle was seen
     const why = dead ? (st.pair?.killer?.species ? t('routes.killedBy', 'fell to {foe}', { foe: killerText(st.pair.killer) }) : causeText(doc, manifest, st.pair?.cause)) : '';
@@ -774,7 +775,7 @@ function StationsTab() {
     }[st.state];
     const at = lastAt(item);
     const voidText = t('rb.void', 'VOID');
-    return html`<article class=${`rb-st ${st.state} ${inTeam ? 'team' : ''} ${inTeam && !solo ? 'gold' : ''} ${dead || st.state === 'failed' ? 'lost' : ''}`} key=${item.key} aria-label=${item.name}>
+    return html`<article class=${`rb-st ${st.state} ${inTeam ? 'team' : ''} ${inTeam && !solo ? 'gold' : ''} ${dead || st.state === 'failed' ? 'lost' : ''} p${n} ${arrivals.has(`link:${item.key}`) ? 'struck' : ''} ${arrivals.has(`gold:${item.key}`) ? 'gilt' : ''}`} key=${item.key} aria-label=${item.name}>
       <div class="rb-st-h"><h3>${item.name}</h3><span class="rb-when">${at ? ago(at) : t('rb.notVisited', 'Not visited')}</span></div>
       <p class="rb-note">${note}</p>
       <div class=${`rb-stamps n${n}`}>
@@ -958,6 +959,29 @@ function killerText(k) {
   return `${speciesName(k.species)}${k.level ? ` ${t('common.lv', 'Lv')}\u00a0${k.level}` : ''}${kind ? ` (${kind})` : ''}`; // (no break inside "Lv 19")
 }
 
+/** A lost pair in its station: the same stamps as on the board, overprinted, with what happened to them. */
+function GraveStation({ area }) {
+  const { doc, manifest, runData } = useApp();
+  const slots = slotsOf(manifest);
+  const solo = isNuzlocke(manifest);
+  const names = getPlayers(doc, manifest);
+  const { encs, pair } = pairState(doc, area.key, slots);
+  const p = pair || {};
+  const caught = slots.filter((s) => encs[s]?.outcome === 'caught' && encs[s].species);
+  const lv = p.level ?? (solo ? encs[caught[0]]?.level : null);
+  const cause = causeText(doc, manifest, p.cause);
+  const voidText = t('rb.void', 'VOID');
+  return html`<article class="rb-st dead lost rb-grave" aria-label=${area.name}>
+    <div class="rb-st-h"><h3>${area.name}</h3>${p.diedAt && html`<time class="rb-when">${ago(p.diedAt)}</time>`}</div>
+    <p class="rb-note">${p.killer?.species ? html`<span class="grave-killer"><${Sprite} id=${p.killer.species} size=${24} gen=${runData.gen} />${t('routes.killedBy', 'fell to {foe}', { foe: killerText(p.killer) })}</span>` : cause || ''}</p>
+    <div class=${`rb-stamps n${slots.length}`}>
+      ${slots.map((s, i) => caught.includes(s) && html`<${Stamp} key=${s} enc=${encs[s]} slot=${s} pos=${i + 1} name=${names[s].name} solo=${solo} area=${area.name} />`)}
+      <div class=${`rb-void ${voidText.length > 5 ? 'long' : ''}`}>${voidText}</div>
+    </div>
+    <div class="rb-st-f">${solo && lv ? html`<span class="rb-tag">${t('graves.levelAtDeath', 'died at Lv {lv}', { lv })}</span>` : ''}<${ShareButton} event=${deathEvent(doc, manifest, area.key)} small /></div>
+  </article>`;
+}
+
 /** The graveyard. readOnly: the overview window's (web/overview.mjs) – no save-file action, no sharing, a quiet empty line. */
 export function GravesTab({ readOnly = false }) {
   const { doc, manifest, runData, toast, me } = useApp();
@@ -985,6 +1009,7 @@ export function GravesTab({ readOnly = false }) {
     </section>`}
     ${dead.length === 0
       ? html`<div class="panel empty-state"><${Icon} name="grave" size=${56} /><h2>${t('graves.empty', 'Nobody here yet')}</h2><p class="muted">${t('graves.emptyText', 'May it stay that way.')}</p></div>`
+      : !readOnly ? html`<div class="rb-grid">${dead.map((a) => html`<${GraveStation} key=${a.key} area=${a} />`)}</div>`
       : html`<div class=${`graves ${slots.length > 2 ? 'wide' : ''}`}>${dead.map((a) => {
         const st = pairState(doc, a.key, slots);
         const mons = slots.map((s) => [s, st.encs[s]]).filter(([, e]) => e?.outcome === 'caught' && e.species);
@@ -999,7 +1024,6 @@ export function GravesTab({ readOnly = false }) {
           ${p.killer?.species && html`<span class="grave-killer tiny"><${Sprite} id=${p.killer.species} size=${24} gen=${runData.gen} />${killerText(p.killer)}</span>`}
           ${cause && !p.killer?.species && html`<span class="tiny faint">${cause}</span>`}
           ${p.diedAt && html`<time class="tiny faint">${ago(p.diedAt)}</time>`}
-          ${!readOnly && html`<${ShareButton} event=${deathEvent(doc, manifest, a.key)} small />`}
         </div>`;
       })}</div>`}
   </div>`;

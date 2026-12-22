@@ -32,6 +32,12 @@ The approved prototype is in `design/run-board/`; its contract is `.impeccable/s
 - Every page starts with a cover: the bar's indigo (`--bar`) runs on behind the page title, edge to edge (`.topbar`, and `.rb-cover` on a run). Text on it uses `--bar-ink` / `--bar-mute` in both tones.
 - A run's cover also has the players' rings printed large and its lives as stamps. The rings go below 1320 px, and only a run has them.
 
+## Books, Team and Graveyard
+
+- A run in a list is a stamp book (`.book`): its game's colour mixed into the indigo, the players' rings, the title. A finished run has a band with how it ended, gold when won. Cartridges are for games, books for runs.
+- Team: everybody's Pokémon as a stamp in full ink; a linked pair is one gold card, the stamps overlapping in the middle.
+- Graveyard: the lost stations, as on the board.
+
 ## Stations
 
 - A stamp shows the Pokémon, its nickname, species and level.
@@ -43,6 +49,8 @@ The approved prototype is in `design/run-board/`; its contract is `.impeccable/s
 - State is never colour alone: there is always a word or a shape.
 
 ## Motion
+
+The biggest moment is a new link: when the last player's catch completes a group, the stamps land one after the other, the card jolts and gold spreads from their overlap (`web/lib/arrivals.mjs` decides when; never on opening a board, never for a death taken back).
 
 A partner's new stamp presses in and a death is overprinted, once, when it arrives while the board is open. Nothing plays on opening the page. `prefers-reduced-motion` turns both off.
 
