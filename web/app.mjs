@@ -285,7 +285,7 @@ function RailRun({ manifest, names, me, onlineSlots, linkStatus, session, naviga
   return html`<button type="button" class="power" onClick=${open}
     title=${`${others.length === 1 ? t('rail.liveHintGreen', 'Green light: your partner is connected') : t('rail.liveHintGroup', 'Green light: somebody of your group is connected')} · ${action}`}>
     <${Led} on=${live.length > 0} blink=${!!linkStatus && live.length < others.length} />
-    <span class="power-text"><b>${manifest.name}</b><span class="tiny">${text}</span></span>
+    <span class="power-text"><b>${text}</b><span class="tiny">${manifest.name}</span></span>
   </button>${playBtn}`;
 }
 

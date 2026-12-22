@@ -65,14 +65,14 @@
   --lt-hover: color-mix(in srgb, var(--ink) 7%, var(--sk-field));
   --lt-edge: color-mix(in srgb, var(--edge) 100%, var(--sk-field));
 }
-html[data-tone='light'] {
+html[data-tone='light']:where(:not([data-theme='contrast'])) {
   --bar: #2b3a67; --bar-mute: #b8c2de; --bar-line: #43538a;
   --bg-top: #2b3a67; --bg-mid: #eef1ec; --bg-bottom: #eef1ec;
   --shell: #eef1ec; --shell-2: #f9fbf7; --shell-3: #e5eae2; --shell-4: #d9e0d6;
   --edge: #cfd7cd; --edge-hi: #b5bfb3;
   --ink: #1a1c22; --ink-2: #535b68; --ink-3: #626975;
   --tri: #2a7a57; --cir: #b8361f; --crs: #3f62d8; --sqr: #9a3fae; --led: #d6452b;
-  --p1: #c93f26; --p2: #2a7a57; --p3: #2f5fb8; --p4: #9a3fae;
+  --p1: #b93620; --p2: #2a7a57; --p3: #2f5fb8; --p4: #9a3fae;
   --gold: #b88f14; --gold-tint: #f6ebc2; --gold-ink: #4f3c00;
   --warn: #8a5607; --ok-ink: #1c5c40; --bad-ink: #93260f; --warn-ink: #6d4300; --focus: #3f62d8;
   --stamp-fill: #ffffff66; --stamp-blend: multiply; --void-bg: #f9fbf7e0;
@@ -240,6 +240,7 @@ input[type='text'], input[type='number'], input[type='search'], input[type='url'
   box-shadow: var(--lt-inset, inset 0 1px 2px #0007);
 }
 input[type='search'] { width: 250px; max-width: 100%; } /* room for the whole placeholder */
+::placeholder { color: var(--ink-3); opacity: 1; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--crs); }
 textarea { width: 100%; resize: vertical; min-height: 80px; }
 label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
@@ -425,6 +426,9 @@ button.hack-card:hover { background: var(--shell-4); }
 .who-p4 { color: var(--p4); font-weight: 500; }
 .warnings { display: flex; flex-direction: column; gap: 6px; }
 .warnings-more { align-self: flex-start; }
+.warnings .warning { display: flex; gap: 9px; }
+.warnings .warning svg { flex: none; margin-top: 1px; }
+.warnings .warning small { display: block; margin-top: 2px; opacity: .85; }
 .warning { font-size: 13px; padding: 9px 13px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 10%, var(--sk-field)); color: var(--warn-ink); }
 .warning.error { border-color: var(--cir); background: var(--lt-bad, #3d2221); color: var(--bad-ink); }
 .warning.info { border-color: var(--edge-hi); background: var(--shell-3); color: var(--ink-2); }
@@ -476,7 +480,8 @@ button.hack-card:hover { background: var(--shell-4); }
 .lang-grid button b { font-family: var(--font-pixel); font-size: 18px; font-weight: 500; }
 .lang-grid button span { font-size: 12.5px; color: var(--ink-3); }
 .lang-grid button.on { background: var(--ink); color: var(--shell-2); }
-.lang-grid button.on span { color: #4a4740; }
+.lang-grid button.on b { font-weight: 700; }
+.lang-grid button.on span { color: inherit; }
 .explain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .explain .screen { min-height: 150px; display: flex; flex-direction: column; gap: 8px; }
 .explain .screen b { font-family: var(--font-pixel); font-size: 16px; font-weight: 500; }
@@ -501,7 +506,7 @@ dialog.modal::backdrop { background: #07060acc; }
 /* "Show all Pokémon" (lib/ui.mjs SpeciesPicker): the list's last row – later Pokémon than the run's game has */
 .suggest-list button.suggest-more { border-top: 1px solid var(--sk-line); padding: 10px 12px; color: var(--ink-2); }
 .toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 80; max-width: 380px; }
-.toast { background: var(--shell-3); border: 1px solid var(--sk-line); border-radius: var(--r-l); padding: 11px 14px; box-shadow: 0 14px 30px #000a; animation: toast-in 0.22s cubic-bezier(.2,.8,.2,1); display: grid; grid-template-columns: 10px 1fr; gap: 10px; }
+.toast { background: var(--shell-3); border: 1px solid var(--sk-line); border-radius: var(--r-l); padding: 11px 14px; box-shadow: var(--lift); animation: toast-in 0.22s cubic-bezier(.2,.8,.2,1); display: grid; grid-template-columns: 10px 1fr; gap: 10px; }
 .toast .led { margin-top: 5px; }
 .toast .toast-action { margin-top: 8px; }
 .romhack { display: grid; gap: 8px; }
@@ -602,13 +607,11 @@ details.group details.group { margin: 0 14px 8px; }
   box-shadow: none;
   color: var(--ink); font: inherit; text-align: left;
 }
-.pp::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 2px; border-radius: 0 0 2px 2px; background: var(--acc); opacity: 0.45; }
 .pp.lead {
   border-color: color-mix(in srgb, var(--acc) 38%, var(--sk-line));
   background: var(--shell-3);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 14%, transparent);
 }
-.pp.lead::before { opacity: 0.9; }
 .pp.pick { cursor: pointer; transition: background-color 0.15s ease, transform 0.1s ease; }
 .pp.pick:hover { background: var(--shell-4); }
 .pp.pick:active { transform: translateY(1px); }
@@ -616,7 +619,6 @@ details.group details.group { margin: 0 14px 8px; }
   background: color-mix(in srgb, var(--cir) 9%, var(--shell-2));
   border-color: color-mix(in srgb, var(--cir) 30%, var(--sk-line));
 }
-.pp.fainted::before { background: var(--cir); opacity: 0.5; }
 .pp.fainted .pp-sprite img { filter: grayscale(1) brightness(0.8); opacity: 0.55; }
 .pp.fainted .pp-name { color: var(--ink-2); }
 .pp.empty {
@@ -987,15 +989,11 @@ ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .theme-card .hint { font-size: 12px; color: var(--ink-2); }
 .theme-swatches { display: flex; gap: 5px; margin-bottom: 4px; }
 .theme-swatches .sw { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0006; }
-.theme-card .sw.ok { background: #46c48e; } .theme-card .sw.bad { background: #ff7058; } .theme-card .sw.warn { background: #f0a860; } .theme-card .sw.p1 { background: #ff7058; } .theme-card .sw.p2 { background: #46c48e; }
-.theme-card[data-theme-preview='contrast'] .sw.ok { background: #4fe0a8; } .theme-card[data-theme-preview='contrast'] .sw.bad { background: #ff6b5e; } .theme-card[data-theme-preview='contrast'] .sw.warn { background: #ffd34d; } .theme-card[data-theme-preview='contrast'] .sw.p1 { background: #8fb3ff; } .theme-card[data-theme-preview='contrast'] .sw.p2 { background: #ff9de6; }
-.theme-card[data-theme-preview='deutan'] .sw.ok { background: #3aa7e8; } .theme-card[data-theme-preview='deutan'] .sw.bad { background: #e8731c; } .theme-card[data-theme-preview='deutan'] .sw.warn { background: #f0d84a; } .theme-card[data-theme-preview='deutan'] .sw.p1 { background: #9db8ff; } .theme-card[data-theme-preview='deutan'] .sw.p2 { background: #ff9fd1; }
-.theme-card[data-theme-preview='tritan'] .sw.ok { background: #2fc89a; } .theme-card[data-theme-preview='tritan'] .sw.bad { background: #ff4f7b; } .theme-card[data-theme-preview='tritan'] .sw.warn { background: #ff9d5c; } .theme-card[data-theme-preview='tritan'] .sw.p1 { background: #d6a6ff; } .theme-card[data-theme-preview='tritan'] .sw.p2 { background: #ff86b8; }
-/* players 3 and 4 too: a 4-player SoulLink needs all four colours apart in every scheme */
-.theme-card .sw.p3 { background: #7f9dff; } .theme-card .sw.p4 { background: #d07fd8; }
-.theme-card[data-theme-preview='contrast'] .sw.p3 { background: #d4f27c; } .theme-card[data-theme-preview='contrast'] .sw.p4 { background: #c8b2ff; }
-.theme-card[data-theme-preview='deutan'] .sw.p3 { background: #e6dcb4; } .theme-card[data-theme-preview='deutan'] .sw.p4 { background: #c2a8ff; }
-.theme-card[data-theme-preview='tritan'] .sw.p3 { background: #c5d98a; } .theme-card[data-theme-preview='tritan'] .sw.p4 { background: #7fc6f0; }
+/* the schemes' real colours (:root and html[data-theme] above): alive, dead, careful, the four players' inks */
+.theme-card .sw.ok { background: #46c48e; } .theme-card .sw.bad { background: #ff8a73; } .theme-card .sw.warn { background: #f2a65a; } .theme-card .sw.p1 { background: #ff7058; } .theme-card .sw.p2 { background: #46c48e; } .theme-card .sw.p3 { background: #6f9bff; } .theme-card .sw.p4 { background: #d07ae3; }
+.theme-card[data-theme-preview='contrast'] .sw.ok { background: #4fe0a8; } .theme-card[data-theme-preview='contrast'] .sw.bad { background: #ff6b5e; } .theme-card[data-theme-preview='contrast'] .sw.warn { background: #ffd34d; } .theme-card[data-theme-preview='contrast'] .sw.p1 { background: #8fb3ff; } .theme-card[data-theme-preview='contrast'] .sw.p2 { background: #ff9de6; } .theme-card[data-theme-preview='contrast'] .sw.p3 { background: #d4f27c; } .theme-card[data-theme-preview='contrast'] .sw.p4 { background: #c8b2ff; }
+.theme-card[data-theme-preview='deutan'] .sw.ok { background: #3aa7e8; } .theme-card[data-theme-preview='deutan'] .sw.bad { background: #e8731c; } .theme-card[data-theme-preview='deutan'] .sw.warn { background: #f0d84a; } .theme-card[data-theme-preview='deutan'] .sw.p1 { background: #ff9a4d; } .theme-card[data-theme-preview='deutan'] .sw.p2 { background: #5cb8f2; } .theme-card[data-theme-preview='deutan'] .sw.p3 { background: #e6dcb4; } .theme-card[data-theme-preview='deutan'] .sw.p4 { background: #c2a8ff; }
+.theme-card[data-theme-preview='tritan'] .sw.ok { background: #2fc89a; } .theme-card[data-theme-preview='tritan'] .sw.bad { background: #ff6a90; } .theme-card[data-theme-preview='tritan'] .sw.warn { background: #ff9d5c; } .theme-card[data-theme-preview='tritan'] .sw.p1 { background: #ff6a90; } .theme-card[data-theme-preview='tritan'] .sw.p2 { background: #2fc89a; } .theme-card[data-theme-preview='tritan'] .sw.p3 { background: #d6a6ff; } .theme-card[data-theme-preview='tritan'] .sw.p4 { background: #dfe6ea; }
 
 
 /* ---------- reactive UI: depth, hover light and motion everywhere ---------- */
@@ -1038,7 +1036,9 @@ button.hack-card:active, .run-card:active, .theme-card:active { transform: trans
 .stat.zero b, .board-head .stat.zero b { color: var(--ink-3); text-shadow: none; }
 
 
-.tabbar { margin-bottom: 18px; }
+.tabbar { display: flex; align-items: flex-end; margin-bottom: 18px; border-bottom: 1px solid var(--edge); }
+.tabbar .tabs { flex: 1; min-width: 0; border-bottom: 0; }
+.tabbar > .btn { flex: none; margin-bottom: 6px; }
 /* narrower windows: the tab pill stays one row – tighter tabs, and it scrolls sideways before it would wrap */
 @media (max-width: 1100px) {
   .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

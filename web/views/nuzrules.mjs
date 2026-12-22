@@ -472,6 +472,16 @@ export function RulesSummary({ rules: r, players: n = 2 }) {
   return html`<dl class="rule-summary">${rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`;
 }
 
+/** The same for a solo Nuzlocke: its rule set and every rule of the editor above, as words. */
+export function NuzlockeSummary({ rules: r }) {
+  const chosen = r.preset === 'custom' ? 'custom' : presetOf(r);
+  const value = (d) => (d.kind === 'check' ? (r[d.key] ? t('common.on', 'On') : t('rules.off', 'Off')) : d.options.find(([k]) => k === shown(d.key, r[d.key]))?.[1]);
+  const rows = [[t('nzr.presets', 'Rule set'), presets().find(([id]) => id === chosen)?.[1]],
+    ...ruleDefs().filter((d) => !d.when || d.when(r)).map((d) => [d.label, value(d)]),
+    [t('lives.title', 'Lives'), r.lives > 0 ? String(r.lives) : t('rules.off', 'Off')]];
+  return html`<dl class="rule-summary">${rows.filter(([, v]) => v).map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`;
+}
+
 /**
  * Play together's choices (shared/rules.mjs TOGETHER_RULE_KEYS) – the host's, read-only for the others: what the players
  * can do together. Nothing of a challenge: no deaths, encounters, caps. value: the rules; onChange(patch).

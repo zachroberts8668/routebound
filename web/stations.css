@@ -24,6 +24,7 @@
 .rb-legend .rb-who { color: var(--c); font-weight: 700; }
 .rb-legend .rb-who i { width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
 .rb-legend .rb-who.on i { background: currentColor; box-shadow: inset 0 0 0 2px var(--shell); }
+.rb-legend .rb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rb-legend .rb-gold { color: var(--gold-ink); }
 .rb-bar input[type='search'] { width: 190px; padding: 6px 11px; font-size: 13px; }
 .rb-filters { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -69,13 +70,15 @@
   font: 400 21px/1 var(--font-display); letter-spacing: .3em; text-indent: .3em; }
 .rb-void::before { content: ''; position: absolute; inset: 3px; border: 1px solid currentColor; }
 .n3 .rb-void, .n4 .rb-void { top: 66px; }
+.n1 .rb-void { top: 76px; } /* one stamp: its name stays readable */
 .rb-void.long { font-size: 18px; letter-spacing: .1em; text-indent: .1em; }
-.rb-st-f { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.rb-st-f { flex-wrap: wrap; display: flex; align-items: center; gap: 6px; min-height: 28px; }
 .rb-tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border: 1px solid var(--edge-hi); border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 .rb-tag.wait { border-style: dashed; white-space: normal; }
 .rb-tag.gold { border-color: transparent; background: var(--gold-tint); color: var(--gold-ink); }
 .rb-tag.new { border-color: currentColor; color: var(--c); }
 .rb-act { flex: none; margin-left: auto; padding: 3px 8px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink-3); font-size: 12.5px; cursor: pointer; }
+.rb-st .rb-act { border: 1px solid var(--edge-hi); color: var(--ink-2); font-size: 12px; padding: 1px 8px; }
 .rb-act:hover { color: var(--ink); background: var(--shell-3); }
 
 /* the signature: a partner's new stamp presses in; a death is overprinted */
@@ -92,6 +95,9 @@
 .rb-boss button { margin-left: auto; }
 .rb-empty { grid-column: 1 / -1; padding: 36px; border: 1.5px dashed var(--edge-hi); border-radius: var(--r-xl); text-align: center; color: var(--ink-2); }
 
+.rb-alerts, .rb-info { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.rb-alerts { gap: 14px; }
+.rb-alerts:empty { display: none; }
 .rb-side { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding: 24px 22px 32px; border-left: 1px solid var(--edge); background: var(--shell-2); }
 .rb-side h2 { font-size: 16px; }
 .rb-side .rb-sec { margin: 0 0 6px; }
@@ -109,5 +115,12 @@
 .rb-side .rule-summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .rb-side .rule-summary > div { border: 0; padding: 4px 0; } .rb-side .rule-summary dd { font-weight: 700; }
 
-@media (max-width: 1100px) { .rb-page.with-side { grid-template-columns: minmax(0, 1fr); } .rb-side { border-left: 0; border-top: 1px solid var(--edge); } }
-@media (max-width: 640px) { .rb-main { padding: 18px 16px 40px; } .rb-title h1 { font-size: 24px; } .rb-bar input[type='search'] { width: 100%; } }
+/* narrow (next to an emulator): what needs an answer comes before the stations, the log and the rules after them */
+@media (max-width: 1100px) {
+  .rb-page.with-side { display: flex; flex-direction: column; padding: 24px 28px 56px; }
+  .rb-page.with-side > .rb-main, .rb-page.with-side > .rb-side { display: contents; }
+  .rb-page.with-side > .rb-main > :last-child { order: 2; }
+  .rb-page.with-side .rb-alerts { order: 1; margin-bottom: 20px; }
+  .rb-page.with-side .rb-info { order: 3; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--edge); }
+}
+@media (max-width: 640px) { .rb-main, .rb-page.with-side { padding: 18px 16px 40px; } .rb-title h1 { font-size: 24px; } .rb-bar input[type='search'] { width: 100%; } }

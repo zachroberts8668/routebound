@@ -30,6 +30,7 @@ The approved prototype is in `design/run-board/`; its contract is `.impeccable/s
 
 - Stamped areas come first, newest on top. Below them, "Still open" follows the game's order with the bosses in between.
 - Footer tag: Linked (gold), In box, Waiting on …, Missed, In graveyard. A death lays a band across the stamps.
+- In a narrow window (1100 px or less) what needs an answer (next step, new catch, inbox, warnings) comes before the stations.
 - State is never colour alone: there is always a word or a shape.
 
 ## Motion

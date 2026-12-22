@@ -8,7 +8,7 @@
   --r-legendary: #e7c24f;
   --t-bronze: #d39561; --t-silver: #cbd1dc; --t-gold: #efc647; --t-platinum: #9fe0dc; --t-master: #ef8fd8;
 }
-html[data-tone='light'] { --r-common: #6d7068; --r-legendary: #8a6a08; }
+html[data-tone='light']:where(:not([data-theme='contrast'])) { --r-common: #6d7068; --r-legendary: #8a6a08; }
 .r-common { --rc: var(--r-common); } .r-uncommon { --rc: var(--r-uncommon); } .r-rare { --rc: var(--r-rare); }
 .r-epic { --rc: var(--r-epic); } .r-legendary { --rc: var(--r-legendary); }
 

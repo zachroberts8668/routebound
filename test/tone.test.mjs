@@ -31,7 +31,7 @@ test('dark by default; light is kept; anything else changes nothing', async () =
 
 test('light is a second set of the same tokens, for the colour-blind schemes too', () => {
   const css = readFileSync(new URL('../web/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /html\[data-tone='light'\] \{/);
+  assert.match(css, /html\[data-tone='light'\]:where\(:not\(\[data-theme='contrast'\]\)\) \{/);
   for (const id of ['deutan', 'tritan']) assert.match(css, new RegExp(`html\\[data-tone='light'\\]\\[data-theme='${id}'\\]|html\\[data-theme='${id}'\\]\\[data-tone='light'\\]`), id);
   // lib/theme.mjs syncTitleBar hands these to the desktop shell, which takes six-digit hex only
   for (const [, v] of css.matchAll(/--bar(?:-ink)?: ([^;]+);/g)) assert.match(v, /^#[0-9a-f]{6}$/i, v);

@@ -446,6 +446,7 @@ export const pixelIconPath = (name) => pathFor(name);
 // Line icons (24 px grid, round caps), the app's one icon set. A leading F: a filled shape (play, fast). Names without one
 // here (the Discord mark) keep their bitmap; the bitmaps also draw the share card (pixelIconPath).
 const LINES = {
+  warn: 'M12 4L2.8 20h18.4zM12 10v4.500M12 17.300h.01',
   library: 'M4 4h5v16H4zM9 4h5v16H9zM15.5 5l3.6-.9L22 19l-3.6.9z',
   link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
   play: 'F6 4l14 8-14 8z',
